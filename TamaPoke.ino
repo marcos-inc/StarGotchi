@@ -6831,7 +6831,7 @@ static void drawBattleBack() {
   int16_t dex = btlFoe.dex;
   if (dex < 1 || dex > DEX_COUNT) { fillPageBg(UI_BG_DAY); return; }
   uint8_t bi = DEX_TBL[dex].biome;
-  if (bi >= BACK_BIOMES) bi = (bi == BIOME_GRAVEYARD) ? BIOME_FOREST : BIOME_MEADOW;   // no graveyard battle art yet: ghosts fight in the (dark) forest
+  if (bi >= BACK_BIOMES) bi = (bi == BIOME_GRAVEYARD) ? BIOME_FOREST : BIOME_MEADOW;   // backs.h without graveyard art (gen_backs.py drops it until painted): ghosts fight in the (dark) forest
   bool night = sceneHour() < 6 || sceneHour() >= 20;
   drawBack(BACKS[bi][night ? 1 : 0], 30);
 }

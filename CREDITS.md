@@ -133,6 +133,13 @@ replace them if that cannot be answered.
 `tools/backs/ARENA *.png` are the eight gym arenas, drawn by code in
 `tools/gen_arenas.py` (from tubiana's fork, MIT, see above).
 
+**Replacement in progress.** `tools/gen_battle.py` paints a new set the same way as
+the region landscapes (local ComfyUI, DreamShaper 8, CreativeML Open RAIL-M; prompts
+name no Pokemon, characters or places from the games): seven route scenes with
+night versions (adding a real forest, volcano and graveyard) and the eight arenas.
+Once those PNGs are committed, the unlicensed scenes above are gone; `PATH` and
+`CAVE` are then unused by `gen_backs.py` and can be deleted.
+
 ## Gym badge artwork
 
 Two sources, because no single one covers every region.
