@@ -56,6 +56,8 @@ W, H = 768, 512                      # what SD 1.5 renders well; cropped to the 
 OUT_W, OUT_H = 240, 112              # tools/gen_backs.py and drawBack() expect exactly this
 COLORS = 64                          # gen_backs.py allows 256; 64 keeps gradients and the flash small
 NIGHT_DENOISE = 0.55                 # how far the night repaint may move away from the day picture
+NIGHT_GRADE = (0.30, 0.38, 0.62)     # the day picture is darkened to this blue before the repaint:
+                                     # img2img keeps the lighting of its input, so a bright day stays day
 
 STYLE = ("16-bit pixel art video game battle background, wide side view, flat open ground in the "
          "middle and the foreground, empty centre, details at the edges and on the horizon, "
@@ -100,8 +102,8 @@ ARENAS = [
     ("DRAGON",   "a grand marble throne hall with tall pillars and red banners, a red carpet", 0.7),
 ]
 
-# re-rolls kept after a look at a batch: file name -> seed added. Empty until the first run.
-RE_ROLL = {}
+# re-rolls kept after a look at a batch: file name -> seed added (a day re-roll moves its NIGHT too).
+RE_ROLL = {"BEACH": 1, "MOUNTAIN": 3, "SNOW": 2, "GRAVEYARD": 1}
 
 
 def scenes():
@@ -177,6 +179,16 @@ def render(server, pos, seed, init_image=None):
                     with urllib.request.urlopen(server + "/view?" + qs, timeout=60) as r:
                         return r.read()
     raise RuntimeError("ComfyUI did not finish in time")
+
+
+def night_grade(png_bytes):
+    """The day render darkened and tinted blue, as PNG bytes: the starting point of its NIGHT."""
+    im = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+    r, g, b = im.split()
+    im = Image.merge("RGB", [ch.point(lambda v, k=k: int(v * k)) for ch, k in zip((r, g, b), NIGHT_GRADE)])
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
 
 
 def raw_name(name):
@@ -280,7 +292,7 @@ def main():
                     print("skip %s: render %s first" % (name, night_of))
                     continue
                 with open(day_raw, "rb") as f:
-                    init = upload(a.server, f.read(), "tamapoke_battle_init.png")
+                    init = upload(a.server, night_grade(f.read()), "tamapoke_battle_init.png")
             print("render %-16s seed %d%s ..." % (name, seed + a.seed_offset, " (night of the day picture)" if init else ""), flush=True)
             png = render(a.server, pos, seed + a.seed_offset, init)
             Image.open(io.BytesIO(png)).verify()
