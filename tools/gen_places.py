@@ -120,7 +120,7 @@ PICTURES = {
                    "skirting board, warm wooden floorboards, soft daylight, nothing on the wall",
                    [("rect", (0, 0, 466, 228), (208, 240, 224)), ("rect", (0, 218, 466, 228), WOOD), ("rect", (0, 228, 466, 312), (200, 154, 96))]),
 }
-RE_ROLL = {}   # name -> seed offset of the render that was kept
+RE_ROLL = {"lake": 2, "nursery": 4, "contest": 1}   # name -> seed offset of the render that was kept
 
 
 def render_size(size):
