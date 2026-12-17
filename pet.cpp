@@ -427,8 +427,8 @@ bool Pet::swapWith(uint8_t slot) {
 
 void Pet::setGameMode(uint8_t m) {
   gameMode = m == 1 ? 1 : 0;
-  // the one at home counts as today's: it stays until the next 8:00
-  dailyDay = daily() && lastSeenEpoch ? dailyIndex(lastSeenEpoch) : 0;
+  // the one at home joins today's cycle before 14:00; switched on later, its cycle starts at the next 8:00
+  dailyDay = daily() && lastSeenEpoch ? dailyFirstDay(lastSeenEpoch) : 0;
   dailyEvos = 0;
   save();
 }
@@ -437,8 +437,9 @@ void Pet::setDailyCycle(uint8_t days) {
   days = dailyCycleClamp(days);
   if (days == dailyCycle) return;
   dailyCycle = days;
-  // the one at home starts a fresh cycle today, so a change can never send it away on the spot
-  dailyDay = daily() && lastSeenEpoch ? dailyIndex(lastSeenEpoch) : 0;
+  // the one at home starts a fresh cycle (today, or at the next 8:00 after 14:00), so a change can never
+  // send it away or evolve it on the spot
+  dailyDay = daily() && lastSeenEpoch ? dailyFirstDay(lastSeenEpoch) : 0;
   dailyEvos = 0;
   save();
 }
@@ -446,11 +447,12 @@ void Pet::setDailyCycle(uint8_t days) {
 bool Pet::dailyStep() {
   if (!daily() || !lastSeenEpoch || starterPick || ceremony != CER_NONE || endedKind != CER_NONE) return false;
   const uint32_t day = dailyIndex(lastSeenEpoch);
-  if (!dailyDay || day < dailyDay) {     // no day yet, or the clock was set back
-    dailyDay = day;
+  if (!dailyDay || day + 1 < dailyDay) {     // no day yet, or the clock was set back
+    dailyDay = dailyFirstDay(lastSeenEpoch);
     save();
     return false;
   }
+  if (day < dailyDay) return false;          // arrived after 14:00: its cycle starts at the next 8:00
   if (dailyInCycle(lastSeenEpoch, dailyDay, dailyCycle)) {
     const uint16_t floor = dailyLevelFloor(dailyElapsed(lastSeenEpoch, dailyDay), dailyCycle);
     if (!isEgg() && !frozen && level() < floor) {
@@ -1433,7 +1435,8 @@ bool Pet::canEvolveNow() const {
   const DexEntry &d = DEX_TBL[speciesId];
   if (d.evolvesTo == 0) return false;
   // one a day: by the clock alone, whatever the level or the needs
-  if (daily()) return lastSeenEpoch && dailyDay && dailyInCycle(lastSeenEpoch, dailyDay, dailyCycle) &&
+  if (daily()) return lastSeenEpoch && dailyDay && dailyStarted(lastSeenEpoch, dailyDay) &&
+                      dailyInCycle(lastSeenEpoch, dailyDay, dailyCycle) &&
                       dailyEvos < dailyEvosDue(dailyElapsed(lastSeenEpoch, dailyDay), dailyCycle);
   // evoPen is the day owed for retiring the PREVIOUS creature early. It rides
   // on the same threshold careMistakes already moves, so there is one rule for
