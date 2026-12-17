@@ -10,6 +10,13 @@
 // Treat the first bring-up as debugging, not as verification.
 
 bool linkNowBegin(Link *l);   // brings up WiFi + ESP-NOW; false if either fails
+
+// The same radio for anything that is not a battle (the playdate, visit.h).
+// `rx` is called from linkNowPoll() on the main loop, never from the WiFi task;
+// `*myId` gets the id that settles who is who; send with linkNowSend().
+typedef void (*LinkNowRx)(void *ctx, const uint8_t *buf, uint8_t len);
+bool linkNowBeginRaw(LinkNowRx rx, void *ctx, uint16_t *myId);
+void linkNowSend(void *ctx, const uint8_t *buf, uint8_t len);
 void linkNowEnd();            // frees the radio again -- it costs real current
 bool linkNowUp();
 

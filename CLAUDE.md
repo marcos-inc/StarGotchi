@@ -19,7 +19,8 @@ Personal, non-commercial fan project. Code MIT; sprites CC BY-NC (PMD SpriteColl
 | `rtcbat.cpp/.h` | PCF85063 RTC + AXP2101 battery/PMU/PWR button |
 | `sdmon.cpp/.h` | SD sprite streaming (`PmdMon`, `SdThumbs`) + USB `PUT` file transfer |
 | `battle.cpp/.h`, `trainers.h`, `backs.h` | Turn-based battle engine, the gym/Elite 4 rosters, the 12 battle backdrops (day/night x six biomes) |
-| `link.cpp/.h`, `linknow.cpp/.h` | LAN battle: the protocol state machine, and the ESP-NOW transport under it |
+| `link.cpp/.h`, `linknow.cpp/.h` | LAN battle: the protocol state machine, and the ESP-NOW transport under it. `linkNowBeginRaw()` lends the radio to any other user (the playdate) |
+| `visit.cpp/.h` | Playdate: two balls as one 932 px stage. Each ball owns its own creature, the left one owns the toy ball; full snapshots at 10 Hz, so a lost frame costs nothing. No hardware dependency; `visit_test` runs two of them over a lossy fake radio. The emulator answers with a fake friend (EEVEE) |
 | `save.cpp/.h` | Key-driven NVS export/import (`EXPORT` / `IMPORT`) |
 | `imu.cpp/.h`, `steps.cpp/.h` | QMI8658 accelerometer and the step detector (hardware-free) |
 | `gbsynth.cpp/.h`, `cry.cpp/.h`, `music.h` | Game-Boy-style synth with no Arduino dependency, creature cries, tunes |

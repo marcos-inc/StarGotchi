@@ -167,7 +167,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "TRINEO", "CASCADA", "CORREDOR", "CUCU", "RITMO", "TOQUES", "LIMPIEZA", "ESCUDO", "CAMBIOS", "Inclina o arrastra: esquiva", "Manten pulsado: en la franja", "Toca para saltar", "Toca el lado donde asoma", "Repite el ritmo", "Toca la pelota: que no caiga", "Frota las manchas", "Gira el escudo con el dedo", "Cambia en la zona verde", "Escucha...",
     // Settings > New game
-    "PARTIDA NUEVA", "Borra tus Pokemon, equipo, caja,", "Pokedex, medallas, monedas y objetos.", "Idioma, sonido, Wi-Fi y fotos se quedan.", "MANTEN 3 S PARA EMPEZAR", "Borrar todo y empezar de cero?", "No se puede deshacer", "NO, SEGUIR JUGANDO", "SI, BORRAR TODO", },
+    "PARTIDA NUEVA", "Borra tus Pokemon, equipo, caja,", "Pokedex, medallas, monedas y objetos.", "Idioma, sonido, Wi-Fi y fotos se quedan.", "MANTEN 3 S PARA EMPEZAR", "Borrar todo y empezar de cero?", "No se puede deshacer", "NO, SEGUIR JUGANDO", "SI, BORRAR TODO",
+    // the playdate: two balls side by side
+    "QUEDADA", "Buscando un amigo...", "Abre Quedada en la otra bola", "Con %s", "Bola amiga: a la izquierda", "Bola amiga: a la derecha", "Tu amigo se ha ido...", "No conecta: actualiza las dos", "CAMBIAR LADO", "Quedada! +15 ALEGRIA +5 VINCULO", "La radio esta ocupada, prueba luego", },
   // ---------------- EN ----------------
   {
     "Evolving!", "Yum yum!", "It likes it!", "It's hungry!", "Needs a bath!",
@@ -329,7 +331,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "SLED RUN", "WATERFALL", "RUNNER", "PEEKABOO", "RHYTHM", "KEEPY-UP", "CLEAN UP", "SHIELD", "GEAR SHIFT", "Tilt or drag to dodge", "Hold to stay in the band", "Tap to jump", "Tap the side it peeks from", "Copy the rhythm", "Tap the ball, keep it up", "Rub the mud off", "Turn the shield with a finger", "Shift in the green", "Listen...",
     // Settings > New game
-    "NEW GAME", "Erases your Pokemon, party, box,", "Pokedex, badges, coins and items.", "Language, sound, Wi-Fi and photos stay.", "HOLD 3 S TO START OVER", "Erase everything and start over?", "This cannot be undone", "NO, KEEP PLAYING", "YES, ERASE ALL", },
+    "NEW GAME", "Erases your Pokemon, party, box,", "Pokedex, badges, coins and items.", "Language, sound, Wi-Fi and photos stay.", "HOLD 3 S TO START OVER", "Erase everything and start over?", "This cannot be undone", "NO, KEEP PLAYING", "YES, ERASE ALL",
+    // the playdate: two balls side by side
+    "PLAYDATE", "Looking for a friend...", "Open Playdate on the other ball", "With %s", "Friend's ball: on the left", "Friend's ball: on the right", "Your friend went away...", "Can't connect: update both balls", "SWAP SIDES", "Playdate! +15 JOY +5 BOND", "The radio is busy, try again", },
   // ---------------- FR ----------------
   {
     "Il evolue!", "Miam miam!", "Il aime ca!", "Il a faim!", "Besoin d'un bain!",
@@ -490,7 +494,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "LUGE", "CASCADE", "COUREUR", "COUCOU", "RYTHME", "JONGLAGE", "NETTOYAGE", "BOUCLIER", "VITESSES", "Penche ou glisse: evite", "Appuie: reste dans la bande", "Touche pour sauter", "Touche le cote ou il se montre", "Repete le rythme", "Touche la balle: pas au sol", "Frotte les taches", "Tourne le bouclier du doigt", "Passe dans le vert", "Ecoute...",
     // Settings > New game
-    "NOUVELLE PARTIE", "Efface tes Pokemon, equipe, boite,", "Pokedex, badges, pieces et objets.", "Langue, son, Wi-Fi et photos restent.", "APPUIE 3 S POUR RECOMMENCER", "Tout effacer et recommencer?", "Impossible d'annuler", "NON, CONTINUER", "OUI, TOUT EFFACER", },
+    "NOUVELLE PARTIE", "Efface tes Pokemon, equipe, boite,", "Pokedex, badges, pieces et objets.", "Langue, son, Wi-Fi et photos restent.", "APPUIE 3 S POUR RECOMMENCER", "Tout effacer et recommencer?", "Impossible d'annuler", "NON, CONTINUER", "OUI, TOUT EFFACER",
+    // the playdate: two balls side by side
+    "RENCONTRE", "Recherche d'un ami...", "Ouvre Rencontre sur l'autre balle", "Avec %s", "Balle amie: a gauche", "Balle amie: a droite", "Ton ami est parti...", "Connexion impossible: mets a jour", "CHANGER DE COTE", "Rencontre! +15 JOIE +5 LIEN", "Radio occupee, reessaie", },
   // ---------------- DE ----------------
   {
     "Entwickelt sich!", "Mampf mampf!", "Gefaellt ihm!", "Hat Hunger!", "Braucht ein Bad!",
@@ -651,7 +657,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "SCHLITTEN", "WASSERFALL", "LAEUFER", "KUCKUCK", "RHYTHMUS", "JONGLIEREN", "SAUBER MACHEN", "SCHILD", "SCHALTEN", "Neigen oder ziehen: ausweichen", "Halten: im Streifen bleiben", "Tippen zum Springen", "Tippe die Seite, wo es lugt", "Wiederhole den Rhythmus", "Tippe den Ball: nicht fallen", "Reibe die Flecken weg", "Dreh den Schild mit dem Finger", "Im Gruenen schalten", "Hoer zu...",
     // Settings > New game
-    "NEUES SPIEL", "Loescht Pokemon, Team, Box,", "Pokedex, Orden, Muenzen und Items.", "Sprache, Ton, WLAN und Fotos bleiben.", "3 S HALTEN FUER NEUSTART", "Alles loeschen und neu anfangen?", "Nicht rueckgaengig zu machen", "NEIN, WEITERSPIELEN", "JA, ALLES LOESCHEN", },
+    "NEUES SPIEL", "Loescht Pokemon, Team, Box,", "Pokedex, Orden, Muenzen und Items.", "Sprache, Ton, WLAN und Fotos bleiben.", "3 S HALTEN FUER NEUSTART", "Alles loeschen und neu anfangen?", "Nicht rueckgaengig zu machen", "NEIN, WEITERSPIELEN", "JA, ALLES LOESCHEN",
+    // the playdate: two balls side by side
+    "SPIELTREFF", "Suche einen Freund...", "Oeffne Spieltreff am anderen Ball", "Mit %s", "Freundesball: links", "Freundesball: rechts", "Dein Freund ist weg...", "Keine Verbindung: beide updaten", "SEITE TAUSCHEN", "Spieltreff! +15 FREUDE +5 BINDUNG", "Funk belegt, spaeter nochmal", },
   // ---------------- IT ----------------
   {
     "Si evolve!", "Gnam gnam!", "Gli piace!", "Ha fame!", "Vuole un bagno!",
@@ -812,7 +820,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "SLITTA", "CASCATA", "CORRIDORE", "CUCU", "RITMO", "PALLEGGI", "PULIZIA", "SCUDO", "MARCE", "Inclina o trascina: schiva", "Tieni premuto: nella fascia", "Tocca per saltare", "Tocca il lato da cui spunta", "Ripeti il ritmo", "Tocca la palla: non farla cadere", "Strofina le macchie", "Gira lo scudo col dito", "Cambia nel verde", "Ascolta...",
     // Settings > New game
-    "NUOVA PARTITA", "Cancella Pokemon, squadra, box,", "Pokedex, medaglie, monete e oggetti.", "Lingua, suono, Wi-Fi e foto restano.", "TIENI 3 S PER RICOMINCIARE", "Cancellare tutto e ricominciare?", "Non si puo annullare", "NO, CONTINUA", "SI, CANCELLA TUTTO", },
+    "NUOVA PARTITA", "Cancella Pokemon, squadra, box,", "Pokedex, medaglie, monete e oggetti.", "Lingua, suono, Wi-Fi e foto restano.", "TIENI 3 S PER RICOMINCIARE", "Cancellare tutto e ricominciare?", "Non si puo annullare", "NO, CONTINUA", "SI, CANCELLA TUTTO",
+    // the playdate: two balls side by side
+    "INCONTRO", "Cerco un amico...", "Apri Incontro sull'altra palla", "Con %s", "Palla amica: a sinistra", "Palla amica: a destra", "Il tuo amico se n'e andato...", "Non si collega: aggiorna entrambe", "CAMBIA LATO", "Incontro! +15 GIOIA +5 LEGAME", "Radio occupata, riprova", },
   // ---------------- PT ----------------
   {
     "Evoluindo!", "Nham nham!", "Ele gosta!", "Esta com fome!", "Precisa de banho!",
@@ -973,7 +983,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "TRENO", "CASCATA", "CORREDOR", "ACHOU", "RITMO", "EMBAIXADINHAS", "LIMPEZA", "ESCUDO", "MARCHAS", "Incline ou arraste: desvie", "Segure: fique na faixa", "Toque para pular", "Toque o lado onde espia", "Repita o ritmo", "Toque a bola: nao deixe cair", "Esfregue as manchas", "Gire o escudo com o dedo", "Troque no verde", "Escute...",
     // Settings > New game
-    "NOVO JOGO", "Apaga seus Pokemon, equipe, caixa,", "Pokedex, insignias, moedas e itens.", "Idioma, som, Wi-Fi e fotos ficam.", "SEGURE 3 S PARA RECOMECAR", "Apagar tudo e comecar de novo?", "Nao da para desfazer", "NAO, CONTINUAR", "SIM, APAGAR TUDO", },
+    "NOVO JOGO", "Apaga seus Pokemon, equipe, caixa,", "Pokedex, insignias, moedas e itens.", "Idioma, som, Wi-Fi e fotos ficam.", "SEGURE 3 S PARA RECOMECAR", "Apagar tudo e comecar de novo?", "Nao da para desfazer", "NAO, CONTINUAR", "SIM, APAGAR TUDO",
+    // the playdate: two balls side by side
+    "ENCONTRO", "Procurando um amigo...", "Abra Encontro na outra bola", "Com %s", "Bola amiga: a esquerda", "Bola amiga: a direita", "Seu amigo foi embora...", "Sem conexao: atualize as duas", "TROCAR DE LADO", "Encontro! +15 ALEGRIA +5 LACO", "Radio ocupado, tente depois", },
   // ---------------- ZH (simplified) ----------------
   // The only rows allowed non-ASCII: glyphs come from cjkfont.h (tools/gen_cjk.py).
   {
@@ -1136,7 +1148,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "雪橇", "瀑布", "奔跑", "躲猫猫", "节奏", "颠球", "清洁", "盾牌", "换挡", "倾斜或拖动来躲避", "按住保持在区域内", "点击跳跃", "点它探头的那边", "重复节奏", "点球别让它落地", "擦掉污渍", "用手指转动盾牌", "在绿区换挡", "听...",
     // Settings > New game
-    "新游戏", "清除宝可梦、队伍、盒子、", "图鉴、徽章、金币和道具", "语言、声音、Wi-Fi和照片会保留", "按住3秒重新开始", "清除全部并重新开始?", "此操作无法撤销", "不，继续玩", "是，全部清除", },
+    "新游戏", "清除宝可梦、队伍、盒子、", "图鉴、徽章、金币和道具", "语言、声音、Wi-Fi和照片会保留", "按住3秒重新开始", "清除全部并重新开始?", "此操作无法撤销", "不，继续玩", "是，全部清除",
+    // the playdate: two balls side by side
+    "串门", "正在寻找朋友...", "在另一个球上打开串门", "和 %s", "朋友的球: 在左边", "朋友的球: 在右边", "朋友离开了...", "无法连接: 请更新两个球", "交换位置", "串门! +15 快乐 +5 羁绊", "无线忙, 请稍后再试", },
   // ---------------- KO ----------------
   {
     "진화 중!", "냠냠!", "좋아해요!", "배고파요!", "목욕이 필요해요!",
@@ -1298,7 +1312,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // nine more games
     "썰매", "폭포", "달리기", "까꿍", "리듬", "공 튀기기", "청소", "방패", "기어 변속", "기울이거나 끌어서 피하기", "누르고 있어 띠 안에", "탭해서 점프", "엿보는 쪽을 탭", "리듬을 따라 해", "공을 탭: 떨어지지 않게", "얼룩을 문질러", "손가락으로 방패 돌리기", "초록에서 변속", "들어 봐...",
     // Settings > New game
-    "새 게임", "포켓몬, 파티, 박스,", "도감, 배지, 코인, 아이템을 지웁니다", "언어, 소리, Wi-Fi, 사진은 유지됩니다", "3초 눌러서 새로 시작", "모두 지우고 새로 시작할까요?", "되돌릴 수 없습니다", "아니요, 계속하기", "네, 모두 지우기", },
+    "새 게임", "포켓몬, 파티, 박스,", "도감, 배지, 코인, 아이템을 지웁니다", "언어, 소리, Wi-Fi, 사진은 유지됩니다", "3초 눌러서 새로 시작", "모두 지우고 새로 시작할까요?", "되돌릴 수 없습니다", "아니요, 계속하기", "네, 모두 지우기",
+    // the playdate: two balls side by side
+    "놀러가기", "친구를 찾는 중...", "다른 공에서 놀러가기를 여세요", "%s 와 함께", "친구 공: 왼쪽", "친구 공: 오른쪽", "친구가 떠났어요...", "연결 불가: 둘 다 업데이트", "자리 바꾸기", "놀러가기! +15 기쁨 +5 유대", "무선이 바빠요, 나중에", },
 };
 
 // Medal names in their three lengths [language][medal].

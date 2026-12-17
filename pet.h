@@ -330,6 +330,9 @@ enum QuestKind : uint8_t { QK_PARK = 0, QK_BEACH, QK_READ, QK_FISH, QK_COOK, QK_
 #define WILD_STARTER_BALLS 5
 #define BALL_STACK_MAX 99
 #define TRIPS_PER_DAY 2
+// the playdate's daily reward (visit.h)
+#define PLAYDATE_JOY 15
+#define PLAYDATE_BOND 5
 #define TRIP_MIN_SECS 1800UL
 #define TRIP_MAX_SECS 3600UL
 enum TripTale : uint8_t { TALE_NONE = 0, TALE_COINS, TALE_BALL, TALE_FRIEND, TALE_COOKIE, TALE_SEED, TALE_SOAP, TALE_GRASS, TALE_GREAT, TALE_KINDS };
@@ -793,6 +796,10 @@ public:
   void callBackTrip();                        // home now: no story, and the trip still counts
   void payTale(uint8_t tale, uint8_t coinRoll, uint32_t friendRoll);   // the reward, and the story to read
   void readTale();                            // the story has been read
+  // The playdate (visit.h): a minute with a friend's Pokemon on the ball next to it.
+  // It pays once a day, so meeting up is a treat rather than a joy farm.
+  uint32_t playdateDay = 0;                   // today() + 1 once today's playdate has paid
+  bool playdateReward();                      // +PLAYDATE_JOY joy, +PLAYDATE_BOND bond; false if already paid today
   bool jobDoneToday() const { return jobDay == today(); }
   uint32_t mailDay = 0;
   uint8_t mailKind = 0;                        // the letter waiting, 1..LETTER_KINDS
