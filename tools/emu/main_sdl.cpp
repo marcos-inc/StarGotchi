@@ -204,15 +204,27 @@ static void writePPM(const char *path) {
   printf("wrote %s\n", path);
 }
 
+static long g_shotEpoch = -1;  // --epoch s: photograph at that moment (a season, a holiday)
 static int g_shotHour = -1;   // --hour h: photograph at that hour of the day
 static int g_shotSteps = -1;  // --steps n: photograph with n steps walked today
 static int g_shotLang = -1;   // --lang n: photograph in another language
+static const char *g_shotSerial = nullptr;   // --serial "A;B": console commands to run before the photo
+static const char *g_shotTaps = nullptr;     // --taps "x,y;x,y": taps to make before the photo
+static const char *g_shotOpen = nullptr;     // --open "what n": open a screen the --shot list has no name for
+extern bool mapOpen, shopOpen, bagOpen, walletOpen, hubOpen, foodOpen, bathOpen, sleepOpen, scrubOpen,
+  albumOpen, mailOpen, trophyOpen, choresOpen, piggyOpen, diaryOpen, stepsOpen, gymCardOpen, missionsOpen;
+extern uint8_t placeScene, arcadeView, fpMenuCat;
+void startFunPackGame(uint8_t g);
+void startSack();
+void startGame();
+void openStadium();
 
 void drawSplash();
 static int shotMode(const char *screen, const char *out, int lvl, int iv, int dex) {
   setup();
   if (!strcmp(screen, "splash")) { drawSplash(); writePPM(out); return 0; }   // the boot title card
   if (g_shotLang >= 0) setLang((Lang)g_shotLang);
+  if (g_shotEpoch >= 0) { rtcSetEpoch((uint32_t)g_shotEpoch); pet.lastSeenEpoch = rtcEpoch(); }
   if (g_shotHour >= 0) { rtcSetEpoch(1767225600UL + g_shotHour * 3600UL); pet.lastSeenEpoch = rtcEpoch(); }
   if (g_shotSteps >= 0) pet.setStepsToday((uint32_t)g_shotSteps);
   for (int i = 0; i < 4; i++) loop();          // let the sketch settle
@@ -425,6 +437,44 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     }
     if (!strcmp(screen, "partyfull")) partyPick = true;
   }
+  if (g_shotOpen) {
+    char what[24] = ""; int n = 0;
+    sscanf(g_shotOpen, "%23s %d", what, &n);
+    struct { const char *k; bool *v; } B[] = { {"map",&mapOpen},{"shop",&shopOpen},{"bag",&bagOpen},
+      {"wallet",&walletOpen},{"hub",&hubOpen},{"food",&foodOpen},{"bathmenu",&bathOpen},{"sleepmenu",&sleepOpen},
+      {"scrub",&scrubOpen},{"album",&albumOpen},{"mail",&mailOpen},{"trophy",&trophyOpen},{"chores",&choresOpen},
+      {"piggy",&piggyOpen},{"diary",&diaryOpen},{"steps",&stepsOpen},{"gymcard",&gymCardOpen},{"missions",&missionsOpen} };
+    for (auto &b : B) if (!strcmp(what, b.k)) *b.v = true;
+    if (!strcmp(what, "place")) placeScene = (uint8_t)n;
+    if (!strcmp(what, "game")) startFunPackGame((uint8_t)n);
+    if (!strcmp(what, "games")) fpMenuCat = (uint8_t)n;
+    if (!strcmp(what, "arcade")) arcadeView = (uint8_t)n;
+    if (!strcmp(what, "sack")) startSack();
+    if (!strcmp(what, "ball")) startGame();
+    if (!strcmp(what, "stadium")) openStadium();
+    if (!strcmp(what, "scenery")) pet.sceneryPick = (int8_t)n;
+    emuSetTimeScale(20);
+    for (int i = 0; i < 40; i++) { usleep(20000); loop(); }
+    emuSetTimeScale(1);
+  }
+  if (g_shotSerial) {
+    std::string all(g_shotSerial), cmd;
+    for (size_t i = 0; i <= all.size(); i++) {
+      if (i == all.size() || all[i] == ';') { if (!cmd.empty()) g_lines.push_back(cmd); cmd.clear(); }
+      else cmd += all[i];
+    }
+    for (int i = 0; i < 6; i++) loop();
+  }
+  if (g_shotTaps) {
+    const char *t = g_shotTaps;
+    while (*t) {
+      int x = 0, y = 0;
+      if (sscanf(t, "%d,%d", &x, &y) == 2) { onTap(x, y); for (int i = 0; i < 3; i++) loop(); }
+      const char *n = strchr(t, ';');
+      if (!n) break;
+      t = n + 1;
+    }
+  }
   render();
   writePPM(out);
   return 0;
@@ -452,6 +502,10 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--hour") && i + 1 < argc) g_shotHour = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--steps") && i + 1 < argc) g_shotSteps = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--sprites") && i + 1 < argc) emuSetSpriteDir(argv[++i]);
+    else if (!strcmp(argv[i], "--serial") && i + 1 < argc) g_shotSerial = argv[++i];
+    else if (!strcmp(argv[i], "--taps") && i + 1 < argc) g_shotTaps = argv[++i];
+    else if (!strcmp(argv[i], "--epoch") && i + 1 < argc) g_shotEpoch = atol(argv[++i]);
+    else if (!strcmp(argv[i], "--open") && i + 1 < argc) g_shotOpen = argv[++i];
     else if (!strcmp(argv[i], "--wipe")) { remove(save); }
   }
   // Audio preview: no SDL, no board -- just a file you can listen to.
