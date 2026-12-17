@@ -35,6 +35,7 @@
 #include "arcade.h"
 #include "badges.h"
 #include "avatars.h"
+#include "decor.h"
 #include "cjk.h"
 #include <stdarg.h>
 #include "party.h"
@@ -3067,6 +3068,17 @@ uint16_t lerp565(uint16_t a, uint16_t b, int i, int n) {
 
 // biome of the live creature (eggs are always meadow) unless overridden
 // the Default background: the creature's own painted place, once it has hatched
+// The painted picture (Backgrounds pack) that stands in for each drawn biome, so an egg and a
+// bought biome scenery look like the habitats. The drawn scene stays for a card without the pack.
+static const uint8_t BIOME_PIC[BIOME_COUNT] = {
+  PIC_HAB_FIRST + 19,   // meadow: grassland
+  PIC_HAB_FIRST + 17,   // beach: coast
+  PIC_HAB_FIRST + 3,    // forest
+  PIC_HAB_FIRST + 30,   // volcano
+  PIC_HAB_FIRST + 7,    // mountain: mountains
+  PIC_HAB_FIRST + 9,    // snow
+  8,                    // graveyard: the chapel among the spooky sceneries
+};
 static bool ownPlaceShown() {
   return !pet.isEgg() && pet.speciesId >= 1 && pet.speciesId <= (int16_t)(sizeof(HABITAT_OF) - 1);
 }
@@ -5235,6 +5247,8 @@ void render() {
         painted = drawPainted(picOfPainted((uint8_t)(pet.sceneryPick - SCENERY_PAINTED)), millis());
       else if (pet.sceneryPick < 0 && ownPlaceShown())
         painted = drawPainted(HABITAT_OF[pet.speciesId], millis());   // where it lives
+      else if (pet.isEgg() || (pet.sceneryPick >= 0 && pet.sceneryPick < BIOME_COUNT))
+        painted = drawPainted(BIOME_PIC[sceneBiome()], millis());     // an egg, a bought biome: its painted twin
     }
     gOnPainting = painted;
     if (!painted && gPainted.px) gPainted.unload();   // 434 KB of PSRAM back
@@ -16072,6 +16086,30 @@ void drawBirthday() {
   uiText(UIF_SMALL, CX - w / 2 + 46, 132, b, UI_INK, 0);
 }
 
+// A pixel-art prop from decor.h, its top-left at (x, y), each pixel s x s. 'A' is pal[0].
+// swap fills the palette's 0 entries in order (the egg's and the lantern's own colours).
+static void drawDecorArt(const char *const *rows, int w, int h, int x, int y, int s,
+                         const uint16_t *pal, const uint16_t *swap = nullptr) {
+  for (int r = 0; r < h; r++)
+    for (int c = 0; c < w; c++) {
+      char ch = rows[r][c];
+      if (ch == '.') continue;
+      uint8_t k = (uint8_t)(ch - 'A');
+      uint16_t col = pal[k];
+      if (!col && swap) col = swap[k];
+      gfx->fillRect(x + c * s, y + r * s, s, s, col);
+    }
+}
+
+// light, base and dark shades of one colour, for a prop whose colour varies
+static void decorShades(uint16_t c, uint16_t out[3]) {
+  int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+  out[0] = (uint16_t)((((r + 31) / 2) << 11) | (((g + 63) / 2) << 5) | ((b + 31) / 2));
+  out[1] = c;
+  out[2] = (uint16_t)(((r * 2 / 3) << 11) | ((g * 2 / 3) << 5) | (b * 2 / 3));
+}
+
+
 void drawEvents() {
   if (pet.isEgg() || pet.sceneryPick == SCENERY_ROOM) return;
   EventId e = pet.eventToday();
@@ -16081,8 +16119,9 @@ void drawEvents() {
     static const uint16_t EC[5] = { C565(0xf0, 0x8a, 0xa4), C565(0x7c, 0xc4, 0xea), C565(0xff, 0xd9, 0x5e), C565(0x8f, 0xd6, 0xb4), C565(0xc0, 0x90, 0xe8) };
     for (int i = 0; i < 4; i++) {
       int x = EX[i], y = PET_GROUND - 4 + (i % 2) * 4;
-      fpEllipse(x, y, 7, 10, EC[i]);
-      gfx->drawFastHLine(x - 6, y, 13, UI_WHITE);
+      uint16_t sh[3];
+      decorShades(EC[i], sh);
+      drawDecorArt(DECOR_EGG, DECOR_EGG_W, DECOR_EGG_H, x - DECOR_EGG_W, y - DECOR_EGG_H - 4, 2, DECOR_EGG_PAL, sh);
     }
   } else if (e == EVENT_SUMMER) {                             // a string of lanterns, fireworks at night
     for (int x = 30; x < 436; x += 4) {
@@ -16094,8 +16133,9 @@ void drawEvents() {
       int x = 60 + k * 43;
       float t = (x - 30) / 406.0f;
       int y = 120 + (int)(sinf(t * 3.14159f) * 22);
-      gfx->fillRoundRect(x - 7, y, 14, 18, 5, LC[k % 3]);
-      gfx->fillRect(x - 3, y - 2, 7, 3, UI_INK);
+      uint16_t sh[3];
+      decorShades(LC[k % 3], sh);
+      drawDecorArt(DECOR_LANTERN, DECOR_LANTERN_W, DECOR_LANTERN_H, x - DECOR_LANTERN_W, y - 2, 2, DECOR_LANTERN_PAL, sh);
     }
     if (gNight) {
       uint32_t ph = now % 2400;
@@ -18488,29 +18528,15 @@ void drawSeasonDecor() {
   EventId e = pet.eventToday();
   if (e == EVENT_HALLOWEEN) {                              // pumpkins in the grass, a little ghost
     for (int k = 0; k < 2; k++) {
-      int x = k ? 392 : 74, y = PET_GROUND - 14;
-      fpEllipse(x, y, 18, 14, C565(0xf5, 0x86, 0x3d));
-      gfx->fillRect(x - 2, y - 20, 4, 8, C565(0x3c, 0x8a, 0x4c));
-      gfx->fillTriangle(x - 9, y - 4, x - 3, y - 4, x - 6, y - 10, UI_INK);
-      gfx->fillTriangle(x + 3, y - 4, x + 9, y - 4, x + 6, y - 10, UI_INK);
-      gfx->fillRect(x - 8, y + 4, 16, 3, UI_INK);
+      int x = k ? 392 : 74;
+      drawDecorArt(DECOR_PUMPKIN, DECOR_PUMPKIN_W, DECOR_PUMPKIN_H, x - DECOR_PUMPKIN_W, PET_GROUND - 2 * DECOR_PUMPKIN_H + 4,
+                   2, DECOR_PUMPKIN_PAL);
     }
     int gy = 170 + (int)(sinf(millis() * 0.002f) * 10);
-    gfx->fillCircle(96, gy, 16, UI_WHITE);
-    gfx->fillRect(80, gy, 33, 18, UI_WHITE);
-    gfx->fillCircle(90, gy - 3, 3, UI_INK);
-    gfx->fillCircle(102, gy - 3, 3, UI_INK);
-  } else if (e == EVENT_WINTER) {                          // a snowman beside the creature
-    int x = 386, y = PET_GROUND;
-    gfx->fillCircle(x, y - 22, 22, UI_WHITE);
-    gfx->fillCircle(x, y - 56, 15, UI_WHITE);
-    gfx->drawCircle(x, y - 22, 22, C565(0xb8, 0xd8, 0xe8));
-    gfx->drawCircle(x, y - 56, 15, C565(0xb8, 0xd8, 0xe8));
-    gfx->fillCircle(x - 5, y - 60, 2, UI_INK);
-    gfx->fillCircle(x + 5, y - 60, 2, UI_INK);
-    gfx->fillTriangle(x, y - 56, x + 12, y - 54, x, y - 52, C565(0xf5, 0x86, 0x3d));
-    gfx->fillRect(x - 14, y - 76, 28, 6, UI_INK);
-    gfx->fillRect(x - 9, y - 92, 18, 16, UI_INK);
+    drawDecorArt(DECOR_GHOST, DECOR_GHOST_W, DECOR_GHOST_H, 96 - DECOR_GHOST_W, gy - DECOR_GHOST_H, 2, DECOR_GHOST_PAL);
+  } else if (e == EVENT_WINTER) {                          // a snowman beside the creature, clear of the badge button
+    drawDecorArt(DECOR_SNOWMAN, DECOR_SNOWMAN_W, DECOR_SNOWMAN_H, 352 - DECOR_SNOWMAN_W, PET_GROUND - 2 * DECOR_SNOWMAN_H + 6,
+                 2, DECOR_SNOWMAN_PAL);
   }
 }
 
