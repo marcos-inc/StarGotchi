@@ -730,16 +730,16 @@ static void stadiumTests() {
   extern bool screenOff; screenOff = false;
   mapOpen = true; mapPage = 2;
   // the Stadium is a tile on the third page of the map: the second one there
-  int seen[4] = { -9, -9, -9, -9 }, nseen = 0, hx[4] = { 0 }, hy[4] = { 0 };
-  for (int y = 90; y < 400 && nseen < 4; y += 6)
-    for (int x = 60; x < 410 && nseen < 4; x += 6) {
+  int seen[5] = { -9, -9, -9, -9, -9 }, nseen = 0, hx[5] = { 0 }, hy[5] = { 0 };
+  for (int y = 90; y < 400 && nseen < 5; y += 6)
+    for (int x = 60; x < 410 && nseen < 5; x += 6) {
       int h = mapGridHit((int16_t)x, (int16_t)y);
       if (h < 0) continue;
       bool known = false;
       for (int k = 0; k < nseen; k++) if (seen[k] == h) known = true;
       if (!known) { seen[nseen] = h; hx[nseen] = x; hy[nseen] = y; nseen++; }
     }
-  ck(nseen == 3, "the third page of the map holds three places: the trip, the Stadium and the Mine");
+  ck(nseen == 4, "the third page of the map holds four places: the trip, the Stadium, the Mine and the Playdate");
   mapMenuTap((int16_t)hx[1], (int16_t)hy[1]);
   ck(tourOpen && !mapOpen, "tapping the second opens the Stadium");
   pumpMs(120);
