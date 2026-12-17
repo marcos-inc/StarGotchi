@@ -89,17 +89,21 @@ ROUTES = [
 ]
 
 # Gym arenas: one per leader type group (battleArena() in TamaPoke.ino), indoors, no night.
-ARENA_SCENE = ("an indoor stadium battle arena, a large flat battle court floor with painted white "
-               "boundary lines and a centre circle, seen from the side, the back wall decorated as %s")
+ARENA_SCENE = ("1990s anime cel animation background art, a big open-air battle stadium, a flat "
+               "rectangular battle field in the foreground with white boundary lines and a centre "
+               "circle, tiered spectator stands with a blurred crowd around the field, tall floodlight "
+               "towers, painted flat colours, bold clean shapes, %s")
+ARENA_STYLE = ("retro hand-painted anime backdrop, warm afternoon light, soft painted sky with clouds, "
+               "no characters in the foreground, no people on the field, no animals, no text")
 ARENAS = [
-    ("ROCK",     "a rugged stone cave wall with boulders, sandy brown floor", 0.7),
-    ("WATER",    "a swimming pool hall with blue tiles, a pool along the back, lifebuoys", 0.7),
-    ("ELECTRIC", "a steel power plant with yellow and black stripes, glowing lamps and cables", 0.7),
-    ("GRASS",    "a bright glass greenhouse full of plants and potted trees, green floor", 0.7),
-    ("FIRE",     "a red brick hall with burning wall torches and braziers, warm stone floor", 0.7),
-    ("GHOST",    "a dark purple hall with candles, crescent moon banners and a checkered floor", 0.7),
-    ("ICE",      "a frozen ice hall with icicles and frosted crystal walls, pale blue ice floor", 0.7),
-    ("DRAGON",   "a grand marble throne hall with tall pillars and red banners, a red carpet", 0.7),
+    ("ROCK",     "a dusty brown dirt field scattered with grey boulders, rocky cliffs behind the stands", 0.72),
+    ("WATER",    "a sparkling blue pool for a field with floating white platforms, a dome of glass above", 0.72),
+    ("ELECTRIC", "a steel field with yellow and black hazard stripes, giant lightning-bolt banners and spotlights", 0.72),
+    ("GRASS",    "a bright green lawn field bordered by flower beds, trees and a greenhouse dome behind", 0.72),
+    ("FIRE",     "a dark volcanic stone field with braziers of flame at the corners, red banners, orange sky", 0.72),
+    ("GHOST",    "a misty purple field lit by candles at dusk, old stone stands, a crescent moon", 0.72),
+    ("ICE",      "a frozen ice field with snow at the edges, icicles hanging from the stands, a pale winter sky", 0.72),
+    ("DRAGON",   "a grand marble field with tall pillars and red dragon banners around the stands", 0.72),
 ]
 
 # re-rolls kept after a look at a batch: file name -> seed added (a day re-roll moves its NIGHT too).
@@ -116,8 +120,8 @@ def scenes():
                     seed + 1 + RE_ROLL.get(name + " NIGHT", 0), name))
     for i, (key, words, anchor) in enumerate(ARENAS):
         name = "ARENA " + key
-        out.append((name, "%s, %s, %s" % (ARENA_SCENE % words, "even bright indoor lighting", STYLE),
-                    anchor, 9200 + i * 10 + RE_ROLL.get(name, 0), None))
+        out.append((name, "%s, %s" % (ARENA_SCENE % words, ARENA_STYLE),
+                    anchor, 9300 + i * 10 + RE_ROLL.get(name, 0), None))
     return out
 
 
