@@ -1223,7 +1223,12 @@ public:
   void declineFarewell() { farDeclinedAge = ageMinutes + 1440; } // re-offers within 1 day
   // first game: the player picks a starter (Bulbasaur/Charmander/Squirtle)
   bool awaitingStarter() const { return starterPick; }
-  void chooseStarter(int16_t dex) { eggTarget = dex; starterPick = false; save(); }
+  void chooseStarter(int16_t dex) {
+    eggTarget = dex; starterPick = false;
+    // its cycle starts from the pick, never from a day that was already running
+    if (daily()) { dailyDay = lastSeenEpoch ? dailyFirstDay(lastSeenEpoch) : 0; dailyEvos = 0; }
+    save();
+  }
   void factoryReset() { prefs.clear(); }  // wipes the NVS (test: serial command WIPE)
   void dbgRunawayReady() { fullness = joy = energy = hygiene = 0; neglectTicks = RUNAWAY_TICKS; }  // test
   // test: force what the egg holds and hatch it now (serial command EGG).

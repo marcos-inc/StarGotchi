@@ -64,7 +64,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.89"
+#define FW_VERSION "3.14-funpack.90"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -286,7 +286,7 @@ int clockY = 2026, clockMo = 1, clockD = 1;   // the date being edited
 bool clockDateMode = false;                    // the time page is showing the date
 bool clockDateEdited = false;                  // a date button was pressed: OK applies the date too
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT, SET_PAGES };
+enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT, SET_RESTART, SET_PAGES };  // append only: tests address pages by number
 uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
 uint8_t gSaverMode = BSM_AUTO;   // battery saver: auto (saves at 20 % and 10 %), off, always; saved under "bsm"
 uint8_t gPowerLevel = PL_NORMAL;
@@ -938,6 +938,14 @@ uint32_t gClockJumps = 0;    // RTC reads thrown out as glitches (STATS)
 uint8_t dimStage = 0;        // 0 despierto, 1 atenuado (90s), 2 casi apagado (5min)
 bool swallowGesture = false; // el toque que despierta no acciona nada
 bool sliderDrag = false;     // this touch began on the volume slider
+// The restart button on the last settings page is HELD, not tapped: a gesture that
+// begins on it is kept away from the tap/swipe resolver and only opens the confirm
+// after RESTART_HOLD_MS with the finger still on it.
+#define RESTART_HOLD_MS 3000
+#define RESTART_CONFIRM_MS 10000
+bool restartHold = false;    // this touch began on the restart button and is still on it
+uint32_t restartHoldAt = 0;  // when it began
+uint32_t restartConfirmUntil = 0;  // the "erase everything?" panel is up until this millis
 uint32_t holdStart = 0;     // pulsacion larga sobre el bicho
 uint32_t confirmUntil = 0;  // dialogo "soltar?" activo hasta este millis
 uint8_t choiceKind = 0;     // dialogo de decision: 0 ninguno, 1 evolucion, 2 despedida
@@ -1570,6 +1578,43 @@ enum Biome : uint8_t {
 // Not saved, so a reboot clears it.
 static int8_t gBiomeOverride = -1;
 
+// Device settings, not game: a restart from the settings page carries these over so
+// a player who reads Spanish is not dropped into English with the sound at default.
+// Every one is a one-byte NVS value (bool or u8), so they are read and written as u8.
+// The Wi-Fi network lives in its own "wifi" namespace and photos on the SD card,
+// so neither is touched by a wipe of "tamapoke".
+static const char *const KEEP_ON_RESTART[] = { "lang", "snd", "vol", "vol2", "bri", "h24", "tmf", "twk" };
+#define KEEP_ON_RESTART_N (sizeof(KEEP_ON_RESTART) / sizeof(KEEP_ON_RESTART[0]))
+
+// The ONE way a game is erased, for the serial WIPE and the settings page alike, so
+// the box file and the SD safety copies can never be forgotten by one of them (a
+// copy left behind would bring the old pet back at the next power cut). The caller
+// restarts the board afterwards; the next boot finds no save and opens the region
+// and starter choice.
+void wipeGame(bool keepSettings) {
+  uint8_t val[KEEP_ON_RESTART_N] = {};
+  bool had[KEEP_ON_RESTART_N] = {};
+  if (keepSettings) {
+    Preferences kp;
+    kp.begin("tamapoke", true);
+    for (size_t i = 0; i < KEEP_ON_RESTART_N; i++) {
+      had[i] = kp.isKey(KEEP_ON_RESTART[i]);
+      if (had[i]) val[i] = kp.getUChar(KEEP_ON_RESTART[i], 0);
+    }
+    kp.end();
+  }
+  pet.factoryReset();     // wipes NVS
+  boxStoreClear();        // the box is a file, not part of NVS
+  sdCopyClear();          // or a cut in the new game could bring the old pet back
+  if (keepSettings) {
+    Preferences kp;
+    kp.begin("tamapoke", false);
+    for (size_t i = 0; i < KEEP_ON_RESTART_N; i++)
+      if (had[i]) kp.putUChar(KEEP_ON_RESTART[i], val[i]);
+    kp.end();
+  }
+}
+
 void handleSerial() {
   if (!Serial.available()) return;
   String line = Serial.readStringUntil('\n');
@@ -1902,9 +1947,7 @@ void handleSerial() {
     delay(100);
     ESP.restart();
   } else if (line == "WIPE") {
-    pet.factoryReset();     // wipes NVS and reboots -> new game (starter choice)
-    boxStoreClear();        // the box is a file, not part of NVS
-    sdCopyClear();          // or a cut in the new game could bring the old pet back
+    wipeGame(false);        // a full factory reset: settings go too
     Serial.println("DONE");
     delay(100);
     ESP.restart();
@@ -2087,6 +2130,8 @@ void handleTouch() {
     }
     sliderDrag = !swallowGesture && clockSliderHit(x, y);
     if (sliderDrag) { swallowGesture = true; clockSliderSet(x); }
+    restartHold = !swallowGesture && restartHoldHit(x, y);
+    if (restartHold) { swallowGesture = true; restartHoldAt = millis(); }
     if (screenOff) pet.setScreenOff(false);        // waking the screen wakes it
     screenOff = false;
     lastInteract = millis();
@@ -2095,6 +2140,7 @@ void handleTouch() {
     tXl = x;
     tYl = y;
     if (sliderDrag) clockSliderSet(x);
+    if (restartHold) restartHoldStep(x, y);
     // pulsacion larga sin moverse sobre el bicho -> dialogo de soltar
     //
     // Gated on the MAIN screen, not on a hand-maintained list of screens to
@@ -2114,6 +2160,7 @@ void handleTouch() {
     }
   } else if (wasPressed) {  // finger lifts: resolve the gesture
     lastInteract = millis();
+    restartHold = false;                 // let go too early: nothing happens
     if (sliderDrag) {                    // save once, not on every pixel of the drag
       sliderDrag = false;
       clockSliderEnd();
@@ -5723,6 +5770,7 @@ void openClock() {
   clockDateMode = false;
   clockDateEdited = false;
   settingsPage = SET_TIME;
+  restartConfirmUntil = 0;
   clockOpen = true;
 }
 
@@ -6056,6 +6104,8 @@ void renderClock() {
     renderModePage();
   } else if (settingsPage == SET_REGIONS) {
     renderRegionsPage();
+  } else if (settingsPage == SET_RESTART) {
+    renderRestartPage();
   } else {
     settingsTitle(T(S_ABOUT));
     drawLogo(196);
@@ -6094,6 +6144,10 @@ void renderClock() {
   uiText(UIF_BIG, CX, SET_OK_Y + 34, "OK", UI_BG_DAY, 1);
 
   uiTextFit(UIF_SMALL, CX, 434, T(S_CLOCK_CANCEL), UI_TRACK_TEXT, 1, 220);
+  if (settingsPage != SET_RESTART) restartConfirmUntil = 0;   // paged away: the question is gone
+  else if (restartConfirmOpen())
+    drawConfirmPanel(T(S_RESTART_Q), T(S_RESTART_GONE), nullptr, UI_BAR_BAD,
+                     T(S_RESTART_KEEP), UI_BAR_OK, UI_WHITE, T(S_RESTART_GO), UI_BAR_BAD, UI_WHITE);
   gfx->flush();
 }
 
@@ -6155,6 +6209,12 @@ void clockSliderEnd() {   // NVS is written once, on release
 }
 
 void clockTap(int16_t x, int16_t y) {
+  // The restart confirm sits over the page; while it is up it takes every tap,
+  // and anything but its erase button keeps the game.
+  if (settingsPage == SET_RESTART && restartConfirmOpen()) {
+    restartConfirmTap(x, y);
+    return;
+  }
   // OK is on every page; only the time page has something to apply
   if (y >= SET_OK_Y && y <= SET_OK_Y + SET_OK_H && x >= SET_OK_X && x <= SET_OK_X + SET_OK_W) {
     if (settingsPage == SET_TIME) applyClock();
@@ -14442,6 +14502,77 @@ void regionsPageTap(int16_t x, int16_t y) {
 }
 
 static_assert(RGN_ROW_Y((REGION_ALL + 1) / 2) + 14 <= 320, "the region switches must stay above the page dots");
+
+// Settings > New game. Erasing the game is two separate acts, so neither a stray
+// tap nor a swipe through the settings can do it:
+//   1. HOLD the red button for RESTART_HOLD_MS. A tap, a swipe or a finger that
+//      slides off it does nothing; the bar inside it shows the hold filling.
+//   2. Then pick the LOWER button of a confirm. The upper one keeps the game, and
+//      it is the one under the finger that just held (the hold button overlaps
+//      CONFIRM_B1, not CONFIRM_B2), so a second tap in the same place is safe.
+//      The confirm closes by itself after RESTART_CONFIRM_MS.
+#define RST_BTN_X (CX - 140)
+#define RST_BTN_W 280
+#define RST_BTN_Y 200
+#define RST_BTN_H 64
+#define RST_SLACK 16          // how far the finger may wander off the button mid-hold
+static_assert(RST_BTN_Y + RST_BTN_H < CONFIRM_B2_Y + 8 && RST_BTN_Y + RST_BTN_H > CONFIRM_B1_Y,
+              "the held button must sit over the confirm's KEEP button, not its ERASE button");
+
+bool restartConfirmOpen() {
+  return clockOpen && settingsPage == SET_RESTART && timeOn(millis(), restartConfirmUntil);
+}
+
+// a touch that begins here is a hold on the restart button, not a tap or a swipe
+bool restartHoldHit(int16_t x, int16_t y) {
+  return clockOpen && settingsPage == SET_RESTART && !restartConfirmOpen() &&
+         x >= RST_BTN_X && x <= RST_BTN_X + RST_BTN_W && y >= RST_BTN_Y && y <= RST_BTN_Y + RST_BTN_H;
+}
+
+// called every frame while the finger is down on the button
+void restartHoldStep(int16_t x, int16_t y) {
+  if (x < RST_BTN_X - RST_SLACK || x > RST_BTN_X + RST_BTN_W + RST_SLACK ||
+      y < RST_BTN_Y - RST_SLACK || y > RST_BTN_Y + RST_BTN_H + RST_SLACK ||
+      !clockOpen || settingsPage != SET_RESTART) {
+    restartHold = false;                            // slid off: start again
+    return;
+  }
+  if (millis() - restartHoldAt < RESTART_HOLD_MS) return;
+  restartHold = false;
+  restartConfirmUntil = millis() + RESTART_CONFIRM_MS;
+  sfxPlay(SFX_TAP);
+}
+
+void restartConfirmTap(int16_t x, int16_t y) {
+  sfxPlay(SFX_TAP);
+  if (x >= CONFIRM_BTN_X && x <= CONFIRM_BTN_X + CONFIRM_BTN_W &&
+      y >= CONFIRM_B2_Y && y <= CONFIRM_B2_Y + CONFIRM_BTN_H) {
+    restartConfirmUntil = 0;
+    wipeGame(true);
+    delay(100);
+    ESP.restart();    // the next boot finds no save: region, then starter
+    return;
+  }
+  restartConfirmUntil = 0;                          // KEEP, or anywhere else
+}
+
+void renderRestartPage() {
+  settingsTitle(T(S_RESTART_TITLE));
+  uiTextFit(UIF_SMALL, CX, 116, T(S_RESTART_DESC), UI_INK, 1, 330);
+  uiTextFit(UIF_SMALL, CX, 140, T(S_RESTART_DESC2), UI_INK, 1, 330);
+  uiTextFit(UIF_TINY, CX, 172, T(S_RESTART_KEPT), UI_TRACK_TEXT, 1, 330);
+  // pale red, filling with the full red from the left while held
+  const uint16_t pale = lerp565(UI_BAR_BAD, UI_WHITE, 5, 8);
+  gfx->fillRoundRect(RST_BTN_X, RST_BTN_Y, RST_BTN_W, RST_BTN_H, 16, pale);
+  if (restartHold) {
+    uint32_t held = millis() - restartHoldAt;
+    if (held > RESTART_HOLD_MS) held = RESTART_HOLD_MS;
+    const int w = (int)(RST_BTN_W * held / RESTART_HOLD_MS);
+    if (w > 0) gfx->fillRoundRect(RST_BTN_X, RST_BTN_Y, w, RST_BTN_H, 16, UI_BAR_BAD);
+  }
+  gfx->drawRoundRect(RST_BTN_X, RST_BTN_Y, RST_BTN_W, RST_BTN_H, 16, UI_INK);
+  uiTextFit(UIF_SMALL, CX, uiMidY(UIF_SMALL, RST_BTN_Y, RST_BTN_H), T(S_RESTART_HOLD), UI_INK, 1, RST_BTN_W - 20);
+}
 
 #define MODE_ROW_Y 108
 #define MODE_ROW_H 60

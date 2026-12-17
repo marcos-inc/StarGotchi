@@ -40,3 +40,12 @@ static inline uint16_t dailyLevelFloor(uint32_t secs, uint8_t cycle = 1) {
   return (uint16_t)(1 + secs / (DAILY_LEVEL_SECS * dailyCycleClamp(cycle)));
 }
 static inline uint32_t dailyCycleSecs(uint8_t cycle) { return 86400UL * dailyCycleClamp(cycle); }
+// The first day of a cycle that begins NOW (a starter picked, the mode switched on, the cycle changed).
+// Measuring from that morning's 8:00 handed a creature that arrived at 1:00 seventeen hours of clock it
+// never lived: level 52 and both evolutions on the spot. So one that arrives before the first evolution
+// time (14:00) joins today's cycle, and one that arrives later waits for the next 8:00 -- until then it
+// is before its cycle (dailyIndex < firstDay): no level floor and no evolution by the clock.
+static inline uint32_t dailyFirstDay(uint32_t epoch) {
+  return dailyIndex(epoch) + (dailySecs(epoch) < DAILY_EVO1_SECS ? 0 : 1);
+}
+static inline bool dailyStarted(uint32_t epoch, uint32_t firstDay) { return dailyIndex(epoch) >= firstDay; }

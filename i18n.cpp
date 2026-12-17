@@ -166,6 +166,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CASA EMBRUJADA", "BOSQUE MALDITO", "MUNDO DE SUENOS", "MANICOMIO", "CIRCO OSCURO", "CASTILLO", "CAMPAMENTO", "PANTANO", "ABADIA", "PUEBLO FANTASMA", "NOCHEBUENA", "HOGAR NAVIDENO", "FONDO POR DEFECTO", "REGIONES", "Las regiones de donde nacen los Pokemon",
     // nine more games
     "TRINEO", "CASCADA", "CORREDOR", "CUCU", "RITMO", "TOQUES", "LIMPIEZA", "ESCUDO", "CAMBIOS", "Inclina o arrastra: esquiva", "Manten pulsado: en la franja", "Toca para saltar", "Toca el lado donde asoma", "Repite el ritmo", "Toca la pelota: que no caiga", "Frota las manchas", "Gira el escudo con el dedo", "Cambia en la zona verde", "Escucha...",
+    // Settings > New game
+    "PARTIDA NUEVA", "Borra tus Pokemon, equipo, caja,", "Pokedex, medallas, monedas y objetos.", "Idioma, sonido, Wi-Fi y fotos se quedan.", "MANTEN 3 S PARA EMPEZAR", "Borrar todo y empezar de cero?", "No se puede deshacer", "NO, SEGUIR JUGANDO", "SI, BORRAR TODO",
     // the playdate: two balls side by side
     "QUEDADA", "Buscando un amigo...", "Abre Quedada en la otra bola", "Con %s", "Bola amiga: a la izquierda", "Bola amiga: a la derecha", "Tu amigo se ha ido...", "No conecta: actualiza las dos", "CAMBIAR LADO", "Quedada! +15 ALEGRIA +5 VINCULO", "La radio esta ocupada, prueba luego", },
   // ---------------- EN ----------------
@@ -328,6 +330,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "HAUNTED HOUSE", "CURSED WOODS", "DREAM WORLD", "ASYLUM", "DARK CIRCUS", "CASTLE", "LAKE CAMP", "SWAMP", "RUINED ABBEY", "GHOST TOWN", "CHRISTMAS EVE", "CHRISTMAS HOME", "DEFAULT BACKGROUND", "REGIONS", "The regions Pokemon hatch from",
     // nine more games
     "SLED RUN", "WATERFALL", "RUNNER", "PEEKABOO", "RHYTHM", "KEEPY-UP", "CLEAN UP", "SHIELD", "GEAR SHIFT", "Tilt or drag to dodge", "Hold to stay in the band", "Tap to jump", "Tap the side it peeks from", "Copy the rhythm", "Tap the ball, keep it up", "Rub the mud off", "Turn the shield with a finger", "Shift in the green", "Listen...",
+    // Settings > New game
+    "NEW GAME", "Erases your Pokemon, party, box,", "Pokedex, badges, coins and items.", "Language, sound, Wi-Fi and photos stay.", "HOLD 3 S TO START OVER", "Erase everything and start over?", "This cannot be undone", "NO, KEEP PLAYING", "YES, ERASE ALL",
     // the playdate: two balls side by side
     "PLAYDATE", "Looking for a friend...", "Open Playdate on the other ball", "With %s", "Friend's ball: on the left", "Friend's ball: on the right", "Your friend went away...", "Can't connect: update both balls", "SWAP SIDES", "Playdate! +15 JOY +5 BOND", "The radio is busy, try again", },
   // ---------------- FR ----------------
@@ -489,6 +493,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "MAISON HANTEE", "BOIS MAUDIT", "MONDE DES REVES", "ASILE", "CIRQUE NOIR", "CHATEAU", "CAMP DU LAC", "MARAIS", "ABBAYE", "VILLE FANTOME", "REVEILLON", "NOEL A LA MAISON", "FOND PAR DEFAUT", "REGIONS", "Les regions d'ou naissent les Pokemon",
     // nine more games
     "LUGE", "CASCADE", "COUREUR", "COUCOU", "RYTHME", "JONGLAGE", "NETTOYAGE", "BOUCLIER", "VITESSES", "Penche ou glisse: evite", "Appuie: reste dans la bande", "Touche pour sauter", "Touche le cote ou il se montre", "Repete le rythme", "Touche la balle: pas au sol", "Frotte les taches", "Tourne le bouclier du doigt", "Passe dans le vert", "Ecoute...",
+    // Settings > New game
+    "NOUVELLE PARTIE", "Efface tes Pokemon, equipe, boite,", "Pokedex, badges, pieces et objets.", "Langue, son, Wi-Fi et photos restent.", "APPUIE 3 S POUR RECOMMENCER", "Tout effacer et recommencer?", "Impossible d'annuler", "NON, CONTINUER", "OUI, TOUT EFFACER",
     // the playdate: two balls side by side
     "RENCONTRE", "Recherche d'un ami...", "Ouvre Rencontre sur l'autre balle", "Avec %s", "Balle amie: a gauche", "Balle amie: a droite", "Ton ami est parti...", "Connexion impossible: mets a jour", "CHANGER DE COTE", "Rencontre! +15 JOIE +5 LIEN", "Radio occupee, reessaie", },
   // ---------------- DE ----------------
@@ -650,6 +656,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "SPUKHAUS", "FLUCHWALD", "TRAUMWELT", "IRRENANSTALT", "DUNKLER ZIRKUS", "SCHLOSS", "SEECAMP", "SUMPF", "ABTEI", "GEISTERSTADT", "HEILIGABEND", "WEIHNACHTSHEIM", "STANDARD-HINTERGRUND", "REGIONEN", "Regionen, aus denen Pokemon schlupfen",
     // nine more games
     "SCHLITTEN", "WASSERFALL", "LAEUFER", "KUCKUCK", "RHYTHMUS", "JONGLIEREN", "SAUBER MACHEN", "SCHILD", "SCHALTEN", "Neigen oder ziehen: ausweichen", "Halten: im Streifen bleiben", "Tippen zum Springen", "Tippe die Seite, wo es lugt", "Wiederhole den Rhythmus", "Tippe den Ball: nicht fallen", "Reibe die Flecken weg", "Dreh den Schild mit dem Finger", "Im Gruenen schalten", "Hoer zu...",
+    // Settings > New game
+    "NEUES SPIEL", "Loescht Pokemon, Team, Box,", "Pokedex, Orden, Muenzen und Items.", "Sprache, Ton, WLAN und Fotos bleiben.", "3 S HALTEN FUER NEUSTART", "Alles loeschen und neu anfangen?", "Nicht rueckgaengig zu machen", "NEIN, WEITERSPIELEN", "JA, ALLES LOESCHEN",
     // the playdate: two balls side by side
     "SPIELTREFF", "Suche einen Freund...", "Oeffne Spieltreff am anderen Ball", "Mit %s", "Freundesball: links", "Freundesball: rechts", "Dein Freund ist weg...", "Keine Verbindung: beide updaten", "SEITE TAUSCHEN", "Spieltreff! +15 FREUDE +5 BINDUNG", "Funk belegt, spaeter nochmal", },
   // ---------------- IT ----------------
@@ -811,6 +819,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CASA STREGATA", "BOSCO MALEDETTO", "MONDO DEI SOGNI", "MANICOMIO", "CIRCO OSCURO", "CASTELLO", "CAMPEGGIO", "PALUDE", "ABBAZIA", "CITTA FANTASMA", "VIGILIA DI NATALE", "CASA DI NATALE", "SFONDO PREDEFINITO", "REGIONI", "Le regioni da cui nascono i Pokemon",
     // nine more games
     "SLITTA", "CASCATA", "CORRIDORE", "CUCU", "RITMO", "PALLEGGI", "PULIZIA", "SCUDO", "MARCE", "Inclina o trascina: schiva", "Tieni premuto: nella fascia", "Tocca per saltare", "Tocca il lato da cui spunta", "Ripeti il ritmo", "Tocca la palla: non farla cadere", "Strofina le macchie", "Gira lo scudo col dito", "Cambia nel verde", "Ascolta...",
+    // Settings > New game
+    "NUOVA PARTITA", "Cancella Pokemon, squadra, box,", "Pokedex, medaglie, monete e oggetti.", "Lingua, suono, Wi-Fi e foto restano.", "TIENI 3 S PER RICOMINCIARE", "Cancellare tutto e ricominciare?", "Non si puo annullare", "NO, CONTINUA", "SI, CANCELLA TUTTO",
     // the playdate: two balls side by side
     "INCONTRO", "Cerco un amico...", "Apri Incontro sull'altra palla", "Con %s", "Palla amica: a sinistra", "Palla amica: a destra", "Il tuo amico se n'e andato...", "Non si collega: aggiorna entrambe", "CAMBIA LATO", "Incontro! +15 GIOIA +5 LEGAME", "Radio occupata, riprova", },
   // ---------------- PT ----------------
@@ -972,6 +982,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CASA ASSOMBRADA", "FLORESTA MALDITA", "MUNDO DOS SONHOS", "MANICOMIO", "CIRCO SOMBRIO", "CASTELO", "ACAMPAMENTO", "PANTANO", "ABADIA", "CIDADE FANTASMA", "NOITE DE NATAL", "LAR DE NATAL", "FUNDO PADRAO", "REGIOES", "As regioes de onde nascem os Pokemon",
     // nine more games
     "TRENO", "CASCATA", "CORREDOR", "ACHOU", "RITMO", "EMBAIXADINHAS", "LIMPEZA", "ESCUDO", "MARCHAS", "Incline ou arraste: desvie", "Segure: fique na faixa", "Toque para pular", "Toque o lado onde espia", "Repita o ritmo", "Toque a bola: nao deixe cair", "Esfregue as manchas", "Gire o escudo com o dedo", "Troque no verde", "Escute...",
+    // Settings > New game
+    "NOVO JOGO", "Apaga seus Pokemon, equipe, caixa,", "Pokedex, insignias, moedas e itens.", "Idioma, som, Wi-Fi e fotos ficam.", "SEGURE 3 S PARA RECOMECAR", "Apagar tudo e comecar de novo?", "Nao da para desfazer", "NAO, CONTINUAR", "SIM, APAGAR TUDO",
     // the playdate: two balls side by side
     "ENCONTRO", "Procurando um amigo...", "Abra Encontro na outra bola", "Com %s", "Bola amiga: a esquerda", "Bola amiga: a direita", "Seu amigo foi embora...", "Sem conexao: atualize as duas", "TROCAR DE LADO", "Encontro! +15 ALEGRIA +5 LACO", "Radio ocupado, tente depois", },
   // ---------------- ZH (simplified) ----------------
@@ -1135,6 +1147,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "鬼屋", "诅咒森林", "梦境", "疯人院", "暗黑马戏团", "城堡", "湖边营地", "沼泽", "废墟修道院", "鬼城", "平安夜", "圣诞小屋", "默认背景", "地区", "宝可梦从这些地区出生",
     // nine more games
     "雪橇", "瀑布", "奔跑", "躲猫猫", "节奏", "颠球", "清洁", "盾牌", "换挡", "倾斜或拖动来躲避", "按住保持在区域内", "点击跳跃", "点它探头的那边", "重复节奏", "点球别让它落地", "擦掉污渍", "用手指转动盾牌", "在绿区换挡", "听...",
+    // Settings > New game
+    "新游戏", "清除宝可梦、队伍、盒子、", "图鉴、徽章、金币和道具", "语言、声音、Wi-Fi和照片会保留", "按住3秒重新开始", "清除全部并重新开始?", "此操作无法撤销", "不，继续玩", "是，全部清除",
     // the playdate: two balls side by side
     "串门", "正在寻找朋友...", "在另一个球上打开串门", "和 %s", "朋友的球: 在左边", "朋友的球: 在右边", "朋友离开了...", "无法连接: 请更新两个球", "交换位置", "串门! +15 快乐 +5 羁绊", "无线忙, 请稍后再试", },
   // ---------------- KO ----------------
@@ -1297,6 +1311,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "유령의 집", "저주받은 숲", "꿈의 세계", "정신병원", "어둠의 서커스", "성", "호수 캠프", "늪", "폐허 수도원", "유령 마을", "크리스마스 이브", "크리스마스 집", "기본 배경", "지역", "포켓몬이 태어나는 지역",
     // nine more games
     "썰매", "폭포", "달리기", "까꿍", "리듬", "공 튀기기", "청소", "방패", "기어 변속", "기울이거나 끌어서 피하기", "누르고 있어 띠 안에", "탭해서 점프", "엿보는 쪽을 탭", "리듬을 따라 해", "공을 탭: 떨어지지 않게", "얼룩을 문질러", "손가락으로 방패 돌리기", "초록에서 변속", "들어 봐...",
+    // Settings > New game
+    "새 게임", "포켓몬, 파티, 박스,", "도감, 배지, 코인, 아이템을 지웁니다", "언어, 소리, Wi-Fi, 사진은 유지됩니다", "3초 눌러서 새로 시작", "모두 지우고 새로 시작할까요?", "되돌릴 수 없습니다", "아니요, 계속하기", "네, 모두 지우기",
     // the playdate: two balls side by side
     "놀러가기", "친구를 찾는 중...", "다른 공에서 놀러가기를 여세요", "%s 와 함께", "친구 공: 왼쪽", "친구 공: 오른쪽", "친구가 떠났어요...", "연결 불가: 둘 다 업데이트", "자리 바꾸기", "놀러가기! +15 기쁨 +5 유대", "무선이 바빠요, 나중에", },
 };
