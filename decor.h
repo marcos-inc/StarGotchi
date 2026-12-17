@@ -116,6 +116,132 @@ static const char *const DECOR_EGG[13] = {
   "...DDDD...",
 };
 
+#define DECOR_BUSH_W 30
+#define DECOR_BUSH_H 22
+static const uint16_t DECOR_BUSH_PAL[5] = { 0x1A85, 0x2BA7, 0x4D0A, 0x866F, 0xCF95 };
+static const char *const DECOR_BUSH[22] = {
+  "..............................",
+  "...........AAAAAAAA...........",
+  ".........AADDDDDDDCAA.........",
+  "........AADDDDDDDCCCAA........",
+  ".......AADDDEDDDCCCCCAA.......",
+  ".......ADDDEDDDCCCCCCCA.......",
+  "......ADDDDDDDCCCCCCCCCA......",
+  "....AAADDDDDCCCCCCCCCCBAAA....",
+  "...AADADDDDCCECCCCCCCBBACAA...",
+  "..ADDDADDDCCCCCCCCCCEBBACCCA..",
+  ".AADDDADDCCCCCCCCCBBBBBACCCAA.",
+  ".ADDDDADCCCCCCCCCBBBBBBACCCCA.",
+  ".ADDDCACCCCCCCCCBBBBBBBACECBA.",
+  ".ADDCCACCCCCCCCBBBBBBBBACCBBA.",
+  ".ADCCCCACCCCCCBBBBBBBBACCBBBA.",
+  ".ACCCCCAACCCCBBBBBBBBAABBBBBA.",
+  ".ACCCCCCAACBBBBBBBBBAABBBBBBA.",
+  ".AACCCCBBAABBBBBBBBAABBBBBBAA.",
+  "..ACCCBBBBBAAAAAAAACBBBBBBBA..",
+  "...AABBBBBBAA....AABBBBBBAA...",
+  "....AAAAAAAA......AAAAAAAA....",
+  "..............................",
+};
+
+#define DECOR_ROCK_W 15
+#define DECOR_ROCK_H 10
+static const uint16_t DECOR_ROCK_PAL[5] = { 0x420A, 0x6B90, 0x94D4, 0xC65A, 0xEF7E };
+static const char *const DECOR_ROCK[10] = {
+  "...............",
+  "....AAAAAAA....",
+  "..AADDEDDCCAA..",
+  ".AADDEECCCCCAA.",
+  ".ADDDCCCCCCCBA.",
+  "AADCCCCCCCBBBAA",
+  ".ACCCCCCCBBBBA.",
+  ".AACCCCBBBBBAA.",
+  "..AACBBBBBBAA..",
+  "....AAAAAAA....",
+};
+
+#define DECOR_PINE_W 15
+#define DECOR_PINE_H 20
+static const uint16_t DECOR_PINE_PAL[5] = { 0x1226, 0x2348, 0x3C6A, 0xF7BF, 0x6A45 };
+static const char *const DECOR_PINE[20] = {
+  "...............",
+  ".......A.......",
+  ".......A.......",
+  "......ADA......",
+  ".....ACBBA.....",
+  ".....ADDDA.....",
+  ".....ACBBA.....",
+  "....ACCBBBA....",
+  "....ACCBBBA....",
+  "...ACCCBBBBA...",
+  "...ADDDDDDDA...",
+  "...ACCCBBBBA...",
+  "..ACCCCBBBBBA..",
+  "..ACCCCBBBBBA..",
+  "ACCCCCCBBBBBBBA",
+  ".ADDDDDDDDDDDA.",
+  "ACCCCCCBBBBBBBA",
+  "......EEE......",
+  "......EEE......",
+  "......EEE......",
+};
+
+#define DECOR_LOG_W 28
+#define DECOR_LOG_H 7
+static const uint16_t DECOR_LOG_PAL[5] = { 0x4163, 0x7A65, 0x9B67, 0x9347, 0xD54D };
+static const char *const DECOR_LOG[7] = {
+  "AAAAAAAAAAAAAAAAAAAAAA.AAAA.",
+  "ACCCCCCCCCCCCCCCCCCCCCAEEEEA",
+  "ACCCCCCCCCCCCCCCCCCCCCAEDEEA",
+  "ABBBBBBBBBBBBBBBBBBBBBEEDDEE",
+  "ABBBBBBBBBBBBBBBBBBBBBAEEEEA",
+  "ABBBBBBBBBBBBBBBBBBBBBAEEEEA",
+  "AAAAAAAAAAAAAAAAAAAAAA.AAAA.",
+};
+
+#define DECOR_MUD_W 14
+#define DECOR_MUD_H 12
+static const uint16_t DECOR_MUD_PAL[4] = { 0x3102, 0x49A3, 0x6A45, 0x9348 };
+static const char *const DECOR_MUD[12] = {
+  "..............",
+  ".AAAA...AAAA..",
+  ".ACCAAAAADCAA.",
+  ".ACBADDADCCCA.",
+  ".AAAADCACCCBA.",
+  ".ADDDCCAABBAA.",
+  "AADCCCCCAAAA..",
+  "AACCCCCCBBAA..",
+  ".ACCCCBBBBA...",
+  ".AACCBBBBAA...",
+  "..AAABBAAA....",
+  ".....AA.......",
+};
+
+#define DECOR_HOLE_W 26
+#define DECOR_HOLE_H 9
+static const uint16_t DECOR_HOLE_PAL[3] = { 0x3943, 0x6205, 0x1881 };
+static const char *const DECOR_HOLE[9] = {
+  ".........AAAAAAAA.........",
+  "....BBBBBBBBBBBBBBBBBB....",
+  "..AAAACCCCCCCCCCCCCCAAAA..",
+  ".AAACCCCCCCCCCCCCCCCCCAAA.",
+  "AAACCCCCCCCCCCCCCCCCCCCAAA",
+  ".AAACCCCCCCCCCCCCCCCCCAAA.",
+  "..AAAACCCCCCCCCCCCCCAAAA..",
+  "....AAAAAACCCCCCAAAAAA....",
+  ".........AAAAAAAA.........",
+};
+
+#define DECOR_LIP_W 26
+#define DECOR_LIP_H 4
+static const uint16_t DECOR_LIP_PAL[4] = { 0x3943, 0x6A45, 0x8B07, 0xB40A };
+static const char *const DECOR_LIP[4] = {
+  "ADDDDDDDDDDDDDDDDDDDDDDDDA",
+  ".ACCCCCCCCCCCCCCCCCCCCCCA.",
+  "..ABBBBBBBBBBBBBBBBBBBBA..",
+  "...AAAAAAAAAAAAAAAAAAAA...",
+};
+
 #define DECOR_LANTERN_W 10
 #define DECOR_LANTERN_H 14
 static const uint16_t DECOR_LANTERN_PAL[6] = { 0x0000, 0x0000, 0x0000, 0x4103, 0x2947, 0xFFFF };

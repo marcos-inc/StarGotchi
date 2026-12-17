@@ -4572,6 +4572,20 @@ static void drawXmas(bool home, uint32_t now) {
 // (the caller falls back).
 static const uint16_t HABITAT_FX[HABITAT_COUNT] = HABITAT_FX_TABLE;
 
+// The painted backdrops of the places, the minigames, the playdate and the room (plcNN.bin in the
+// Backgrounds pack, tools/gen_places.py). A place's file is its PLACE_* number; these are the rest.
+#define PLC_GAMES 0
+#define PLC_PLAYDATE_L 21
+#define PLC_PLAYDATE_R 22
+#define PLC_ROOM 23            // + the wallpaper: cream, blue, pink, mint
+// Draws one at (x, y), dimmed for the night if asked. False when the card does not have it: the
+// caller draws its old scene instead. Shares gPainted with the habitats (one screen at a time).
+static bool drawPlaceArt(uint8_t file, bool night, int x = 0, int y = 0) {
+  if (!gPainted.load((uint8_t)(PIC_PLACE_FIRST + file), night)) return false;
+  gfx->draw16bitRGBBitmap(x, y, gPainted.px, gPainted.w, gPainted.h);
+  return true;
+}
+
 static bool drawPainted(uint8_t k, uint32_t now) {
   if (picIsHabitat(k)) {                          // a creature's own habitat: a daylight picture, dimmed at night
     if (!gPainted.load(k, gNight)) return false;
@@ -5632,6 +5646,30 @@ void renderSack() {
 }
 
 // minigame background: the creature's habitat (sky by hour + biome ground)
+// A pixel-art prop from decor.h, its top-left at (x, y), each pixel s x s. 'A' is pal[0].
+// swap fills the palette's 0 entries in order (the egg's and the lantern's own colours).
+static void drawDecorArt(const char *const *rows, int w, int h, int x, int y, int s,
+                         const uint16_t *pal, const uint16_t *swap = nullptr) {
+  for (int r = 0; r < h; r++)
+    for (int c = 0; c < w; c++) {
+      char ch = rows[r][c];
+      if (ch == '.') continue;
+      uint8_t k = (uint8_t)(ch - 'A');
+      uint16_t col = pal[k];
+      if (!col && swap) col = swap[k];
+      gfx->fillRect(x + c * s, y + r * s, s, s, col);
+    }
+}
+
+// light, base and dark shades of one colour, for a prop whose colour varies
+static void decorShades(uint16_t c, uint16_t out[3]) {
+  int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+  out[0] = (uint16_t)((((r + 31) / 2) << 11) | (((g + 63) / 2) << 5) | ((b + 31) / 2));
+  out[1] = c;
+  out[2] = (uint16_t)(((r * 2 / 3) << 11) | ((g * 2 / 3) << 5) | (b * 2 / 3));
+}
+
+
 void drawGameScene() {
   int hh = sceneHour();
   bool night = hh < 6 || hh >= 20;
@@ -5640,6 +5678,7 @@ void drawGameScene() {
   else if (hh < 8) { top = C565(0xd1, 0x6a, 0x86); bot = C565(0xf3, 0xb8, 0x7c); }
   else if (hh < 18){ top = C565(0x8f, 0xc8, 0xea); bot = C565(0xdc, 0xee, 0xe6); }
   else             { top = C565(0xc7, 0x5a, 0x4a); bot = C565(0xf0, 0xae, 0x64); }
+  if (drawPlaceArt(PLC_GAMES, night)) return;   // the painted field; the drawn one without the pack
   int hor = 376;
   for (int y = 0; y < hor; y += 8)
     gfx->fillRect(0, y, 466, 8, lerp565(top, bot, y, hor));
@@ -11189,10 +11228,9 @@ static void moleRender(uint32_t now) {
   }
   drawGameScene();
   fpHeader(MINI_MOLE, S_MOLE_HINT);
-  uint16_t soil = C565(0x5a, 0x3e, 0x28);
   for (int i = 0; i < 6; i++) {
     int hx = FP_HOLE_X[i], hy = FP_HOLE_Y[i];
-    fpEllipse(hx, hy + 6, 44, 14, soil);
+    drawDecorArt(DECOR_HOLE, DECOR_HOLE_W, DECOR_HOLE_H, hx - DECOR_HOLE_W * 2, hy + 6 - DECOR_HOLE_H * 2, 4, DECOR_HOLE_PAL);
     if (fpActive(now, fpHoleUntil[i])) {
       int16_t dex = fpHoleBad[i] ? FP_DEX_VOLTORB : FP_DEX_DIGLETT;
       if (!fpThumb(dex, hx, hy - 22, 2, false)) {
@@ -11200,7 +11238,7 @@ static void moleRender(uint32_t now) {
         if (fpHoleBad[i]) gfx->fillRect(hx - 26, hy - 22, 52, 5, UI_WHITE);
       }
     }
-    fpEllipse(hx, hy + 14, 46, 8, C565(0x3e, 0x2a, 0x1a));  // front lip
+    drawDecorArt(DECOR_LIP, DECOR_LIP_W, DECOR_LIP_H, hx - DECOR_LIP_W * 2, hy + 8, 4, DECOR_LIP_PAL);   // front lip
   }
   fpImpact(now, 34, UI_BAR_WARN);
   fpTimeBar(now, fpEndAt, 25000, 344);
@@ -11415,12 +11453,10 @@ static void hideTap(int16_t x, int16_t y) {
   }
 }
 
-static void drawBush(int x, int y, int k = 256) {
-  uint16_t g1 = C565(0x3c, 0x8a, 0x4c), g2 = C565(0x58, 0xb8, 0x68);
-  gfx->fillCircle(x - 28 * k / 256, y + 6 * k / 256, 26 * k / 256, g1);
-  gfx->fillCircle(x + 28 * k / 256, y + 6 * k / 256, 26 * k / 256, g1);
-  gfx->fillCircle(x, y - 12 * k / 256, 32 * k / 256, g2);
-  gfx->fillCircle(x - 12 * k / 256, y - 18 * k / 256, 8 * k / 256, C565(0x8f, 0xd6, 0xb4));
+static void drawBush(int x, int y, int k = 256) {   // k: size, 256 = full; its foot at y + 32 * k / 256
+  const int s = k >= 224 ? 4 : 3;
+  drawDecorArt(DECOR_BUSH, DECOR_BUSH_W, DECOR_BUSH_H, x - DECOR_BUSH_W * s / 2, y + 32 * k / 256 - DECOR_BUSH_H * s,
+               s, DECOR_BUSH_PAL);
 }
 
 static void hideRender(uint32_t now) {
@@ -13708,6 +13744,9 @@ static void drawPlaceMsg() {
   uiTextFit(UIF_SMALL, CX, uiMidY(UIF_SMALL, 112, 52), placeMsg, UI_INK, 1, 316);
 }
 
+// outdoor places are dimmed at night, like the minigames' field
+#define PLACE_NIGHT (sceneHour() < 6 || sceneHour() >= 20)
+
 static void drawTree(int x, int ground, int s) {
   gfx->fillRect(x - 3 * s, ground - 14 * s, 6 * s, 14 * s, C565(0x7e, 0x55, 0x30));
   gfx->fillCircle(x, ground - 22 * s, 13 * s, C565(0x3c, 0x8a, 0x4c));
@@ -13730,15 +13769,17 @@ static void drawCounter(int y, uint16_t col) {
 // ---------- the park ----------
 
 static void parkScene(uint32_t now) {
-  drawGameScene();
-  drawTree(70, FP_GROUND, 3);
-  drawTree(400, FP_GROUND, 3);
-  drawTree(120, FP_GROUND - 10, 2);
-  gfx->fillRoundRect(300, FP_GROUND - 34, 70, 10, 3, C565(0xb0, 0x7a, 0x45));   // bench
-  gfx->fillRect(306, FP_GROUND - 24, 6, 24, C565(0x7e, 0x55, 0x30));
-  gfx->fillRect(358, FP_GROUND - 24, 6, 24, C565(0x7e, 0x55, 0x30));
-  for (int k = 0; k < 9; k++)                                                   // flowers
-    gfx->fillCircle(150 + k * 23, FP_GROUND + 14 + (k % 3) * 9, 3, (k & 1) ? UI_BAR_BAD : UI_BAR_WARN);
+  if (!drawPlaceArt(PLACE_PARK, PLACE_NIGHT)) {   // the painted park, or the drawn one without the pack
+    drawGameScene();
+    drawTree(70, FP_GROUND, 3);
+    drawTree(400, FP_GROUND, 3);
+    drawTree(120, FP_GROUND - 10, 2);
+    gfx->fillRoundRect(300, FP_GROUND - 34, 70, 10, 3, C565(0xb0, 0x7a, 0x45));   // bench
+    gfx->fillRect(306, FP_GROUND - 24, 6, 24, C565(0x7e, 0x55, 0x30));
+    gfx->fillRect(358, FP_GROUND - 24, 6, 24, C565(0x7e, 0x55, 0x30));
+    for (int k = 0; k < 9; k++)                                                   // flowers
+      gfx->fillCircle(150 + k * 23, FP_GROUND + 14 + (k % 3) * 9, 3, (k & 1) ? UI_BAR_BAD : UI_BAR_WARN);
+  }
   // the walk: across and back
   int x = CX;
   uint8_t act = PMD_IDLE;
@@ -13780,25 +13821,31 @@ static void parkScene(uint32_t now) {
 // ---------- the store, the center, the garden ----------
 
 static void storeScene() {
-  drawIndoor(C565(0xf0, 0xd8, 0xa8), C565(0xb0, 0x7a, 0x45));
-  for (int r = 0; r < 2; r++) {                                                 // shelves full of things
-    int sy = 150 + r * 62;
-    gfx->fillRect(80, sy + 34, 306, 6, C565(0x7e, 0x55, 0x30));
-    for (int k = 0; k < 6; k++) {
-      const char *const *ic = r == 0 ? SPR_FOODS[k % FOOD_COUNT] : SPR_HATS[k % HAT_COUNT];
-      drawMap(ic, 16, 92 + k * 48, sy, 2, false);
+  const bool art = drawPlaceArt(PLACE_STORE, false);   // painted shelves and counter
+  if (!art) {
+    drawIndoor(C565(0xf0, 0xd8, 0xa8), C565(0xb0, 0x7a, 0x45));
+    for (int r = 0; r < 2; r++) {                                               // shelves full of things
+      int sy = 150 + r * 62;
+      gfx->fillRect(80, sy + 34, 306, 6, C565(0x7e, 0x55, 0x30));
+      for (int k = 0; k < 6; k++) {
+        const char *const *ic = r == 0 ? SPR_FOODS[k % FOOD_COUNT] : SPR_HATS[k % HAT_COUNT];
+        drawMap(ic, 16, 92 + k * 48, sy, 2, false);
+      }
     }
   }
   fpThumb(DEX_MEOWTH, 360, 262 + (int)(sinf(millis() * 0.004f) * 3), 2, false);   // the shopkeeper bobs
-  drawCounter(290, C565(0x9c, 0x5a, 0x34));
+  if (!art) drawCounter(290, C565(0x9c, 0x5a, 0x34));
   drawCapsuleMachine();
   fpDrawPet(205, FP_GROUND, PMD_IDLE, 3);
 }
 
 static void centerScene() {
   uint32_t now = millis();
-  drawIndoor(C565(0xf8, 0xc8, 0xd0), C565(0xe8, 0xe8, 0xf0));
-  drawMap(SPR_PLACE_CROSS, 16, CX - 32, 120, 4, false);
+  const bool art = drawPlaceArt(PLACE_CENTER, false);   // the painted lobby, its sign and counter
+  if (!art) {
+    drawIndoor(C565(0xf8, 0xc8, 0xd0), C565(0xe8, 0xe8, 0xf0));
+    drawMap(SPR_PLACE_CROSS, 16, CX - 32, 120, 4, false);
+  }
   bool healing = placeFx == FX_HEAL && placeScene == placeFxScene;
   uint32_t e = healing ? now - placeFxAt : 0;
   int nod = healing && e < 500 ? (int)(sinf(e * 0.0126f) * 6) : 0;               // Chansey nods
@@ -13816,17 +13863,18 @@ static void centerScene() {
     gfx->drawCircle(bx, by, 7, UI_INK);
     if (lit) { gfx->fillCircle(bx, by, 5, C565(0xff, 0xf4, 0x90)); gfx->drawCircle(bx, by, 9, C565(0xff, 0xd9, 0x5c)); }
   }
-  drawCounter(290, C565(0xe0, 0x50, 0x60));
+  if (!art) drawCounter(290, C565(0xe0, 0x50, 0x60));
   fpDrawPet(150, FP_GROUND, PMD_IDLE, 3);
 }
 
 static void gardenScene() {
-  drawGameScene();
-  drawTree(60, FP_GROUND, 2);
-  drawTree(410, FP_GROUND, 2);
-  // the plot
-  gfx->fillRoundRect(170, FP_GROUND - 18, 126, 30, 10, C565(0x6a, 0x48, 0x2c));
-  for (int k = 0; k < 4; k++) gfx->drawFastHLine(180, FP_GROUND - 12 + k * 7, 106, C565(0x52, 0x36, 0x20));
+  if (!drawPlaceArt(PLACE_GARDEN, PLACE_NIGHT)) {   // the painted garden has its own plot
+    drawGameScene();
+    drawTree(60, FP_GROUND, 2);
+    drawTree(410, FP_GROUND, 2);
+    gfx->fillRoundRect(170, FP_GROUND - 18, 126, 30, 10, C565(0x6a, 0x48, 0x2c));   // the plot
+    for (int k = 0; k < 4; k++) gfx->drawFastHLine(180, FP_GROUND - 12 + k * 7, 106, C565(0x52, 0x36, 0x20));
+  }
   uint8_t g = pet.gardenPercent();
   if (pet.plantEpoch) {
     int h = 10 + g * 70 / 100;                                                  // it grows
@@ -14174,7 +14222,7 @@ static void drawSchoolTile(int i, const char *label, uint16_t fill) {
 
 static void renderSchool() {
   uint32_t now = millis();
-  drawIndoor(C565(0xd8, 0xe8, 0xc8), C565(0xc8, 0x9a, 0x60));
+  if (!drawPlaceArt(PLACE_SCHOOL, false)) drawIndoor(C565(0xd8, 0xe8, 0xc8), C565(0xc8, 0x9a, 0x60));
   char b[32];
   switch (schoolMode) {
     case SCH_ROOM:
@@ -14335,12 +14383,13 @@ void startTeeth() {
 
 static void renderTeeth() {
   uint32_t now = millis();
-  // a tiled bathroom
-  drawIndoor(C565(0xd8, 0xf0, 0xf8), C565(0xe8, 0xe8, 0xf0));
-  for (int y = 96; y < FP_GROUND; y += 28) gfx->drawFastHLine(0, y, 466, C565(0xb8, 0xd8, 0xe8));
-  for (int x = 14; x < 466; x += 28) gfx->drawFastVLine(x, 96, FP_GROUND - 96, C565(0xb8, 0xd8, 0xe8));
-  gfx->fillRoundRect(CX - 60, 104, 120, 60, 10, C565(0xc8, 0xe0, 0xf0));   // the mirror
-  gfx->drawRoundRect(CX - 60, 104, 120, 60, 10, UI_INK);
+  if (!drawPlaceArt(PLACE_TEETH, false)) {   // a tiled bathroom: painted, or drawn without the pack
+    drawIndoor(C565(0xd8, 0xf0, 0xf8), C565(0xe8, 0xe8, 0xf0));
+    for (int y = 96; y < FP_GROUND; y += 28) gfx->drawFastHLine(0, y, 466, C565(0xb8, 0xd8, 0xe8));
+    for (int x = 14; x < 466; x += 28) gfx->drawFastVLine(x, 96, FP_GROUND - 96, C565(0xb8, 0xd8, 0xe8));
+    gfx->fillRoundRect(CX - 60, 104, 120, 60, 10, C565(0xc8, 0xe0, 0xf0));   // the mirror
+    gfx->drawRoundRect(CX - 60, 104, 120, 60, 10, UI_INK);
+  }
   fpDrawPet(CX, FP_GROUND, PMD_IDLE, 4);
   bool brushing = teethEnd && timeOn(now, teethEnd);
   if (brushing) {
@@ -15159,14 +15208,17 @@ int16_t fishShow = 0;              // the Pokemon caught, shown with the message
 static void fishSay(StrId s) { placeSay(T(s)); }
 
 static void lakeScene(uint32_t now) {
-  // sky, a far shore, the water and a little pier
-  for (int y = 0; y < 200; y += 8) gfx->fillRect(0, y, 466, 8, lerp565(C565(0x9f, 0xd4, 0xf4), UI_WHITE, y, 400));
-  gfx->fillRect(0, 200, 466, 20, C565(0x58, 0xb8, 0x68));
-  for (int y = 220; y < 466; y += 6) gfx->fillRect(0, y, 466, 6, lerp565(C565(0x4f, 0x93, 0xc4), C565(0x2a, 0x52, 0x78), y - 220, 246));
-  for (int k = 0; k < 8; k++)                                                    // ripples
-    gfx->drawFastHLine(40 + (k * 61 + (int)(now / 40)) % 420, 250 + (k * 37) % 110, 24, C565(0x9f, 0xd4, 0xf4));
-  gfx->fillRect(0, 300, 170, 18, C565(0xb0, 0x7a, 0x45));                        // the pier
-  for (int x = 20; x < 170; x += 50) gfx->fillRect(x, 318, 8, 60, C565(0x7e, 0x55, 0x30));
+  // sky, a far shore, the water and a little pier: painted, or drawn without the pack
+  const bool art = drawPlaceArt(PLACE_LAKE, PLACE_NIGHT);
+  if (!art) {
+    for (int y = 0; y < 200; y += 8) gfx->fillRect(0, y, 466, 8, lerp565(C565(0x9f, 0xd4, 0xf4), UI_WHITE, y, 400));
+    gfx->fillRect(0, 200, 466, 20, C565(0x58, 0xb8, 0x68));
+    for (int y = 220; y < 466; y += 6) gfx->fillRect(0, y, 466, 6, lerp565(C565(0x4f, 0x93, 0xc4), C565(0x2a, 0x52, 0x78), y - 220, 246));
+    for (int k = 0; k < 8; k++)                                                  // ripples
+      gfx->drawFastHLine(40 + (k * 61 + (int)(now / 40)) % 420, 250 + (k * 37) % 110, 24, C565(0x9f, 0xd4, 0xf4));
+    gfx->fillRect(0, 300, 170, 18, C565(0xb0, 0x7a, 0x45));                      // the pier
+    for (int x = 20; x < 170; x += 50) gfx->fillRect(x, 318, 8, 60, C565(0x7e, 0x55, 0x30));
+  }
   fpDrawPet(96, 300, PMD_IDLE, 3);
   // the rod and the line, and the float that dips on a bite
   int fx = 300, fy = 290;
@@ -15234,7 +15286,7 @@ static void advPoint(float t, int &x, int &y) {
 }
 
 static void adventureScene(uint32_t now) {
-  drawScene(routeBiome(pet.advRoute), now, false);
+  if (!drawPainted(BIOME_PIC[routeBiome(pet.advRoute)], now)) drawScene(routeBiome(pet.advRoute), now, false);
   gfx->fillRect(0, 312, 466, 154, UI_BG_DAY);
   // the path, then the stops: claimed ones ticked, the next one glowing when reached
   int px = 0, py = 0;
@@ -15293,7 +15345,7 @@ bool cooking = false;
 #define KIT_ROW_H 56
 
 static void kitchenScene(uint32_t now) {
-  drawIndoor(C565(0xf8, 0xe0, 0xc0), C565(0xc8, 0xb0, 0x90));
+  if (!drawPlaceArt(PLACE_KITCHEN, false)) drawIndoor(C565(0xf8, 0xe0, 0xc0), C565(0xc8, 0xb0, 0x90));
   if (cooking) {
     // the pot on the stove, steaming more with every stir
     gfx->fillRect(CX - 90, 300, 180, 76, C565(0x78, 0x7e, 0x8c));
@@ -15361,18 +15413,20 @@ int8_t mineHitDx = 0;
 
 static void mineScene(uint32_t now) {
   // a cave: dark rock above, a lit floor, stalactites and a lantern glow on the left
-  for (int y = 0; y < FP_GROUND; y += 8) gfx->fillRect(0, y, 466, 8, lerp565(C565(0x2c, 0x26, 0x38), C565(0x5a, 0x4c, 0x62), y, FP_GROUND));
-  gfx->fillRect(0, FP_GROUND, 466, 466 - FP_GROUND, C565(0x4a, 0x3c, 0x34));
-  for (int x = 0; x < 466; x += 46) gfx->drawFastVLine(x, FP_GROUND, 466 - FP_GROUND, C565(0x3a, 0x2e, 0x28));
-  for (int k = 0; k < 9; k++) {                                   // stalactites
-    int x = 30 + k * 52 + (k * 17) % 14, h = 26 + (k * 29) % 40;
-    gfx->fillTriangle(x - 14, 70, x + 14, 70, x, 70 + h, C565(0x3c, 0x34, 0x4a));
+  if (!drawPlaceArt(PLACE_MINE, false)) {
+    for (int y = 0; y < FP_GROUND; y += 8) gfx->fillRect(0, y, 466, 8, lerp565(C565(0x2c, 0x26, 0x38), C565(0x5a, 0x4c, 0x62), y, FP_GROUND));
+    gfx->fillRect(0, FP_GROUND, 466, 466 - FP_GROUND, C565(0x4a, 0x3c, 0x34));
+    for (int x = 0; x < 466; x += 46) gfx->drawFastVLine(x, FP_GROUND, 466 - FP_GROUND, C565(0x3a, 0x2e, 0x28));
+    for (int k = 0; k < 9; k++) {                                   // stalactites
+      int x = 30 + k * 52 + (k * 17) % 14, h = 26 + (k * 29) % 40;
+      gfx->fillTriangle(x - 14, 70, x + 14, 70, x, 70 + h, C565(0x3c, 0x34, 0x4a));
   }
   uint16_t glow = lerp565(C565(0x5a, 0x4c, 0x62), C565(0xff, 0xcb, 0x05), 2 + (int)(sinf(now * 0.004f) * 1), 12);
   gfx->fillCircle(70, 230, 54, glow);                              // the lantern's glow
   gfx->fillCircle(70, 230, 30, lerp565(glow, UI_WHITE, 1, 4));
   gfx->fillRect(68, 150, 4, 60, C565(0x7e, 0x55, 0x30));
   gfx->fillRoundRect(60, 208, 20, 26, 5, C565(0xff, 0xcb, 0x05));
+  }
   fpDrawPet(130, FP_GROUND, PMD_IDLE, 3);
   // the rock: shakes when hit, cracks with every hit, bursts when it breaks
   uint32_t since = now - mineBreakAt;
@@ -15996,13 +16050,16 @@ void drawRoom(bool night) {
   else if (pet.wallpaper == FURN_PAPER_PINK) { wall = C565(0xf8, 0xd4, 0xdc); accent = C565(0xf0, 0xb8, 0xc8); }
   else if (pet.wallpaper == FURN_PAPER_MINT) { wall = C565(0xd0, 0xf0, 0xe0); accent = C565(0xb4, 0xe2, 0xcc); }
   if (night) { wall = lerp565(wall, C565(0x20, 0x28, 0x48), 4, 8); accent = lerp565(accent, C565(0x20, 0x28, 0x48), 4, 8); }
-  gfx->fillRect(0, 0, 466, ROOM_WALL_Y, wall);
-  for (int x = 18; x < 466; x += 36) gfx->fillRect(x, 0, 10, ROOM_WALL_Y, accent);     // stripes
-  gfx->fillRect(0, ROOM_WALL_Y - 10, 466, 10, night ? C565(0x50, 0x3c, 0x30) : C565(0xb0, 0x7a, 0x45));   // skirting
-  uint16_t wood = night ? C565(0x5a, 0x40, 0x2c) : C565(0xc8, 0x9a, 0x60);
-  gfx->fillRect(0, ROOM_WALL_Y, 466, 312 - ROOM_WALL_Y, wood);
-  for (int y = ROOM_WALL_Y + 14; y < 312; y += 16) gfx->drawFastHLine(0, y, 466, lerp565(wood, UI_INK, 1, 6));
-  for (int k = 0; k < 12; k++) gfx->drawFastVLine((k * 83 + (k % 3) * 40) % 466, ROOM_WALL_Y + (k % 5) * 16, 16, lerp565(wood, UI_INK, 1, 6));
+  const uint8_t paper = pet.wallpaper == FURN_PAPER_BLUE ? 1 : pet.wallpaper == FURN_PAPER_PINK ? 2 : pet.wallpaper == FURN_PAPER_MINT ? 3 : 0;
+  if (!drawPlaceArt(PLC_ROOM + paper, night)) {   // the painted room in its wallpaper, or the drawn one
+    gfx->fillRect(0, 0, 466, ROOM_WALL_Y, wall);
+    for (int x = 18; x < 466; x += 36) gfx->fillRect(x, 0, 10, ROOM_WALL_Y, accent);     // stripes
+    gfx->fillRect(0, ROOM_WALL_Y - 10, 466, 10, night ? C565(0x50, 0x3c, 0x30) : C565(0xb0, 0x7a, 0x45));   // skirting
+    uint16_t wood = night ? C565(0x5a, 0x40, 0x2c) : C565(0xc8, 0x9a, 0x60);
+    gfx->fillRect(0, ROOM_WALL_Y, 466, 312 - ROOM_WALL_Y, wood);
+    for (int y = ROOM_WALL_Y + 14; y < 312; y += 16) gfx->drawFastHLine(0, y, 466, lerp565(wood, UI_INK, 1, 6));
+    for (int k = 0; k < 12; k++) gfx->drawFastVLine((k * 83 + (k % 3) * 40) % 466, ROOM_WALL_Y + (k % 5) * 16, 16, lerp565(wood, UI_INK, 1, 6));
+  }
   if (pet.rugOn) {
     fpEllipse(CX, PET_GROUND - 2, 120, 16, C565(0xe8, 0x50, 0x3a));
     fpEllipse(CX, PET_GROUND - 2, 100, 11, C565(0xff, 0xcb, 0x05));
@@ -16084,29 +16141,6 @@ void drawBirthday() {
   gfx->drawRoundRect(CX - w / 2, 108, w, 34, 14, UI_INK);
   drawMap(SPR_FOOD_CAKE, 16, CX - w / 2 + 8, 110, 2, false);
   uiText(UIF_SMALL, CX - w / 2 + 46, 132, b, UI_INK, 0);
-}
-
-// A pixel-art prop from decor.h, its top-left at (x, y), each pixel s x s. 'A' is pal[0].
-// swap fills the palette's 0 entries in order (the egg's and the lantern's own colours).
-static void drawDecorArt(const char *const *rows, int w, int h, int x, int y, int s,
-                         const uint16_t *pal, const uint16_t *swap = nullptr) {
-  for (int r = 0; r < h; r++)
-    for (int c = 0; c < w; c++) {
-      char ch = rows[r][c];
-      if (ch == '.') continue;
-      uint8_t k = (uint8_t)(ch - 'A');
-      uint16_t col = pal[k];
-      if (!col && swap) col = swap[k];
-      gfx->fillRect(x + c * s, y + r * s, s, s, col);
-    }
-}
-
-// light, base and dark shades of one colour, for a prop whose colour varies
-static void decorShades(uint16_t c, uint16_t out[3]) {
-  int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
-  out[0] = (uint16_t)((((r + 31) / 2) << 11) | (((g + 63) / 2) << 5) | ((b + 31) / 2));
-  out[1] = c;
-  out[2] = (uint16_t)(((r * 2 / 3) << 11) | ((g * 2 / 3) << 5) | (b * 2 / 3));
 }
 
 
@@ -17282,15 +17316,11 @@ static void sledRender(uint32_t now) {
     if (s.y > 380) { s.alive = false; continue; }
     int x = (int)s.x, y = (int)s.y;
     if (s.kind == 0) {                                 // a rock
-      fpEllipse(x, y, 20, 13, C565(0x86, 0x8a, 0x94));
-      fpEllipse(x - 5, y - 4, 8, 4, C565(0xb4, 0xb8, 0xc0));
+      drawDecorArt(DECOR_ROCK, DECOR_ROCK_W, DECOR_ROCK_H, x - DECOR_ROCK_W * 3 / 2, y - DECOR_ROCK_H * 3 / 2, 3, DECOR_ROCK_PAL);
     } else if (s.kind == 1) {                          // a pine
-      gfx->fillTriangle(x, y - 34, x - 20, y + 4, x + 20, y + 4, C565(0x2f, 0x7a, 0x4a));
-      gfx->fillRect(x - 3, y + 4, 7, 10, C565(0x7e, 0x55, 0x30));
-      gfx->fillTriangle(x, y - 34, x - 8, y - 20, x + 8, y - 20, UI_WHITE);
+      drawDecorArt(DECOR_PINE, DECOR_PINE_W, DECOR_PINE_H, x - DECOR_PINE_W * 3 / 2, y + 14 - DECOR_PINE_H * 3, 3, DECOR_PINE_PAL);
     } else {                                           // a wide log, from 12 points
-      gfx->fillRoundRect(x - 40, y - 8, 80, 16, 7, C565(0x8a, 0x5a, 0x34));
-      gfx->fillCircle(x + 36, y, 6, C565(0xc8, 0x98, 0x60));
+      drawDecorArt(DECOR_LOG, DECOR_LOG_W, DECOR_LOG_H, x - DECOR_LOG_W * 3 / 2, y - DECOR_LOG_H * 3 / 2, 3, DECOR_LOG_PAL);
     }
   }
   bool blink = fpActive(now, sdHurtUntil) && (now / 100) % 2;
@@ -17694,10 +17724,8 @@ static void cleanRender(uint32_t now) {
     const MudSpot &m = clSpot[i];
     if (m.dirt <= 0) continue;
     int r = m.r * (m.dirt > 100 ? 100 : m.dirt) / 100 + 4;
-    uint16_t c = m.dirt > 100 ? C565(0x4a, 0x30, 0x1c) : C565(0x7a, 0x52, 0x30);
-    gfx->fillCircle(m.x, m.y, r, c);
-    gfx->fillCircle(m.x + r / 2, m.y - r / 3, r * 2 / 3, c);
-    gfx->fillCircle(m.x - r / 2, m.y + r / 3, r / 2, c);
+    const int sc = r >= 10 ? r / 5 : 2;                 // the splat shrinks as it is rubbed off
+    drawDecorArt(DECOR_MUD, DECOR_MUD_W, DECOR_MUD_H, m.x - DECOR_MUD_W * sc / 2, m.y - DECOR_MUD_H * sc / 2, sc, DECOR_MUD_PAL);
   }
   for (int i = 0; i < 8; i++) {                         // foam where the finger scrubbed
     if (!clFoamAt[i] || now - clFoamAt[i] > 600) continue;
@@ -18058,11 +18086,13 @@ static void townDealShells() {
 static void townButtons(StrId act, bool on) { drawPlaceButtons(act, on); }
 
 static void beachScene(uint32_t now) {
-  for (int y = 0; y < 200; y += 8) gfx->fillRect(0, y, 466, 8, lerp565(C565(0x9f, 0xd4, 0xf4), UI_WHITE, y, 400));
-  for (int y = 200; y < 280; y += 6) gfx->fillRect(0, y, 466, 6, lerp565(C565(0x4f, 0x93, 0xc4), C565(0x7c, 0xc4, 0xea), y - 200, 80));
-  int wave = (int)(sinf(now * 0.002f) * 6);
-  gfx->fillRect(0, 280 + wave, 466, 186, C565(0xf0, 0xdc, 0xa8));
-  for (int x = 0; x < 466; x += 30) gfx->fillCircle(x + 15, 280 + wave, 12, C565(0xf0, 0xdc, 0xa8));
+  if (!drawPlaceArt(PLACE_BEACH, PLACE_NIGHT)) {
+    for (int y = 0; y < 200; y += 8) gfx->fillRect(0, y, 466, 8, lerp565(C565(0x9f, 0xd4, 0xf4), UI_WHITE, y, 400));
+    for (int y = 200; y < 280; y += 6) gfx->fillRect(0, y, 466, 6, lerp565(C565(0x4f, 0x93, 0xc4), C565(0x7c, 0xc4, 0xea), y - 200, 80));
+    int wave = (int)(sinf(now * 0.002f) * 6);
+    gfx->fillRect(0, 280 + wave, 466, 186, C565(0xf0, 0xdc, 0xa8));
+    for (int x = 0; x < 466; x += 30) gfx->fillCircle(x + 15, 280 + wave, 12, C565(0xf0, 0xdc, 0xa8));
+  }
   if (!shellsDealt) townDealShells();
   if (pet.shellsToday < SHELLS_PER_DAY || pet.shellDay != pet.lastSeenEpoch / 86400)
     for (int i = 0; i < 3; i++) {
@@ -18080,9 +18110,11 @@ static void beachScene(uint32_t now) {
 }
 
 static void libraryScene(uint32_t now) {
-  drawIndoor(C565(0xe8, 0xd8, 0xb8), C565(0x9c, 0x6a, 0x40));
-  for (int r = 0; r < 2; r++) for (int k = 0; k < 9; k++)  // shelves of books
-    gfx->fillRect(70 + k * 36, 110 + r * 70, 26, 56, (k + r) % 3 == 0 ? UI_BAR_BAD : (k + r) % 3 == 1 ? C565(0x4f, 0x93, 0xc4) : UI_BAR_OK);
+  if (!drawPlaceArt(PLACE_LIBRARY, false)) {                // painted bookshelves, or drawn ones
+    drawIndoor(C565(0xe8, 0xd8, 0xb8), C565(0x9c, 0x6a, 0x40));
+    for (int r = 0; r < 2; r++) for (int k = 0; k < 9; k++)  // shelves of books
+      gfx->fillRect(70 + k * 36, 110 + r * 70, 26, 56, (k + r) % 3 == 0 ? UI_BAR_BAD : (k + r) % 3 == 1 ? C565(0x4f, 0x93, 0xc4) : UI_BAR_OK);
+  }
   if (townUntil && timeOn(now, townUntil) && townDex) {            // the open book: a Pokemon's page
     gfx->fillRoundRect(83, 112, 300, 170, 14, UI_WHITE);
     gfx->drawRoundRect(83, 112, 300, 170, 14, UI_INK);
@@ -18099,10 +18131,12 @@ static void libraryScene(uint32_t now) {
 }
 
 static void musicScene(uint32_t now) {
-  drawIndoor(C565(0x50, 0x3c, 0x78), C565(0x7e, 0x55, 0x30));
-  gfx->fillRect(60, 300, 346, 20, C565(0xb0, 0x7a, 0x45));  // the stage
-  for (int k = 0; k < 5; k++)                                 // spotlights
-    gfx->fillTriangle(90 + k * 70, 90, 70 + k * 70 + (int)(sinf(now * 0.0015f + k) * 24), 300, 110 + k * 70 + (int)(sinf(now * 0.0015f + k) * 24), 300, lerp565(C565(0x50, 0x3c, 0x78), UI_WHITE, 1, 6));
+  if (!drawPlaceArt(PLACE_MUSIC, false)) {                  // the painted hall has its own stage and lights
+    drawIndoor(C565(0x50, 0x3c, 0x78), C565(0x7e, 0x55, 0x30));
+    gfx->fillRect(60, 300, 346, 20, C565(0xb0, 0x7a, 0x45));  // the stage
+    for (int k = 0; k < 5; k++)                                 // spotlights
+      gfx->fillTriangle(90 + k * 70, 90, 70 + k * 70 + (int)(sinf(now * 0.0015f + k) * 24), 300, 110 + k * 70 + (int)(sinf(now * 0.0015f + k) * 24), 300, lerp565(C565(0x50, 0x3c, 0x78), UI_WHITE, 1, 6));
+  }
   bool dancing = townUntil && timeOn(now, townUntil);
   int bob = dancing ? (int)(fabsf(sinf(now * 0.012f)) * 18) : 0;
   fpDrawPet(CX, 300 - bob, PMD_IDLE, 3);
@@ -18118,10 +18152,11 @@ static void musicScene(uint32_t now) {
 }
 
 static void contestScene(uint32_t now) {
-  drawIndoor(C565(0xf8, 0xd4, 0xdc), C565(0xe0, 0x50, 0x60));
+  const bool art = drawPlaceArt(PLACE_CONTEST, false);
+  if (!art) drawIndoor(C565(0xf8, 0xd4, 0xdc), C565(0xe0, 0x50, 0x60));
   static const int16_t JUDGE[3] = { 25, 39, 52 };            // Pikachu, Jigglypuff, Meowth judge
   for (int k = 0; k < 3; k++) fpThumb(JUDGE[k], 120 + k * 113, 136, 2, false);
-  gfx->fillRect(60, 300, 346, 14, C565(0xb0, 0x7a, 0x45));
+  if (!art) gfx->fillRect(60, 300, 346, 14, C565(0xb0, 0x7a, 0x45));
   fpDrawPet(CX, 300, PMD_IDLE, 3);
   char b[24];
   snprintf(b, sizeof(b), "%u  %u  %u", (unsigned)pet.ribbons[0], (unsigned)pet.ribbons[1], (unsigned)pet.ribbons[2]);
@@ -18183,14 +18218,16 @@ static void nurEgg(int cx, int cy, int s, float tilt) {
 }
 
 static void nurseryScene(uint32_t now) {
-  for (int y = 0; y < 230; y += 8) gfx->fillRect(0, y, 466, 8, lerp565(C565(0xb8, 0xe0, 0xf8), UI_WHITE, y, 460));
-  gfx->fillRect(0, 230, 466, 236, C565(0x8c, 0xd0, 0x7c));
-  for (int x = 40; x < 430; x += 36) {                       // the fence
-    gfx->fillRect(x, 196, 12, 50, UI_WHITE);
-    gfx->fillTriangle(x, 196, x + 12, 196, x + 6, 186, UI_WHITE);
+  if (!drawPlaceArt(PLACE_NURSERY, PLACE_NIGHT)) {
+    for (int y = 0; y < 230; y += 8) gfx->fillRect(0, y, 466, 8, lerp565(C565(0xb8, 0xe0, 0xf8), UI_WHITE, y, 460));
+    gfx->fillRect(0, 230, 466, 236, C565(0x8c, 0xd0, 0x7c));
+    for (int x = 40; x < 430; x += 36) {                     // the fence
+      gfx->fillRect(x, 196, 12, 50, UI_WHITE);
+      gfx->fillTriangle(x, 196, x + 12, 196, x + 6, 186, UI_WHITE);
+    }
+    gfx->fillRect(30, 208, 406, 8, UI_WHITE);
+    gfx->fillRect(30, 230, 406, 8, UI_WHITE);
   }
-  gfx->fillRect(30, 208, 406, 8, UI_WHITE);
-  gfx->fillRect(30, 230, 406, 8, UI_WHITE);
   const uint16_t pink = spriteColor('p');
   if (nurPick) {
     gfx->fillRoundRect(48, 84, 370, 270, 18, UI_WHITE);
@@ -18288,8 +18325,10 @@ static bool nurseryTap(int16_t x, int16_t y, bool act) {
 }
 
 static void jobsScene(uint32_t) {
-  drawIndoor(C565(0xd8, 0xe8, 0xc8), C565(0xb0, 0x7a, 0x45));
-  gfx->fillRoundRect(73, 104, 320, 230, 14, C565(0xc8, 0x9a, 0x60));   // the board
+  if (!drawPlaceArt(PLACE_JOBS, false)) {                     // the painted office has its own board
+    drawIndoor(C565(0xd8, 0xe8, 0xc8), C565(0xb0, 0x7a, 0x45));
+    gfx->fillRoundRect(73, 104, 320, 230, 14, C565(0xc8, 0x9a, 0x60));   // the board
+  }
   static const StrId JOB[3] = { S_JOB_CAFE, S_JOB_FLOWERS, S_JOB_POST };
   for (int i = 0; i < 3; i++) {
     int y = 118 + i * 68;
@@ -18813,6 +18852,8 @@ void visitPump(uint32_t now) {
 
 // one continuous landscape: everything is a function of the stage x
 static void drawVisitStage(int view) {
+  // the painted stage is two pictures, one per ball; the drawn one scrolls without the pack
+  if (drawPlaceArt(view >= VISIT_SCREEN_W / 2 ? PLC_PLAYDATE_R : PLC_PLAYDATE_L, gNight)) return;
   const uint16_t top = gNight ? C565(0x14, 0x1c, 0x48) : C565(0x7c, 0xc4, 0xea);
   const uint16_t bot = gNight ? C565(0x3a, 0x40, 0x7a) : C565(0xdc, 0xf2, 0xff);
   for (int y = 0; y < VISIT_GROUND; y += 6)

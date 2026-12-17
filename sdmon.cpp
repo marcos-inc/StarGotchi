@@ -564,16 +564,14 @@ const uint16_t *SceneryBg::get(uint8_t r, uint8_t v) {
 }
 
 bool PaintedScene::load(uint8_t k, bool atNight) {
-  const bool hab = picIsHabitat(k);
-  if (!hab) atNight = false;                         // the Terror sceneries are night already
+  if (!picIsHabitat(k) && !picIsPlace(k)) atNight = false;   // the Terror sceneries are night already
   if (id == (int8_t)k && night == atNight) return true;
   if (missing == (int8_t)k) return false;          // looked already: not on the card
   unload();
   auto fail = [&](File *f) { if (f) f->close(); unload(); missing = (int8_t)k; return false; };
   if (!sdReady) { missing = (int8_t)k; return false; }
   char path[28];
-  if (hab) snprintf(path, sizeof(path), "/mons/hab%02u.bin", (unsigned)picFile(k));
-  else snprintf(path, sizeof(path), "/mons/scn%02u.bin", (unsigned)picFile(k));
+  picPath(path, sizeof(path), k);
   File f = SD_MMC.open(path, FILE_READ);
   if (!f) return fail(nullptr);
   uint8_t hd[10];
