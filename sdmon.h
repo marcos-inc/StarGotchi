@@ -33,6 +33,16 @@ struct SceneRun { uint16_t y, x, n; uint8_t group, pad; };
 static inline bool picIsHabitat(uint8_t k) { return k >= PIC_HAB_FIRST && k < PIC_HAB_END; }
 static inline uint8_t picFile(uint8_t k) { return k < PIC_HAB_FIRST ? k : k < PIC_HAB_END ? (uint8_t)(k - PIC_HAB_FIRST) : (uint8_t)(10 + k - PIC_XMAS); }
 static inline uint8_t picOfPainted(uint8_t p) { return p < 10 ? p : (uint8_t)(PIC_XMAS + p - 10); }   // painted scenery number -> picture
+// 48.. the backdrops of the places, the minigames, the playdate and the room (/mons/plcNN.bin,
+// tools/gen_places.py). The file number of a place is its PLACE_* number.
+#define PIC_PLACE_FIRST 48
+#define PIC_PLACE_COUNT 27
+static inline bool picIsPlace(uint8_t k) { return k >= PIC_PLACE_FIRST && k < PIC_PLACE_FIRST + PIC_PLACE_COUNT; }
+// the card path of picture k
+static inline void picPath(char *out, size_t n, uint8_t k) {
+  if (picIsPlace(k)) snprintf(out, n, "/mons/plc%02u.bin", (unsigned)(k - PIC_PLACE_FIRST));
+  else snprintf(out, n, "/mons/%s%02u.bin", picIsHabitat(k) ? "hab" : "scn", (unsigned)picFile(k));
+}
 struct PaintedScene {
   int8_t id = -1;            // which one is loaded; -1 none
   int8_t missing = -1;       // looked for this one and it was not on the card
