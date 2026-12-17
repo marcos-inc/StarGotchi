@@ -178,7 +178,8 @@ uint32_t imuDroppedCount() { return 0; }
 void audioBegin() {}
 uint8_t g_emuLastSfx = 255; int g_emuSfxCount = 0;
 void sfxPlay(uint8_t id) { g_emuLastSfx = id; g_emuSfxCount++; }
-// cryHas() comes from the real cry.cpp, which the emulator and the sketch tests link
+// weak: the tests link only this stub, the emulator (build.sh) also links the real cry.cpp, which wins
+__attribute__((weak)) bool cryHas(int16_t d) { return d >= 1 && d <= 251; }   // Kanto and Johto only, like cries.h
 void audioSetQuiet(bool) {}
 // remembers the last request so tests can see which creature was asked to cry
 int16_t g_emuLastCry = 0; int g_emuCryCount = 0;
