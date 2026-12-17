@@ -28,6 +28,7 @@
 #include "trainers.h"
 #include "link.h"
 #include "linknow.h"
+#include "visit.h"
 #include "backs.h"
 #include "habitats.h"
 #include "wild.h"
@@ -525,6 +526,15 @@ bool gymHard = false;   // which ladder the list is showing
 // normal battle screen takes over with btlLink set.
 bool lanOpen = false;
 Link lan;
+// The playdate (visit.h): two balls side by side, one walking space. `visitOpen`
+// is its screen; the radio is up from opening it until leaving it.
+bool visitOpen = false;
+Visit visit;
+void openPlaydate();
+void visitLeave();
+void visitPump(uint32_t now);
+void renderVisit();
+void visitTap(int16_t x, int16_t y);
 // What the shared region chooser is being used FOR. It only changes the
 // subtitle and whether there is a way back: at first boot every count would
 // read zero, which tells the player nothing, and there is nowhere to go back to.
@@ -1214,6 +1224,7 @@ void loop() {
     linkNowPoll();
     lan.tick(now);
   }
+  visitPump(now);   // the playdate's radio, the same way
   wifiTick(now, lan.live() || linkNowUp());
   {
     uint32_t le;
@@ -2145,6 +2156,7 @@ void onSwipeV(int dir) {
     return;
   }
   if (battleOpen) return;   // no swiping out of a fight
+  if (visitOpen) return;    // the X is the way out, as in the games
   if (tourOpen) { tourLeaveIfIdle(); return; }   // swiping up leaves the Stadium between events
   if (pickOpen) { pickOpen = false; return; }
   if (lanOpen) { lanLeave(); lanOpen = false; return; }
@@ -2499,6 +2511,7 @@ void onSwipe(int dir) {
   // screen by closing it is the bug this project shipped four times.
   if (rpickSwipe(dir)) return;
   if (pet.awaitingStarter()) return;  // blocked during the starter choice
+  if (visitOpen) return;
   if (tourOpen) { tourSwipe(dir); return; }
   if (menuOpen) { menuOpen = false; return; }   // any swipe closes the menu
   if (shopSwipe(dir)) return;
@@ -2844,6 +2857,7 @@ void onTap(int16_t x, int16_t y) {
     return;
   }
   if (tourOpen) { tourTap(x, y); return; }
+  if (visitOpen) { visitTap(x, y); return; }
   if (spdOpen) {
     spdTap(x, y);
     return;
@@ -4894,7 +4908,7 @@ uint8_t uiCurrentScreen() {
   if (lanOpen) return SCR_LAN;
   if (gymOpen) return gymPick ? SCR_GYMPICK : SCR_GYM;
   if (pet.hasLearnOffer()) return SCR_LEARN;
-  if (gameOpen || sackOpen || spdOpen || fpOpen || scrubOpen || tourOpen) return SCR_GAME;
+  if (gameOpen || sackOpen || spdOpen || fpOpen || scrubOpen || tourOpen || visitOpen) return SCR_GAME;
   if (shopOpen) return SCR_MENU;               // the shop can open over the store
   if (placeScene) return SCR_GAME;
   if (trainOpen || fpMenuCat || arcadeView) return SCR_TRAIN;
@@ -5029,6 +5043,7 @@ void render() {
     return;
   }
   if (tourOpen) { renderTournament(); return; }
+  if (visitOpen) { renderVisit(); return; }
   if (gameOpen) {
     renderGame();
     return;
@@ -13412,7 +13427,7 @@ void drawBathDuck() {
 #define DEX_CHANSEY 113           // the nurse
 enum : uint8_t { PLACE_NONE = 0, PLACE_PARK, PLACE_STORE, PLACE_CENTER, PLACE_GARDEN, PLACE_SCHOOL, PLACE_TEETH,
                  PLACE_LAKE, PLACE_ADVENTURE, PLACE_KITCHEN,
-                 PLACE_BEACH, PLACE_LIBRARY, PLACE_MUSIC, PLACE_CONTEST, PLACE_ARCADE, PLACE_JOBS, PLACE_NURSERY, PLACE_GRASS, PLACE_TRIP, PLACE_STADIUM, PLACE_MINE };
+                 PLACE_BEACH, PLACE_LIBRARY, PLACE_MUSIC, PLACE_CONTEST, PLACE_ARCADE, PLACE_JOBS, PLACE_NURSERY, PLACE_GRASS, PLACE_TRIP, PLACE_STADIUM, PLACE_MINE, PLACE_PLAYDATE };
 
 uint32_t placeAnimUntil = 0;      // the park walk animation
 // An action's animation (phase 28): what is playing, when it began, where, and in
@@ -13455,6 +13470,7 @@ void mapMenuTap(int16_t x, int16_t y) {
   if (pl == PLACE_GRASS) { startWildBattle(); return; }
   if (pl == PLACE_TRIP) { startTripFromMap(); return; }
   if (pl == PLACE_STADIUM) { openStadium(); return; }
+  if (pl == PLACE_PLAYDATE) { openPlaydate(); return; }
   if (pl == PLACE_ARCADE) { if (!fpBlockedBySick()) trainOpen = true; return; }   // the arcade is the games menu
   schoolReset();
   enterPlaceFamily();
@@ -14734,10 +14750,29 @@ static const char *const SPR_PLACE_MINE[16] = {
   "................",
   "................",
 };
+// the playdate's tile: two balls and a heart
+static const char *const SPR_PLACE_PLAYDATE[16] = {
+  "................",
+  "....kk...kk.....",
+  "...kppk.kppk....",
+  "...kpppkpppk....",
+  "....kpppppk.....",
+  ".....kpppk......",
+  "......kpk.......",
+  ".......k........",
+  "..kkkk....kkkk..",
+  ".krrrrk..krrrrk.",
+  ".krwrrk..krwrrk.",
+  ".kkkkkk..kkkkkk.",
+  ".kwwwwk..kwwwwk.",
+  ".kwwwwk..kwwwwk.",
+  "..kkkk....kkkk..",
+  "................",
+};
 static const uint8_t MAP_PLACE[MAP_PAGES][MAP_TILES] = {
   { PLACE_PARK, PLACE_STORE, PLACE_CENTER, PLACE_GARDEN, PLACE_SCHOOL, PLACE_LAKE, PLACE_ADVENTURE, PLACE_KITCHEN },
   { PLACE_BEACH, PLACE_LIBRARY, PLACE_MUSIC, PLACE_CONTEST, PLACE_ARCADE, PLACE_JOBS, PLACE_NURSERY, PLACE_GRASS },
-  { PLACE_TRIP, PLACE_STADIUM, PLACE_MINE, PLACE_NONE, PLACE_NONE, PLACE_NONE, PLACE_NONE, PLACE_NONE },
+  { PLACE_TRIP, PLACE_STADIUM, PLACE_MINE, PLACE_PLAYDATE, PLACE_NONE, PLACE_NONE, PLACE_NONE, PLACE_NONE },
 };
 
 void renderMapGrid() {
@@ -14745,12 +14780,12 @@ void renderMapGrid() {
   static const char *const *const ICON[MAP_PAGES][MAP_TILES] = {
     { SPR_PLACE_TREE, SPR_ICON_COIN, SPR_PLACE_CROSS, SPR_PLACE_SPROUT, SPR_ICON_MISSION, SPR_PLACE_FISH, SPR_PLACE_FLAG, SPR_PLACE_POT },
     { SPR_DEC_DUCK, SPR_ICON_DIARY, SPR_CARE_NOTE, SPR_ACC_MEDAL, SPR_CAT_ARCADE, SPR_FURN_CLOCK, SPR_PLACE_NURSERY, SPR_PLACE_GRASS },
-    { SPR_PLACE_TRIP, SPR_PLACE_STADIUM, SPR_PLACE_MINE },
+    { SPR_PLACE_TRIP, SPR_PLACE_STADIUM, SPR_PLACE_MINE, SPR_PLACE_PLAYDATE },
   };
   static const StrId NAME[MAP_PAGES][MAP_TILES] = {
     { S_PLACE_PARK, S_SHOP, S_CENTER_SHORT, S_PLACE_GARDEN, S_PLACE_SCHOOL, S_PLACE_LAKE, S_PLACE_ADVENTURE, S_PLACE_KITCHEN },
     { S_PLACE_BEACH, S_PLACE_LIBRARY, S_PLACE_MUSIC, S_PLACE_CONTEST, S_PLACE_ARCADE, S_PLACE_JOBS, S_PLACE_NURSERY, S_PLACE_GRASS },
-    { S_PLACE_TRIP, S_PLACE_STADIUM, S_PLACE_MINE },
+    { S_PLACE_TRIP, S_PLACE_STADIUM, S_PLACE_MINE, S_PLACE_PLAYDATE },
   };
   uint16_t lit = lerp565(UI_BAR_OK, UI_WHITE, 4, 8);
   uint8_t pg = mapPage % MAP_PAGES;
@@ -18550,4 +18585,198 @@ void sweepOldTimers(uint32_t now) {
     &alarmNextTune, &townUntil, &nurAskUntil,
   };
   for (uint32_t *t : timers) sweepTimer(*t, now);
+}
+
+// ---------- the playdate: two balls side by side ----------
+//
+// visit.h decides who is where; this only opens the radio, pumps it, and draws
+// this ball's half of the shared stage. The two screens are one landscape: the
+// hills and flowers come from the STAGE x, so they carry on across the gap.
+#define VISIT_GROUND 300
+#define VISIT_SWAP_W 190
+#define VISIT_SWAP_H 42
+#define VISIT_SWAP_X (CX - VISIT_SWAP_W / 2)
+#define VISIT_SWAP_Y 394
+static PmdMon visitPmd;            // the friend's creature, while a friend is here
+static int16_t visitPmdFor = 0;    // the dex visitPmd holds (or tried and failed to)
+static bool visitPmdShiny = false;
+static bool visitOwnsRadio = false;
+
+static void visitRx(void *ctx, const uint8_t *b, uint8_t n) { static_cast<Visit *>(ctx)->onPacket(b, n); }
+static long visitRnd(long n) { return random(n); }
+
+void openPlaydate() {
+  // the same gates as a trip: there has to be a Pokemon, awake and well, to send
+  if (pet.isEgg() || pet.ceremony != CER_NONE || pet.awaitingStarter()) { sfxPlay(SFX_DENY); return; }
+  if (pet.sleeping) { sfxPlay(SFX_DENY); fpShowToast(S_WILD_ASLEEP, UI_BAR_WARN); return; }
+  if (fpBlockedBySick()) return;
+  ensureMon();
+  visit = Visit();
+  visit.rnd = visitRnd;
+  visit.begin(pet.speciesId, pet.shiny, tripPetName(), DEX_COUNT);
+  visitOpen = true;
+  visitOwnsRadio = false;
+  uint16_t id = 0;
+  // A battle or a Wi-Fi sync holding the radio: say so rather than fight over it.
+  if (lan.live() || wifiBusy() || !linkNowBeginRaw(visitRx, &visit, &id)) {
+    visit.state = VISIT_REFUSED;
+    fpShowToast(S_VISIT_BUSY, UI_BAR_WARN);
+    return;
+  }
+  visitOwnsRadio = true;
+  visit.id = id;
+  visit.send = linkNowSend;
+  visit.ctx = nullptr;
+}
+
+void visitLeave() {
+  if (visitOwnsRadio) {
+    visit.sendBye();          // the friend hears it at once instead of waiting out the silence
+    linkNowEnd();             // and the radio goes off: it costs real current
+  }
+  visitOwnsRadio = false;
+  visit.state = VISIT_OFF;
+  visitOpen = false;
+  visitPmd.unload();
+  visitPmdFor = 0;
+}
+
+void visitPump(uint32_t now) {
+  if (!visitOpen) return;
+  // The screen goes dark only by PWR here (the radio keeps the timeout away),
+  // and a ball put away is not at a playdate.
+  if (screenOff) { visitLeave(); return; }
+  if (visitOwnsRadio) linkNowPoll();
+  visit.tick(now);
+  if (visit.rewardDue) {
+    visit.rewardDue = false;
+    if (pet.playdateReward()) { sfxPlay(SFX_HEART); fpShowToast(S_VISIT_REWARD, UI_BAR_OK); }
+  }
+}
+
+// one continuous landscape: everything is a function of the stage x
+static void drawVisitStage(int view) {
+  const uint16_t top = gNight ? C565(0x14, 0x1c, 0x48) : C565(0x7c, 0xc4, 0xea);
+  const uint16_t bot = gNight ? C565(0x3a, 0x40, 0x7a) : C565(0xdc, 0xf2, 0xff);
+  for (int y = 0; y < VISIT_GROUND; y += 6)
+    gfx->fillRect(0, y, VISIT_SCREEN_W, 6, lerp565(top, bot, y, VISIT_GROUND));
+  const uint16_t hillFar = gNight ? C565(0x2c, 0x4a, 0x5a) : C565(0x9c, 0xd0, 0xa8);
+  const uint16_t hillNear = gNight ? C565(0x24, 0x52, 0x3c) : C565(0x6c, 0xb8, 0x74);
+  for (int sx = 0; sx < VISIT_SCREEN_W; sx += 2) {
+    float X = (float)(view + sx);
+    int hf = 70 + (int)(22 * sinf(X * 0.009f) + 12 * sinf(X * 0.023f + 1.3f));
+    int hn = 34 + (int)(14 * sinf(X * 0.017f + 0.6f) + 6 * sinf(X * 0.041f));
+    gfx->fillRect(sx, VISIT_GROUND - hf, 2, hf - hn, hillFar);
+    gfx->fillRect(sx, VISIT_GROUND - hn, 2, hn, hillNear);
+  }
+  const uint16_t grass = gNight ? C565(0x2a, 0x5c, 0x34) : C565(0x58, 0xb8, 0x68);
+  gfx->fillRect(0, VISIT_GROUND, VISIT_SCREEN_W, 466 - VISIT_GROUND, grass);
+  gfx->drawFastHLine(0, VISIT_GROUND, VISIT_SCREEN_W, gNight ? C565(0x1c, 0x40, 0x24) : C565(0x3c, 0x8a, 0x4c));
+  // flowers on a fixed 29 px lattice of the stage, so both balls agree where they are
+  static const uint16_t PETAL[3] = { C565(0xff, 0xff, 0xff), C565(0xf8, 0xd9, 0x90), C565(0xf0, 0x8a, 0xa4) };
+  for (int X = (view / 29) * 29; X < view + VISIT_SCREEN_W; X += 29) {
+    uint32_t h = (uint32_t)X * 2654435761u;
+    if ((h >> 28) % 3) continue;
+    int sx = X - view, sy = VISIT_GROUND + 6 + (int)((h >> 8) % 12);   // a strip along the edge, clear of the text
+    gfx->fillCircle(sx, sy, 3, PETAL[(h >> 4) % 3]);
+    gfx->fillCircle(sx, sy, 1, C565(0xf5, 0x86, 0x3d));
+  }
+}
+
+static uint8_t visitPmdAct(const PmdMon &m, const VisitMon &v) {
+  if (v.act == VA_WALK) {
+    uint8_t a = (v.flags & VF_RIGHT) ? PMD_WALKR : PMD_WALKL;
+    return m.has(a) ? a : PMD_IDLE;
+  }
+  if (v.act == VA_PLAY) return m.has(PMD_HOP) ? PMD_HOP : m.has(PMD_POSE) ? PMD_POSE : PMD_IDLE;
+  return PMD_IDLE;
+}
+
+static void drawVisitMon(PmdMon &m, const VisitMon &v, int view, uint32_t now) {
+  if (!v.dex) return;
+  int sx = (int)v.drawX - view;
+  if (sx < -90 || sx > VISIT_SCREEN_W + 90) return;      // over on the other ball
+  if (m.loaded) drawPmdActZ(m, visitPmdAct(m, v), sx, VISIT_GROUND, now, true, false, 4, 100, 170);
+  else if (!fpThumb(v.dex, sx, VISIT_GROUND - 40, 3, false)) {   // no sprite on this card: the thumbnail,
+    char n[8];                                                     // and with no card at all, its number
+    snprintf(n, sizeof(n), "%d", (int)v.dex);
+    gfx->fillCircle(sx, VISIT_GROUND - 34, 30, UI_WHITE);
+    gfx->drawCircle(sx, VISIT_GROUND - 34, 30, UI_INK);
+    uiTextFit(UIF_SMALL, sx, VISIT_GROUND - 28, n, UI_INK, 1, 54);
+  }
+  if (v.flags & VF_HEART) {
+    float p = (now % 1300) / 1300.0f;
+    drawHeartShape(sx + 12 + (int)(sinf(p * 6.0f) * 6), VISIT_GROUND - 140 - (int)(p * 40), 4 + (int)(p * 2));
+  }
+  if (v.name[0]) uiTextFit(UIF_TINY, sx, VISIT_GROUND + 24, v.name, UI_WHITE, 1, 140);
+}
+
+void renderVisit() {
+  uint32_t now = millis();
+  const int view = visit.viewLeft();
+  // the friend's sprite follows the friend: loaded once per creature, only if this card can draw it
+  const bool fShiny = (visit.friendMon.flags & VF_SHINY) != 0;
+  if (visit.friendMon.dex != visitPmdFor || fShiny != visitPmdShiny) {
+    visitPmd.unload();
+    visitPmdFor = visit.friendMon.dex;
+    visitPmdShiny = fShiny;
+    int16_t d = visitPmdFor;
+    if (d >= 1 && d <= DEX_COUNT && regionAvailable(regionOfDex(d)) && speciesHasArt(d)) visitPmd.load(d, fShiny);
+  }
+
+  gfx->fillScreen(RGB565_BLACK);
+  drawVisitStage(view);
+  const bool together = visit.paired() || visit.state == VISIT_LOST;
+  if (together) drawVisitMon(visitPmd, visit.friendMon, view, now);
+  drawVisitMon(pmd, visit.me, view, now);
+  if (visit.paired()) {             // the toy the two pass to each other
+    int bx = (int)visit.ballDrawX - view;
+    if (bx > -20 && bx < VISIT_SCREEN_W + 20) drawMap(SPR_BALL_POKE, 16, bx - 16, VISIT_GROUND - 30, 2, false);
+  }
+
+  drawExitBtn();
+  uint16_t ink = gNight ? UI_INK_NIGHT : UI_INK;
+  uiTextFit(UIF_MID, CX, 66, T(S_PLACE_PLAYDATE), ink, 1, 260);
+
+  char line[48];
+  const char *l1 = T(S_VISIT_LOOKING), *l2 = T(S_VISIT_HINT);
+  uint16_t c1 = UI_WHITE;
+  switch (visit.state) {
+    case VISIT_PAIRED:
+      snprintf(line, sizeof(line), T(S_VISIT_WITH_FMT), visit.friendMon.name);
+      l1 = line;
+      l2 = T(visit.mySide() == VSIDE_LEFT ? S_VISIT_FRIEND_R : S_VISIT_FRIEND_L);
+      break;
+    case VISIT_LOST: l1 = T(S_VISIT_LOST); c1 = UI_BAR_WARN; break;
+    case VISIT_REFUSED: l1 = T(visitOwnsRadio ? S_VISIT_REFUSED : S_VISIT_BUSY); l2 = ""; c1 = UI_BAR_BAD; break;
+    default: break;
+  }
+  uiTextFit(UIF_SMALL, CX, 352, l1, c1, 1, 330);
+  if (l2[0]) uiTextFit(UIF_TINY, CX, 376, l2, UI_WHITE, 1, 320);
+  if (visit.paired()) {             // they put the balls the other way round: one tap fixes it
+    gfx->fillRoundRect(VISIT_SWAP_X, VISIT_SWAP_Y, VISIT_SWAP_W, VISIT_SWAP_H, 14, UI_WHITE);
+    gfx->drawRoundRect(VISIT_SWAP_X, VISIT_SWAP_Y, VISIT_SWAP_W, VISIT_SWAP_H, 14, UI_INK);
+    uiTextFit(UIF_SMALL, CX, uiMidY(UIF_SMALL, VISIT_SWAP_Y, VISIT_SWAP_H), T(S_VISIT_SWAP), UI_INK, 1, VISIT_SWAP_W - 16);
+  }
+  drawFpToast();
+  gfx->flush();
+}
+
+void visitTap(int16_t x, int16_t y) {
+  if (exitHit(x, y)) { sfxPlay(SFX_TAP); visitLeave(); return; }
+  if (visit.paired() && x >= VISIT_SWAP_X - 10 && x <= VISIT_SWAP_X + VISIT_SWAP_W + 10 &&
+      y >= VISIT_SWAP_Y - 8 && y <= VISIT_SWAP_Y + VISIT_SWAP_H + 8) {
+    sfxPlay(SFX_TAP);
+    visit.swapSides();
+    return;
+  }
+  // a tap on the ball kicks it away from the finger
+  if (visit.paired()) {
+    int bx = (int)visit.ballDrawX - visit.viewLeft(), by = VISIT_GROUND - 14;
+    int dx = x - bx, dy = y - by;
+    if (dx * dx + dy * dy <= 46 * 46) {
+      sfxPlay(SFX_TAP);
+      visit.kick((int16_t)(x < bx ? 340 : -340));
+    }
+  }
 }

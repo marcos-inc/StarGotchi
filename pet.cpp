@@ -2787,6 +2787,15 @@ void Pet::callBackTrip() {
 
 static bool tripFriendOk(int16_t d) { return regionAvailable(regionOfDex(d)); }
 
+bool Pet::playdateReward() {
+  if (isEgg() || playdateDay == today() + 1) return false;
+  playdateDay = today() + 1;
+  joy = clamp100((int)joy + PLAYDATE_JOY);
+  addBond(PLAYDATE_BOND);
+  save();
+  return true;
+}
+
 void Pet::payTale(uint8_t tale, uint8_t coinRoll, uint32_t friendRoll) {
   joy = clamp100((int)joy + 5);                 // every trip does it good
   tripCoins = 0;
@@ -3692,6 +3701,7 @@ void Pet::save() {
   prefs.putUInt("skd", shakeDay);
   prefs.putUChar("tpn", tripsToday);
   prefs.putUInt("tpd", tripDay);
+  prefs.putUInt("pdd", playdateDay);
   prefs.putUChar("tpt", tripTale);
   prefs.putShort("tpf", tripFriend);
   prefs.putUChar("tpc", tripCoins);
@@ -3933,6 +3943,7 @@ void Pet::load() {
   if (hpPct > 100) hpPct = 100;
   tripsToday = prefs.getUChar("tpn", 0);
   tripDay = prefs.getUInt("tpd", 0);
+  playdateDay = prefs.getUInt("pdd", 0);
   tripTale = prefs.getUChar("tpt", 0);
   if (tripTale >= TALE_KINDS) tripTale = TALE_NONE;
   tripFriend = prefs.getShort("tpf", 0);
