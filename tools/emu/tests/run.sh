@@ -46,7 +46,7 @@ fi
 
 # arrays, not a string: the sprite dir has to reach the compiler still quoted,
 # and passing these through eval silently strips them
-CORE=("$ROOT/gbsynth.cpp" "$ROOT/pet.cpp" "$ROOT/i18n.cpp" "$ROOT/party.cpp" "$ROOT/battle.cpp" "$ROOT/link.cpp" "$ROOT/save.cpp" "$ROOT/steps.cpp" "$ROOT/weather.cpp" "$ROOT/talk.cpp" "$ROOT/album.cpp")
+CORE=("$ROOT/gbsynth.cpp" "$ROOT/pet.cpp" "$ROOT/i18n.cpp" "$ROOT/party.cpp" "$ROOT/battle.cpp" "$ROOT/link.cpp" "$ROOT/visit.cpp" "$ROOT/save.cpp" "$ROOT/steps.cpp" "$ROOT/weather.cpp" "$ROOT/talk.cpp" "$ROOT/album.cpp")
 FLAGS=(-std=c++17 -O1 -w -DGAME_MODE_DEFAULT=0 -DCARE_PACE_DEFAULT=0 -I"$EMU" -I"$ROOT" -DSPRITE_DIR="\"$ROOT/tools/sdcard/mons\"")
 
 # these drive setup()/loop()/render(), so they need the sketch itself
@@ -61,6 +61,10 @@ standalone() { case "$1" in synth_test|cry_test|powersave_test) return 0;; *) re
 # host's SD stubs but none of the sketch
 needs_host() { case "$1" in sprite_test) return 0;; *) return 1;; esac; }
 
+# visit.cpp is plain C++ with no Arduino at all, like gbsynth: the playdate
+# protocol is tested on its own, two Visits wired to a fake radio
+visit_only() { case "$1" in visit_test) return 0;; *) return 1;; esac; }
+
 pass=0; fail=0
 for src in "$HERE"/*_test.cpp; do
   name="$(basename "$src" .cpp)"
@@ -70,6 +74,7 @@ for src in "$HERE"/*_test.cpp; do
   needs_host "$name" && extra=("$EMU/host_impl.cpp" "$EMU/font.cpp" "$ROOT/cry.cpp")
   srcs=("${CORE[@]}")
   standalone "$name" && srcs=("$ROOT/gbsynth.cpp" "$ROOT/cry.cpp")
+  visit_only "$name" && srcs=("$ROOT/visit.cpp")
   # every test starts from a clean NVS so one cannot leak state into the next
   rm -f "$OUT/tamapoke.nvs"
   if ! g++ "${FLAGS[@]}" -o "$OUT/$name" "$src" "${srcs[@]}" "${extra[@]}" 2>"$OUT/$name.log"; then
