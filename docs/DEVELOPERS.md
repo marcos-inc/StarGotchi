@@ -19,7 +19,7 @@ Building from source, the emulator, the sprites and the serial console. Back to 
 | Library | Author | Use |
 |---|---|---|
 | GFX Library for Arduino (`Arduino_GFX`) | moononournation | CO5300 over QSPI + framebuffer in PSRAM |
-| SensorLib | Lewis He | CST9217 touch + PCF85063 RTC |
+| SensorLib | Lewis He | CST9217 touch + PCF85063 RTC (the QMI8658 is driven by raw registers in `imu.cpp`: SensorLib 0.5 has two clashing `SensorQMI8658` classes) |
 | XPowersLib | Lewis He | AXP2101 PMU (battery, brightness, PWR button) |
 | ESP_I2S (bundled in the ESP32 core) | Espressif | I2S to the ES8311 codec |
 
