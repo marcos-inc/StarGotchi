@@ -5,8 +5,8 @@
     python3 tools/gen_badges.py            # fetches all three regions
     python3 tools/gen_badges.py Kanto.svg  # or renders one local file
 
-Renders the sheet with rsvg-convert, isolates the eight badges from its lower
-(larger) row, downscales each to 32x32 with alpha and packs them 8bpp with a
+Renders the sheet with rsvg-convert, isolates the eight badges (the larger copy
+of each, as connected blobs so a neighbour's pieces never leak in), downscales each to 32x32 with alpha and packs them 8bpp with a
 per-badge palette; index 0xFF is transparent.
 
 Badge order matches the gym order in trainers.h: Boulder, Cascade, Thunder,
@@ -84,65 +84,7 @@ def alpha_at(rows, ch, x, y):
     return rows[y][x * ch + 3] if ch == 4 else 255
 
 
-def find_badges(w, h, ch, rows):
-    """Each of the eight columns holds the same badge twice, small above large,
-    and the two touch vertically -- so they are found per column and the taller
-    copy is kept, rather than by splitting the sheet into rows."""
-    cols = [any(alpha_at(rows, ch, x, y) > 24 for y in range(h)) for x in range(w)]
-    spans, x = [], 0
-    while x < w:
-        if cols[x]:
-            x0 = x
-            while x < w and cols[x]:
-                x += 1
-            if x - x0 > 8:
-                spans.append((x0, x))
-        else:
-            x += 1
-    # Kanto's eight columns are cleanly separated; Johto's and Hoenn's are not,
-    # and two neighbours can touch into one wide span. Split anything much wider
-    # than the typical column rather than demanding a layout only Kanto has.
-    if len(spans) > 8:
-        spans.sort(key=lambda sp: sp[1] - sp[0], reverse=True)
-        spans = sorted(spans[:8])
-    guard = 0
-    while len(spans) < 8 and guard < 16:
-        guard += 1
-        widths = sorted(b - a for a, b in spans)
-        med = widths[len(widths) // 2]
-        wi = max(range(len(spans)), key=lambda i: spans[i][1] - spans[i][0])
-        a, b = spans[wi]
-        parts = max(2, int(round((b - a) / float(med))))
-        parts = min(parts, 8 - len(spans) + 1)
-        step = (b - a) // parts
-        spans[wi:wi + 1] = [(a + k * step, a + (k + 1) * step if k < parts - 1 else b)
-                            for k in range(parts)]
-    if len(spans) != 8:
-        raise SystemExit('expected 8 badge columns, found %d' % len(spans))
-
-    boxes = []
-    for (x0, x1) in spans:
-        occ = [any(alpha_at(rows, ch, x, y) > 24 for x in range(x0, x1))
-               for y in range(h)]
-        bands, y = [], 0
-        while y < h:
-            if occ[y]:
-                yy = y
-                while y < h and occ[y]:
-                    y += 1
-                bands.append((yy, y))
-            else:
-                y += 1
-        by0, by1 = max(bands, key=lambda b: b[1] - b[0])
-        # the two copies touch, so the merged band is split and the lower
-        # (larger) half taken when no gap separated them
-        if (by1 - by0) > (x1 - x0) * 1.4:
-            by0 = by0 + (by1 - by0) // 3
-        boxes.append((x0, x1, by0, by1))
-    return boxes
-
-
-def downscale(rows, ch, x0, x1, y0, y1, size):
+def downscale(rows, ch, x0, x1, y0, y1, size, owner=None):
     """Box filter to size x size, keeping the badge square and centred so the
     proportions survive -- these are not all the same shape."""
     bw, bh = x1 - x0, y1 - y0
@@ -166,6 +108,8 @@ def downscale(rows, ch, x0, x1, y0, y1, size):
                     if sx < 0 or sx * ch + ch > len(line):
                         continue
                     al = line[sx * ch + 3] if ch == 4 else 255
+                    if owner is not None and not owner(sx, sy):
+                        al = 0            # another badge's pixel inside this box
                     # premultiply, or the transparent margins wash the edges pale
                     r += line[sx * ch] * al // 255
                     g += line[sx * ch + 1] * al // 255
@@ -219,51 +163,76 @@ def quantise(px, maxc=15):
     return keep, idx
 
 
-def find_badges_grid(w, h, ch, rows):
-    """Isolate badges by CONNECTED COMPONENT rather than by column.
-
-    find_badges() splits the SteGriff sheets, whose badges sit in tidy columns.
-    The Kalos sheet is a 4x2 grid, its two rows overlap vertically, and a faint
-    unfinished shape bridges two of the columns -- so no gap-based split works
-    on it. Components do: each badge is one blob, the ghost falls below the
-    alpha threshold, and this returns exactly 8 on that sheet.
-
-    Sorted row-major, which is the order trainers.h lists the leaders in.
-    """
+def label_blobs(w, h, ch, rows, thr, cell=4):
+    """Connected components on a coarse grid: a cell is on when any pixel in it
+    passes the alpha threshold. The coarse grid doubles as a small dilation, so
+    a badge's outline and its interior pieces stay one blob, while neighbours
+    a few pixels apart stay separate. Returns (labels, cw, ch_, blobs) where
+    labels[cy * cw + cx] is a blob id (0 = empty) and blobs maps id ->
+    (cells, x0, x1, y0, y1) in full-resolution pixels."""
     from collections import deque
-    THR = 64
-    seen = bytearray(w * h)
-    comps = []
-    for y0_ in range(h):
-        for x0_ in range(w):
-            if seen[y0_ * w + x0_] or alpha_at(rows, ch, x0_, y0_) <= THR:
-                continue
-            q = deque([(x0_, y0_)])
-            seen[y0_ * w + x0_] = 1
-            x0 = x1 = x0_
-            y0 = y1 = y0_
-            n = 0
-            while q:
-                cx, cy = q.popleft()
-                n += 1
-                if cx < x0: x0 = cx
-                if cx > x1: x1 = cx
-                if cy < y0: y0 = cy
-                if cy > y1: y1 = cy
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    nx, ny = cx + dx, cy + dy
-                    if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] \
-                            and alpha_at(rows, ch, nx, ny) > THR:
-                        seen[ny * w + nx] = 1
-                        q.append((nx, ny))
-            comps.append((n, x0, x1, y0, y1))
-    comps.sort(reverse=True)
-    top = comps[:8]
+    cw, chh = (w + cell - 1) // cell, (h + cell - 1) // cell
+    on = bytearray(cw * chh)
+    for y in range(h):
+        line, cy = rows[y], y // cell
+        if ch == 4:
+            for x in range(w):
+                if line[x * 4 + 3] > thr:
+                    on[cy * cw + x // cell] = 1
+        else:
+            for x in range(w):
+                on[cy * cw + x // cell] = 1
+    labels = [0] * (cw * chh)
+    blobs, nxt = {}, 0
+    for start in range(cw * chh):
+        if not on[start] or labels[start]:
+            continue
+        nxt += 1
+        labels[start] = nxt
+        q = deque([start])
+        n, x0, x1, y0, y1 = 0, cw, -1, chh, -1
+        while q:
+            i = q.popleft()
+            n += 1
+            cx, cy = i % cw, i // cw
+            x0, x1, y0, y1 = min(x0, cx), max(x1, cx), min(y0, cy), max(y1, cy)
+            for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                if 0 <= nx < cw and 0 <= ny < chh:
+                    j = ny * cw + nx
+                    if on[j] and not labels[j]:
+                        labels[j] = nxt
+                        q.append(j)
+        blobs[nxt] = (n, x0 * cell, min(w, (x1 + 1) * cell), y0 * cell, min(h, (y1 + 1) * cell))
+    return labels, cw, cell, blobs
+
+
+def isolate(w, h, ch, rows, thr, row_major):
+    """The eight badges as (box, owner) pairs, where owner(x, y) says whether a
+    pixel belongs to that badge. The box alone is not enough: on every sheet
+    but Kanto's the boxes of neighbouring badges overlap (the small copy of one
+    tucked under the large copy of the next), and cropping by box pulled pieces
+    of the neighbour into the picture.
+
+    The eight LARGEST blobs are the badges: each sheet shows every badge twice,
+    small and large, and stray marks are smaller still. Ordered left to right
+    (SteGriff's sheets) or row-major (the Kalos grid), which is the gym order."""
+    labels, cw, cell, blobs = label_blobs(w, h, ch, rows, thr)
+    # by the longer side of the box, not the pixel count: a thin badge (Kanto's
+    # Earth leaf) covers fewer pixels than the SMALL copy of a solid one
+    ranked = sorted(blobs.items(), key=lambda kv: -max(kv[1][2] - kv[1][1], kv[1][4] - kv[1][3]))
+    top = ranked[:8]
     if len(top) < 8:
         raise SystemExit('only %d badge blobs found, expected 8' % len(top))
-    # row-major: which half of the sheet the blob's centre falls in, then x
-    top.sort(key=lambda c: (0 if (c[3] + c[4]) // 2 < h // 2 else 1, c[1]))
-    return [(x0, x1 + 1, y0, y1 + 1) for _, x0, x1, y0, y1 in top]
+    if row_major:
+        top.sort(key=lambda kv: (0 if (kv[1][3] + kv[1][4]) // 2 < h // 2 else 1, kv[1][1]))
+    else:
+        top.sort(key=lambda kv: kv[1][1] + kv[1][2])
+    out = []
+    for bid, (_, x0, x1, y0, y1) in top:
+        def owner(x, y, bid=bid):
+            return labels[(y // cell) * cw + x // cell] == bid
+        out.append(((x0, x1, y0, y1), owner))
+    return out
 
 
 def render(svg_path, png):
@@ -271,12 +240,11 @@ def render(svg_path, png):
         # already a raster sheet: no rsvg step, and its badges are a grid rather
         # than columns, so they are isolated by connected component instead
         w, h, ch, rows = decode_png(svg_path)
-        return w, h, ch, rows, find_badges_grid(w, h, ch, rows)
+        return w, h, ch, rows, isolate(w, h, ch, rows, 64, True)
     subprocess.run(['rsvg-convert', '-w', str(RENDER_W), svg_path, '-o', png],
                    check=True)
     w, h, ch, rows = decode_png(png)
-    boxes = find_badges(w, h, ch, rows)
-    return w, h, ch, rows, boxes
+    return w, h, ch, rows, isolate(w, h, ch, rows, 24, False)
 
 
 def source_for(region):
@@ -295,7 +263,7 @@ def source_for(region):
     dst = os.path.join(HERE, '_%s.svg' % region.lower())
     r = subprocess.run(['curl', '-fsSL', SVG_BASE % region], capture_output=True)
     if r.returncode != 0:
-        raise SystemExit('cannot fetch %s' % (SVG_BASE % region))
+        return None           # no sheet upstream (Alola has no gyms, see trainers.h)
     open(dst, 'wb').write(r.stdout)
     return dst
 
@@ -312,17 +280,22 @@ def main():
            '// from this.',
            '#pragma once', '#include <stdint.h>', '',
            '#define BADGE_PX %d' % SIZE,
-           '#define BADGE_REGIONS %d' % len(regions), '']
+           '#define BADGE_REGIONS @@REGIONS@@', '']
     tmp = []
     for ri, region in enumerate(regions):
         svg = only if only else source_for(region)
+        if svg is None:
+            if ri == 0:
+                raise SystemExit('cannot fetch %s' % (SVG_BASE % region))
+            print('%s: no badge sheet, stopping here (badgeArtFor() draws none past BADGE_REGIONS)' % region)
+            break
         png = os.path.join(HERE, '_badge_render.png')
         w, h, ch, rows, boxes = render(svg, png)
         print('%s: sheet %dx%d, %d badges found' % (region, w, h, len(boxes)))
         if len(boxes) < 8:
             raise SystemExit('%s: only %d badges isolated, expected 8' % (region, len(boxes)))
-        for i, (x0, x1, y0, y1) in enumerate(boxes[:8]):
-            px = downscale(rows, ch, x0, x1, y0, y1, SIZE)
+        for i, ((x0, x1, y0, y1), owner) in enumerate(boxes[:8]):
+            px = downscale(rows, ch, x0, x1, y0, y1, SIZE, owner)
             pal, idx = quantise(px)
             sym = '%s_%d' % (region.upper(), i)
             out.append('// %s %s' % (region, NAMES[i] if ri == 0 else i + 1))
@@ -335,6 +308,7 @@ def main():
         tmp.append(region)
         if os.path.exists(png):
             os.remove(png)
+    out[out.index('#define BADGE_REGIONS @@REGIONS@@')] = '#define BADGE_REGIONS %d' % len(tmp)
     out.append('')
     out.append('struct BadgeArt { const uint16_t *pal; const uint8_t *idx; };')
     out.append('static const BadgeArt BADGES_ART[BADGE_REGIONS][8] = {')
