@@ -23,7 +23,9 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'badges.h')
-SIZE = 32          # emitted size
+SIZE = 32          # emitted size: the player card draws it 1:1
+BIG = 48           # the win screen's copy, drawn at 2x
+MASTERS = os.path.join(HERE, 'assets', 'badges')   # painted masters (paint_badges.py), preferred
 RENDER_W = 2400    # render wide so the downscale has detail to average
 
 # One row per gym region, in the same order as TRAINER_SETS in trainers.h.
@@ -280,8 +282,10 @@ def main():
            '// from this.',
            '#pragma once', '#include <stdint.h>', '',
            '#define BADGE_PX %d' % SIZE,
+           '#define BADGE_BIG_PX %d' % BIG,
            '#define BADGE_REGIONS @@REGIONS@@', '']
     tmp = []
+    painted = 0
     for ri, region in enumerate(regions):
         svg = only if only else source_for(region)
         if svg is None:
@@ -295,31 +299,43 @@ def main():
         if len(boxes) < 8:
             raise SystemExit('%s: only %d badges isolated, expected 8' % (region, len(boxes)))
         for i, ((x0, x1, y0, y1), owner) in enumerate(boxes[:8]):
-            px = downscale(rows, ch, x0, x1, y0, y1, SIZE, owner)
-            pal, idx = quantise(px)
             sym = '%s_%d' % (region.upper(), i)
-            out.append('// %s %s' % (region, NAMES[i] if ri == 0 else i + 1))
-            out.append('static const uint16_t BADGE_%s_PAL[%d] = { %s };'
-                       % (sym, len(pal), ', '.join('0x%04X' % c for c in pal)))
-            out.append('static const uint8_t BADGE_%s_IDX[%d] = {' % (sym, len(idx)))
-            for r in range(0, len(idx), 32):
-                out.append('  ' + ','.join(str(v) for v in idx[r:r + 32]) + ',')
-            out.append('};')
+            src = (rows, ch, x0, x1, y0, y1, owner)
+            master = os.path.join(MASTERS, sym + '.png')
+            if os.path.exists(master):          # painted: its own alpha is the silhouette
+                mw, mh, mch, mrows = decode_png(master)
+                src = (mrows, mch, 0, mw, 0, mh, None)
+                painted += 1
+            out.append('// %s %s%s' % (region, NAMES[i] if ri == 0 else i + 1,
+                                       ' (painted)' if src[6] is None and os.path.exists(master) else ''))
+            for suffix, size, maxc in (('', SIZE, 15), ('_BIG', BIG, 32)):
+                px = downscale(src[0], src[1], src[2], src[3], src[4], src[5], size, src[6])
+                pal, idx = quantise(px, maxc)
+                out.append('static const uint16_t BADGE_%s%s_PAL[%d] = { %s };'
+                           % (sym, suffix, len(pal), ', '.join('0x%04X' % c for c in pal)))
+                out.append('static const uint8_t BADGE_%s%s_IDX[%d] = {' % (sym, suffix, len(idx)))
+                for r in range(0, len(idx), 32):
+                    out.append('  ' + ','.join(str(v) for v in idx[r:r + 32]) + ',')
+                out.append('};')
         tmp.append(region)
         if os.path.exists(png):
             os.remove(png)
     out[out.index('#define BADGE_REGIONS @@REGIONS@@')] = '#define BADGE_REGIONS %d' % len(tmp)
     out.append('')
-    out.append('struct BadgeArt { const uint16_t *pal; const uint8_t *idx; };')
+    out.append('// pal/idx: BADGE_PX square (player card); bigPal/bigIdx: BADGE_BIG_PX (win screen)')
+    out.append('struct BadgeArt { const uint16_t *pal; const uint8_t *idx; const uint16_t *bigPal; const uint8_t *bigIdx; };')
     out.append('static const BadgeArt BADGES_ART[BADGE_REGIONS][8] = {')
     for region in tmp:
-        out.append('  { ' + ' '.join('{ BADGE_%s_%d_PAL, BADGE_%s_%d_IDX },'
-                                     % (region.upper(), i, region.upper(), i)
-                                     for i in range(8)) + ' },')
+        R = region.upper()
+        out.append('  {')
+        for i in range(8):
+            out.append('    { BADGE_%s_%d_PAL, BADGE_%s_%d_IDX, BADGE_%s_%d_BIG_PAL, BADGE_%s_%d_BIG_IDX },'
+                       % (R, i, R, i, R, i, R, i))
+        out.append('  },')
     out.append('};')
     open(OUT, 'w').write('\n'.join(out) + '\n')
-    print('wrote %s (%d regions x 8 at %dx%d)'
-          % (os.path.normpath(OUT), len(tmp), SIZE, SIZE))
+    print('wrote %s (%d regions x 8 at %d and %d px, %d from painted masters)'
+          % (os.path.normpath(OUT), len(tmp), SIZE, BIG, painted))
 
 
 if __name__ == '__main__':
