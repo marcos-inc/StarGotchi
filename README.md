@@ -227,6 +227,16 @@ touch them.
 |---|---|---|
 | <img src="docs/screens/set_lang.png" width="240"> | <img src="docs/screens/set_lang_zh.png" width="240"> | The About page shows the firmware version |
 
+**Starting over.** The last settings page, **New game**, erases the game: the
+Pokemon, party, box, Pokedex, badges, coins and items. It is built so it cannot
+happen by accident. You have to **hold** the red button for 3 seconds (a tap, a
+swipe or a finger that slides off does nothing). Then a confirm asks again, and
+only its lower button, **YES, ERASE ALL**, erases. The upper one keeps the game,
+and the confirm closes by itself after 10 seconds. The board restarts into the
+region and starter choice. Language, sound, brightness, the clock format, Wi-Fi
+and your photos are kept. (The serial `WIPE` is still a full factory reset that
+clears the settings too.)
+
 ## 📖 More
 
 - **[Game manual](docs/GAME-MANUAL.md)**: every rule and number (stats, coins, eggs, evolution, battles).
