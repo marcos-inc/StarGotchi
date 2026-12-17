@@ -21,7 +21,13 @@ B=build/esp32.esp32.esp32s3
 echo "Merging binaries..."
 # esptool is not on PATH; the Arduino core ships one and that is the version
 # that matches the build we just made.
-ESPTOOL="$(ls ~/Library/Arduino15/packages/esp32/tools/esptool_py/*/esptool 2>/dev/null | head -1)"
+# The core lives in ~/Library/Arduino15 on macOS and ~/.arduino15 on Linux.
+ARDUINO_DATA=""
+for d in ~/Library/Arduino15 ~/.arduino15; do
+  [ -d "$d/packages/esp32" ] && { ARDUINO_DATA="$d"; break; }
+done
+ESPTOOL=""
+[ -n "$ARDUINO_DATA" ] && ESPTOOL="$(ls "$ARDUINO_DATA"/packages/esp32/tools/esptool_py/*/esptool 2>/dev/null | head -1)"
 [ -z "$ESPTOOL" ] && ESPTOOL="$(command -v esptool.py || command -v esptool)"
 [ -z "$ESPTOOL" ] && { echo "no esptool found"; exit 1; }
 
@@ -37,7 +43,7 @@ cp "$B/TamaPoke.ino.partitions.bin" web/firmware/partitions.bin
 # Newer arduino-cli does not copy boot_app0.bin into --output-dir; take the
 # core's own copy then.
 BOOT_APP0="$B/boot_app0.bin"
-[ -f "$BOOT_APP0" ] || BOOT_APP0="$(ls ~/Library/Arduino15/packages/esp32/hardware/esp32/*/tools/partitions/boot_app0.bin | tail -1)"
+[ -f "$BOOT_APP0" ] || BOOT_APP0="$(ls "$ARDUINO_DATA"/packages/esp32/hardware/esp32/*/tools/partitions/boot_app0.bin | tail -1)"
 cp "$BOOT_APP0"                     web/firmware/boot_app0.bin
 cp "$B/TamaPoke.ino.bin"            web/firmware/app.bin
 
@@ -53,7 +59,10 @@ echo "OK -> web/firmware/ (4 parts + tamapoke.bin for a blank board)"
 
 # The manifest version is what the installer shows people; keeping it in step
 # with FW_VERSION by hand is exactly the sort of thing that silently rots.
-FW="$(grep -o '"[0-9.]*"' TamaPoke.ino | head -1 | tr -d '"')"
+# Read the define itself: a pattern like '"[0-9.]*"' cannot match a version such
+# as 3.14-funpack.89 and settles on the first "" in the file instead.
+FW="$(sed -n 's/^#define FW_VERSION "\(.*\)".*/\1/p' TamaPoke.ino | head -1)"
+[ -z "$FW" ] && { echo "no FW_VERSION in TamaPoke.ino"; exit 1; }
 python3 - "$FW" <<'PYEOF'
 import json, sys
 m = json.load(open('web/manifest.json'))
@@ -85,7 +94,9 @@ m['builds'] = [{
 # This was set to False on purpose once, on the belief that the name meant what
 # it says. It destroyed two real saves. Do not "fix" it back.
 m['new_install_prompt_erase'] = True
-json.dump(m, open('web/manifest.json', 'w'), indent=2)
+with open('web/manifest.json', 'w') as f:
+    json.dump(m, f, indent=2)
+    f.write('\n')
 print('manifest version -> ' + sys.argv[1])
 PYEOF
 
