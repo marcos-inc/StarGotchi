@@ -152,6 +152,55 @@ int main() {
   Pet t3; t3.begin();
   ck(t3.dailyCycle == 3, "and carries the cycle length");
 
+  // ---- a starter picked in the middle of a day ----
+  // A new game starts in One a day. Its starter used to join the day that began at the last 8:00, so one
+  // picked at 1:00 was seventeen hours in: level 52 and both evolutions due the moment it hatched.
+  // Each case drives the real path: the starter screen, chooseStarter(), the egg's three taps.
+  struct Pick { int h, m; bool joinsToday; };
+  const Pick picks[] = { {1, 0, false}, {7, 59, false}, {8, 0, true}, {10, 30, true}, {13, 59, true}, {14, 0, false}, {23, 0, false} };
+  int pd = 70;
+  for (const Pick &pk : picks) {
+    char w[96];
+    Pet s; s.begin();
+    s.setGameMode(0); s.ceremony = CER_NONE; s.endedKind = CER_NONE;
+    s.newEgg(); s.dbgSetEgg(7, true);             // a fresh SQUIRTLE egg on the starter screen
+    s.setClock(at(pd, pk.h, pk.m));
+    s.setGameMode(1); s.setDailyCycle(1);   // the one-day cycle; an earlier Pet saved three
+    s.dailyStep();
+    s.chooseStarter(7); s.dailyStep();
+    s.eggTap(); s.eggTap(); s.eggTap(); s.dailyStep();
+    snprintf(w, sizeof(w), "picked at %02d:%02d: hatches as itself, low level, nothing to evolve yet", pk.h, pk.m);
+    ck(s.speciesId == 7 && s.level() <= 18 && !s.canEvolveNow(), w);
+    if (!pk.joinsToday) {
+      s.setClock(at(pd + (pk.h < 8 ? 0 : 1), 7, 59)); s.dailyStep();
+      snprintf(w, sizeof(w), "picked at %02d:%02d: still level 1 and unevolved just before its first 8:00", pk.h, pk.m);
+      ck(s.speciesId == 7 && s.level() < 10 && !s.canEvolveNow(), w);
+      const int d0 = pd + (pk.h < 8 ? 0 : 1);
+      s.setClock(at(d0, 8));
+      snprintf(w, sizeof(w), "picked at %02d:%02d: the next 8:00 starts its day, it is not sent away", pk.h, pk.m);
+      ck(!s.dailyStep() && s.speciesId == 7 && !s.isEgg(), w);
+      s.setClock(at(d0, 14)); s.dailyStep();
+      snprintf(w, sizeof(w), "picked at %02d:%02d: and the clock takes over from there (14:00 evolves)", pk.h, pk.m);
+      ck(s.canEvolveNow() && s.level() >= 19, w);
+    } else {
+      s.setClock(at(pd, 14)); s.dailyStep();
+      snprintf(w, sizeof(w), "picked at %02d:%02d: joins today, first evolution at 14:00", pk.h, pk.m);
+      ck(s.canEvolveNow(), w);
+    }
+    pd += 3;
+  }
+
+  // the same rule when One a day is switched on late in the day (its twin path)
+  Pet late; late.begin();
+  late.setGameMode(0); late.dbgHatchAs(1, false); late.ceremony = CER_NONE; late.endedKind = CER_NONE;
+  const uint16_t lateLv = late.level();
+  late.setClock(at(100, 23)); late.setGameMode(1); late.setDailyCycle(1); late.dailyStep();
+  ck(late.speciesId == 1 && late.level() == lateLv && !late.canEvolveNow(),
+     "switched on at 23:00: no levels and no evolutions dumped on the one at home");
+  late.setClock(at(101, 8)); ck(!late.dailyStep() && late.speciesId == 1, "and it is not sent away at the next 8:00");
+  late.setClock(at(101, 14)); late.dailyStep();
+  ck(late.canEvolveNow(), "its day starts then");
+
   printf("%s\n", bad ? "FAILURES" : "all good");
   return bad ? 1 : 0;
 }
