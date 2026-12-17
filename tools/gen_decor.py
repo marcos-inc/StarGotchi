@@ -140,6 +140,60 @@ for y in range(3,13):
         if ln[y][x] in 'wxy': ln[y][x]='y'
 for x in range(3,7): ln[13][x]='5'
 ln[5][2]='v'; ln[6][2]='v'
+
+# ---- minigame props ----
+# a round bush of three clumps
+bush = blank(30, 22)
+shade_ball(bush, 8, 14, 7.5, 7.5, '432')
+shade_ball(bush, 22, 14, 7.5, 7.5, '432')
+shade_ball(bush, 15, 10, 9.5, 9.5, '432')
+for x in range(1, 29):                     # a flat dark base where it meets the ground
+    for y in (20, 21):
+        if bush[y][x] != '.': bush[y][x] = '1'
+for (x, y) in [(11, 5), (12, 4), (6, 10), (20, 9), (13, 8), (25, 12)]:
+    if bush[y][x] in '432': bush[y][x] = '5'   # leaf glints
+# a grey rock
+rock = blank(15, 10)
+shade_ball(rock, 7.5, 5.5, 7, 4.6, '432')
+rock[3][5] = '5'; rock[3][6] = '5'; rock[2][6] = '5'
+# a snowy pine
+pine = blank(15, 20)
+for y in range(1, 17):
+    half = y * 7 // 16 + (1 if y % 5 == 4 else 0)
+    for x in range(7 - half, 8 + half):
+        edge = x == 7 - half or x == 7 + half
+        pine[y][x] = '1' if edge else ('3' if x < 7 else '2')
+    if y % 5 == 0 or y < 4:
+        for x in range(7 - half + 1, 8 + half - 1):
+            pine[y][x] = '5'                     # snow on each tier
+for y in range(17, 20):
+    for x in (6, 7, 8): pine[y][x] = '6'
+# a log seen from the side, a cut end on the right
+log = blank(28, 7)
+for y in range(7):
+    for x in range(22):
+        log[y][x] = '1' if y in (0, 6) or x == 0 else ('3' if y in (1, 2) else '2')
+    for x in range(22, 28):
+        dx, dy = (x - 24.5) / 3.4, (y - 3) / 3.4
+        if dx * dx + dy * dy <= 1: log[y][x] = '1' if dx * dx + dy * dy > 0.55 else '7'
+log[3][24] = '6'; log[2][24] = '6'; log[3][25] = '6'
+# a splat of mud
+mud = blank(14, 12)
+shade_ball(mud, 6, 7, 5.6, 4.6, '432')
+shade_ball(mud, 10, 4, 3.2, 3.0, '432')
+shade_ball(mud, 3, 3, 2.2, 2.2, '432')
+# a mole hole: the dark opening (drawn first) and the earth lip in front (drawn over the mole)
+hole = blank(26, 9)
+shade_ball(hole, 13, 4.5, 12.6, 4.2, '666', '1')
+for x in range(3, 23):
+    hole[1][x] = '2' if hole[1][x] != '.' else '.'
+lip = blank(26, 4)
+for y in range(4):
+    for x in range(26):
+        dx, dy = (x + 0.5 - 13) / 13, (y + 0.5) / 4
+        if dx * dx + dy * dy * 0.0 <= 1 and abs(dx) <= 1 - 0.35 * dy * dy:
+            lip[y][x] = '1' if y == 3 or abs(dx) > 1 - 0.35 * dy * dy - 0.09 else ('4' if y == 0 else '3' if y == 1 else '2')
+
 d = {'pk': [''.join(r) for r in pk], 'eg': [''.join(r) for r in eg], 'ln': [''.join(r) for r in ln]}
 snow = [''.join(r) for r in snow]
 # tidy the snowman's bottom
@@ -169,6 +223,13 @@ arts={
  'PUMPKIN':(d['pk'],{'1':(70,34,30),'2':(190,80,26),'3':(240,128,40),'4':(255,178,88),'6':(110,78,40),'7':(70,50,30),'8':(90,160,70),'9':(255,226,90)}),
  'GHOST':(gh,{'1':(54,54,90),'a':(255,255,255),'b':(232,236,248),'c':(186,196,224),'5':(40,40,56),'d':(244,160,180)}),
  'EGG':(d['eg'],{'1':(70,40,50),'w':None,'x':None,'y':None,'z':(255,255,255)}),
+ 'BUSH':([''.join(r) for r in bush],{'1':(30,80,46),'2':(46,118,62),'3':(74,160,84),'4':(130,206,120),'5':(200,240,170)}),
+ 'ROCK':([''.join(r) for r in rock],{'1':(64,66,80),'2':(110,114,128),'3':(150,154,166),'4':(196,200,210),'5':(236,238,242)}),
+ 'PINE':([''.join(r) for r in pine],{'1':(22,70,48),'2':(36,104,66),'3':(56,140,86),'5':(240,246,255),'6':(110,74,44)}),
+ 'LOG':([''.join(r) for r in log],{'1':(70,44,26),'2':(120,78,44),'3':(158,108,62),'6':(150,104,58),'7':(214,170,110)}),
+ 'MUD':([''.join(r) for r in mud],{'1':(50,32,18),'2':(78,52,30),'3':(110,74,44),'4':(150,104,64)}),
+ 'HOLE':([''.join(r) for r in hole],{'1':(60,40,24),'2':(96,66,40),'6':(26,18,14)}),
+ 'LIP':([''.join(r) for r in lip],{'1':(62,42,26),'2':(106,72,42),'3':(140,98,58),'4':(176,128,80)}),
  'LANTERN':(d['ln'],{'1':(70,34,30),'5':(40,40,56),'w':None,'x':None,'y':None,'v':(255,255,255)}),
 }
 def c565(r,g,b): return ((r>>3)<<11)|((g>>2)<<5)|(b>>3)

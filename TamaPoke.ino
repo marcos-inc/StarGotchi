@@ -5646,6 +5646,30 @@ void renderSack() {
 }
 
 // minigame background: the creature's habitat (sky by hour + biome ground)
+// A pixel-art prop from decor.h, its top-left at (x, y), each pixel s x s. 'A' is pal[0].
+// swap fills the palette's 0 entries in order (the egg's and the lantern's own colours).
+static void drawDecorArt(const char *const *rows, int w, int h, int x, int y, int s,
+                         const uint16_t *pal, const uint16_t *swap = nullptr) {
+  for (int r = 0; r < h; r++)
+    for (int c = 0; c < w; c++) {
+      char ch = rows[r][c];
+      if (ch == '.') continue;
+      uint8_t k = (uint8_t)(ch - 'A');
+      uint16_t col = pal[k];
+      if (!col && swap) col = swap[k];
+      gfx->fillRect(x + c * s, y + r * s, s, s, col);
+    }
+}
+
+// light, base and dark shades of one colour, for a prop whose colour varies
+static void decorShades(uint16_t c, uint16_t out[3]) {
+  int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+  out[0] = (uint16_t)((((r + 31) / 2) << 11) | (((g + 63) / 2) << 5) | ((b + 31) / 2));
+  out[1] = c;
+  out[2] = (uint16_t)(((r * 2 / 3) << 11) | ((g * 2 / 3) << 5) | (b * 2 / 3));
+}
+
+
 void drawGameScene() {
   int hh = sceneHour();
   bool night = hh < 6 || hh >= 20;
@@ -11204,10 +11228,9 @@ static void moleRender(uint32_t now) {
   }
   drawGameScene();
   fpHeader(MINI_MOLE, S_MOLE_HINT);
-  uint16_t soil = C565(0x5a, 0x3e, 0x28);
   for (int i = 0; i < 6; i++) {
     int hx = FP_HOLE_X[i], hy = FP_HOLE_Y[i];
-    fpEllipse(hx, hy + 6, 44, 14, soil);
+    drawDecorArt(DECOR_HOLE, DECOR_HOLE_W, DECOR_HOLE_H, hx - DECOR_HOLE_W * 2, hy + 6 - DECOR_HOLE_H * 2, 4, DECOR_HOLE_PAL);
     if (fpActive(now, fpHoleUntil[i])) {
       int16_t dex = fpHoleBad[i] ? FP_DEX_VOLTORB : FP_DEX_DIGLETT;
       if (!fpThumb(dex, hx, hy - 22, 2, false)) {
@@ -11215,7 +11238,7 @@ static void moleRender(uint32_t now) {
         if (fpHoleBad[i]) gfx->fillRect(hx - 26, hy - 22, 52, 5, UI_WHITE);
       }
     }
-    fpEllipse(hx, hy + 14, 46, 8, C565(0x3e, 0x2a, 0x1a));  // front lip
+    drawDecorArt(DECOR_LIP, DECOR_LIP_W, DECOR_LIP_H, hx - DECOR_LIP_W * 2, hy + 8, 4, DECOR_LIP_PAL);   // front lip
   }
   fpImpact(now, 34, UI_BAR_WARN);
   fpTimeBar(now, fpEndAt, 25000, 344);
@@ -11430,12 +11453,10 @@ static void hideTap(int16_t x, int16_t y) {
   }
 }
 
-static void drawBush(int x, int y, int k = 256) {
-  uint16_t g1 = C565(0x3c, 0x8a, 0x4c), g2 = C565(0x58, 0xb8, 0x68);
-  gfx->fillCircle(x - 28 * k / 256, y + 6 * k / 256, 26 * k / 256, g1);
-  gfx->fillCircle(x + 28 * k / 256, y + 6 * k / 256, 26 * k / 256, g1);
-  gfx->fillCircle(x, y - 12 * k / 256, 32 * k / 256, g2);
-  gfx->fillCircle(x - 12 * k / 256, y - 18 * k / 256, 8 * k / 256, C565(0x8f, 0xd6, 0xb4));
+static void drawBush(int x, int y, int k = 256) {   // k: size, 256 = full; its foot at y + 32 * k / 256
+  const int s = k >= 224 ? 4 : 3;
+  drawDecorArt(DECOR_BUSH, DECOR_BUSH_W, DECOR_BUSH_H, x - DECOR_BUSH_W * s / 2, y + 32 * k / 256 - DECOR_BUSH_H * s,
+               s, DECOR_BUSH_PAL);
 }
 
 static void hideRender(uint32_t now) {
@@ -16122,29 +16143,6 @@ void drawBirthday() {
   uiText(UIF_SMALL, CX - w / 2 + 46, 132, b, UI_INK, 0);
 }
 
-// A pixel-art prop from decor.h, its top-left at (x, y), each pixel s x s. 'A' is pal[0].
-// swap fills the palette's 0 entries in order (the egg's and the lantern's own colours).
-static void drawDecorArt(const char *const *rows, int w, int h, int x, int y, int s,
-                         const uint16_t *pal, const uint16_t *swap = nullptr) {
-  for (int r = 0; r < h; r++)
-    for (int c = 0; c < w; c++) {
-      char ch = rows[r][c];
-      if (ch == '.') continue;
-      uint8_t k = (uint8_t)(ch - 'A');
-      uint16_t col = pal[k];
-      if (!col && swap) col = swap[k];
-      gfx->fillRect(x + c * s, y + r * s, s, s, col);
-    }
-}
-
-// light, base and dark shades of one colour, for a prop whose colour varies
-static void decorShades(uint16_t c, uint16_t out[3]) {
-  int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
-  out[0] = (uint16_t)((((r + 31) / 2) << 11) | (((g + 63) / 2) << 5) | ((b + 31) / 2));
-  out[1] = c;
-  out[2] = (uint16_t)(((r * 2 / 3) << 11) | ((g * 2 / 3) << 5) | (b * 2 / 3));
-}
-
 
 void drawEvents() {
   if (pet.isEgg() || pet.sceneryPick == SCENERY_ROOM) return;
@@ -17318,15 +17316,11 @@ static void sledRender(uint32_t now) {
     if (s.y > 380) { s.alive = false; continue; }
     int x = (int)s.x, y = (int)s.y;
     if (s.kind == 0) {                                 // a rock
-      fpEllipse(x, y, 20, 13, C565(0x86, 0x8a, 0x94));
-      fpEllipse(x - 5, y - 4, 8, 4, C565(0xb4, 0xb8, 0xc0));
+      drawDecorArt(DECOR_ROCK, DECOR_ROCK_W, DECOR_ROCK_H, x - DECOR_ROCK_W * 3 / 2, y - DECOR_ROCK_H * 3 / 2, 3, DECOR_ROCK_PAL);
     } else if (s.kind == 1) {                          // a pine
-      gfx->fillTriangle(x, y - 34, x - 20, y + 4, x + 20, y + 4, C565(0x2f, 0x7a, 0x4a));
-      gfx->fillRect(x - 3, y + 4, 7, 10, C565(0x7e, 0x55, 0x30));
-      gfx->fillTriangle(x, y - 34, x - 8, y - 20, x + 8, y - 20, UI_WHITE);
+      drawDecorArt(DECOR_PINE, DECOR_PINE_W, DECOR_PINE_H, x - DECOR_PINE_W * 3 / 2, y + 14 - DECOR_PINE_H * 3, 3, DECOR_PINE_PAL);
     } else {                                           // a wide log, from 12 points
-      gfx->fillRoundRect(x - 40, y - 8, 80, 16, 7, C565(0x8a, 0x5a, 0x34));
-      gfx->fillCircle(x + 36, y, 6, C565(0xc8, 0x98, 0x60));
+      drawDecorArt(DECOR_LOG, DECOR_LOG_W, DECOR_LOG_H, x - DECOR_LOG_W * 3 / 2, y - DECOR_LOG_H * 3 / 2, 3, DECOR_LOG_PAL);
     }
   }
   bool blink = fpActive(now, sdHurtUntil) && (now / 100) % 2;
@@ -17730,10 +17724,8 @@ static void cleanRender(uint32_t now) {
     const MudSpot &m = clSpot[i];
     if (m.dirt <= 0) continue;
     int r = m.r * (m.dirt > 100 ? 100 : m.dirt) / 100 + 4;
-    uint16_t c = m.dirt > 100 ? C565(0x4a, 0x30, 0x1c) : C565(0x7a, 0x52, 0x30);
-    gfx->fillCircle(m.x, m.y, r, c);
-    gfx->fillCircle(m.x + r / 2, m.y - r / 3, r * 2 / 3, c);
-    gfx->fillCircle(m.x - r / 2, m.y + r / 3, r / 2, c);
+    const int sc = r >= 10 ? r / 5 : 2;                 // the splat shrinks as it is rubbed off
+    drawDecorArt(DECOR_MUD, DECOR_MUD_W, DECOR_MUD_H, m.x - DECOR_MUD_W * sc / 2, m.y - DECOR_MUD_H * sc / 2, sc, DECOR_MUD_PAL);
   }
   for (int i = 0; i < 8; i++) {                         // foam where the finger scrubbed
     if (!clFoamAt[i] || now - clFoamAt[i] > 600) continue;
