@@ -273,6 +273,23 @@ and +3 bond), a cookie, a seed, a soap, an extra wild encounter or a Great Ball,
 every time. **Call back** on the sign brings it home at once, with no story, and that trip
 still counts. It can't leave from 20:00 until 07:00, or while asleep, sick or at work.
 
+### Playdates (v1.70)
+Two balls side by side make one meadow twice as wide. Open **Playdate** (map, page 3) on
+both; they find each other by radio (ESP-NOW, no Wi-Fi network needed) within a few
+seconds. Each Pokemon wanders the whole meadow, so it walks off the edge of its own screen
+and onto the friend's. When the two meet they say hello with a heart, and a toy ball sits
+between them: tap it to kick it, and a Pokemon that reaches a slow ball passes it to the
+other. **SWAP SIDES** fixes which ball is on the left if they were put down the other way.
+
+- **Reward**: after a minute together with at least one meeting, +15 joy and +5 bond,
+  once a day (`PLAYDATE_JOY`, `PLAYDATE_BOND`, the day kept under `pdd`).
+- **Same rules as a trip**: not for an egg, a sleeping or sick Pokemon. The playdate ends
+  when the screen goes off.
+- **The friend goes away** after 4 seconds without hearing it; it comes back by itself if
+  the friend returns. Both balls need this version (or newer, same playdate protocol).
+- The friend is drawn with its own sprite only if its region's pack is on your SD card;
+  otherwise as a small picture or its Pokedex number.
+
 ### Region landscapes (v1.46)
 With the optional **Scenery** pack on the SD card (the installer's "Scenery" button, about 0.8 MB), the main
 screen shows a landscape of the region your companion comes from behind it: a hillside town for Kanto, an autumn
