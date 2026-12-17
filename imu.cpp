@@ -2,9 +2,29 @@
 #include "imu_fifo.h"
 #include "pin_config.h"
 #include <Wire.h>
-#include <SensorQMI8658.hpp>
 
-static SensorQMI8658 qmi;
+// The QMI8658 is driven by plain register access, not SensorLib. SensorLib 0.5 ships TWO classes
+// named SensorQMI8658 -- the deprecated header-only one that <SensorQMI8658.hpp> still gives you,
+// and a new compiled one under sensor/imu/qmi8658/ -- so the linker mixed their vtables and the
+// first virtual call in qmi.begin() jumped to a garbage address: a panic 1.3 s into every boot,
+// right after the splash (funpack.90). Everything below already talked to the chip raw for the
+// FIFO; now the setup and the plain reads do too, so no SensorLib version can break it again.
+// The registers written are exactly what SensorLib 0.4.1's begin() + configAccelerometer(4G,
+// 62.5 Hz) + enableAccelerometer() wrote.
+#define QMI8658_L_SLAVE_ADDRESS 0x6B
+#define QMI_WHOAMI 0x00          // reads 0x05
+#define QMI_CTRL1 0x02           // bit 6: register address auto-increment
+#define QMI_CTRL2 0x03           // accelerometer: bits 6:4 full scale, bits 3:0 output rate
+#define QMI_CTRL5 0x06           // low-pass filters: bit 0 accelerometer LPF on, bits 2:1 its mode
+#define QMI_CTRL7 0x08           // bit 0: accelerometer enabled
+#define QMI_CTRL8 0x09           // bit 7: STATUSINT bit 7 is the CTRL9 handshake (ctrl9() relies on it)
+#define QMI_STATUS0 0x2E         // bit 0: new accelerometer data
+#define QMI_AX_L 0x35            // x, y, z as little-endian int16
+#define QMI_RST_RESULT 0x4D      // reads 0x80 once a soft reset has finished
+#define QMI_RESET 0x60           // write 0xB0 to soft-reset
+#define QMI_ACC_4G (1 << 4)
+#define QMI_ACC_ODR_62_5HZ 0x08  // 62.5 Hz with the gyroscope off (it stays off)
+
 static bool imuOk = false;
 
 // Phase 36: every sample reaches the step detector. The main loop only gets
@@ -32,11 +52,25 @@ static uint32_t fifoLastT = 0;              // time given to the last FIFO sampl
 static uint32_t settleUntil = 0;            // samples before this time follow a FIFO switch: dropped (IMU_SETTLE_MS)
 static volatile uint32_t fifoFails = 0, fifoTotal = 0;
 
+static bool rawReg(uint8_t reg, uint8_t *buf, uint8_t n);
+static bool rawPut(uint8_t reg, uint8_t v);
+
+// One sample in g, if a new one is ready (STATUS0 bit 0), from the plain data registers. Under i2cLock.
+static bool qmiRead(float &x, float &y, float &z) {
+  uint8_t st = 0, b[6];
+  if (!rawReg(QMI_STATUS0, &st, 1) || !(st & 0x01)) return false;
+  if (!rawReg(QMI_AX_L, b, 6)) return false;
+  float xyz[3];
+  imuDecodeSample(b, xyz);
+  x = xyz[0]; y = xyz[1]; z = xyz[2];
+  return true;
+}
+
 static void imuTask(void *) {
   for (;;) {
     float x, y, z;
     i2cLock();
-    bool got = qmi.getDataReady() && qmi.getAccelerometer(x, y, z);
+    bool got = qmiRead(x, y, z);
     i2cUnlock();
     if (got) {
       ImuSample s = { x, y, z, (uint32_t)millis() };
@@ -46,19 +80,35 @@ static void imuTask(void *) {
   }
 }
 
+// Soft reset, check it is a QMI8658, then the accelerometer alone at +-4 g and 62.5 Hz. Under i2cLock.
+static bool qmiStart() {
+  if (!rawPut(QMI_RESET, 0xB0)) return false;
+  delay(2);                                   // the chip NACKs while it resets
+  bool reset = false;
+  uint8_t v = 0;
+  for (uint32_t t0 = millis(); !reset && millis() - t0 < 500;) {
+    if (rawReg(QMI_RST_RESULT, &v, 1) && v == 0x80) reset = true;
+    else delay(10);
+  }
+  if (!reset) return false;
+  if (!rawReg(QMI_CTRL1, &v, 1) || !rawPut(QMI_CTRL1, v | 0x40)) return false;
+  if (!rawReg(QMI_WHOAMI, &v, 1) || v != 0x05) return false;
+  if (!rawPut(QMI_CTRL8, 0x80)) return false;
+  // 62.5 Hz is plenty for a walking gait (~2 Hz). 4 g covers a heavy footfall.
+  if (!rawReg(QMI_CTRL2, &v, 1) || !rawPut(QMI_CTRL2, (v & 0x80) | QMI_ACC_4G | QMI_ACC_ODR_62_5HZ)) return false;
+  if (!rawReg(QMI_CTRL5, &v, 1) || !rawPut(QMI_CTRL5, (v & 0xF9) | 0x01)) return false;   // LPF mode 0, on
+  if (!rawReg(QMI_CTRL7, &v, 1) || !rawPut(QMI_CTRL7, v | 0x01)) return false;
+  return true;
+}
+
 bool imuBegin() {
   i2cLock();                      // creates the lock before the task exists
-  imuOk = qmi.begin(Wire, QMI8658_L_SLAVE_ADDRESS, IIC_SDA, IIC_SCL);
+  imuOk = qmiStart();
   i2cUnlock();
   if (!imuOk) {
     Serial.println("QMI8658 not detected");
     return false;
   }
-  // 62.5 Hz is plenty for a walking gait (~2 Hz). 4 g covers a heavy footfall.
-  i2cLock();
-  qmi.configAccelerometer(SensorQMI8658::ACC_RANGE_4G, SensorQMI8658::ACC_ODR_62_5Hz);
-  qmi.enableAccelerometer();
-  i2cUnlock();
   imuQ = xQueueCreate(IMU_BATCH_MAX, sizeof(ImuSample));
   if (imuQ) xTaskCreatePinnedToCore(imuTask, "imu", 3072, nullptr, 1, &imuTaskH, 0);
   return true;
@@ -67,7 +117,7 @@ bool imuBegin() {
 bool imuReadAccel(float &x, float &y, float &z) {
   if (!imuOk) return false;
   i2cLock();
-  bool ok = qmi.getDataReady() && qmi.getAccelerometer(x, y, z);
+  bool ok = qmiRead(x, y, z);
   i2cUnlock();
   return ok;
 }
