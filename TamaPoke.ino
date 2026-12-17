@@ -6891,7 +6891,7 @@ static void drawBattleBack() {
   int16_t dex = btlFoe.dex;
   if (dex < 1 || dex > DEX_COUNT) { fillPageBg(UI_BG_DAY); return; }
   uint8_t bi = DEX_TBL[dex].biome;
-  if (bi >= BACK_BIOMES) bi = (bi == BIOME_GRAVEYARD) ? BIOME_FOREST : BIOME_MEADOW;   // no graveyard battle art yet: ghosts fight in the (dark) forest
+  if (bi >= BACK_BIOMES) bi = (bi == BIOME_GRAVEYARD) ? BIOME_FOREST : BIOME_MEADOW;   // backs.h without graveyard art (gen_backs.py drops it until painted): ghosts fight in the (dark) forest
   bool night = sceneHour() < 6 || sceneHour() >= 20;
   drawBack(BACKS[bi][night ? 1 : 0], 30);
 }
@@ -7652,13 +7652,13 @@ void renderWin() {
     }
     const BadgeArt *a = badgeArtFor(btlRegion, btlTrainer);
     if (a) {
-      for (int r = 0; r < BADGE_PX; r++)
-        for (int c = 0; c < BADGE_PX; c++) {
-          uint8_t v = a->idx[r * BADGE_PX + c];
+      // the 48 px copy at 2x (96 px, as large as the old 32 px at 3x but with
+      // the detail to fill it), so it reads as a prize rather than a list entry
+      for (int r = 0; r < BADGE_BIG_PX; r++)
+        for (int c = 0; c < BADGE_BIG_PX; c++) {
+          uint8_t v = a->bigIdx[r * BADGE_BIG_PX + c];
           if (v == 0xFF) continue;
-          // 3x, so it reads as a prize rather than a list entry
-          gfx->fillRect(CX - BADGE_PX * 3 / 2 + c * 3, by - BADGE_PX * 3 / 2 + r * 3,
-                        3, 3, a->pal[v]);
+          gfx->fillRect(CX - BADGE_BIG_PX + c * 2, by - BADGE_BIG_PX + r * 2, 2, 2, a->bigPal[v]);
         }
     } else {
       // This region has no badge art. Say so with a plain medal in the leader's

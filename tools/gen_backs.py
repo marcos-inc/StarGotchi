@@ -3,7 +3,7 @@
 
     python3 tools/gen_backs.py
 
-Twelve 240x112 scenes, one day and one night per biome, packed 8bpp indexed
+Twelve (fourteen with the graveyard) 240x112 scenes, one day and one night per biome, packed 8bpp indexed
 with a per-image RGB565 palette. 8bpp rather than 4bpp because the worst image
 uses 65 colours and quantising a background to 16 would band the gradients;
 315 KB in flash is affordable and it means a battle still looks like somewhere
@@ -25,15 +25,27 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'backs')
 OUT = os.path.join(HERE, '..', 'backs.h')
 
-# biome index in dex.h -> (day file, night file)
+# biome index in dex.h -> (file names to try, best first; note). The painted set from
+# tools/gen_battle.py has a real FOREST, VOLCANO and GRAVEYARD; without them the old fallbacks
+# stand in (forest borrows PATH, a wooded route; volcano borrows CAVE, the only rocky scene).
 BIOMES = [
-    ('TALL GRASS', 'meadow'),
-    ('BEACH',      'beach'),
-    ('PATH',       'forest -- a wooded route is the closest scene'),
-    ('CAVE',       'volcano -- no volcanic scene exists; rock is closest'),
-    ('MOUNTAIN',   'mountain'),
-    ('SNOW',       'snow'),
+    (('TALL GRASS',),         'meadow'),
+    (('BEACH',),              'beach'),
+    (('FOREST', 'PATH'),      'forest'),
+    (('VOLCANO', 'CAVE'),     'volcano'),
+    (('MOUNTAIN',),           'mountain'),
+    (('SNOW',),               'snow'),
+    (('GRAVEYARD',),          'graveyard'),   # optional: without it ghosts fight in the forest
 ]
+
+
+def pick(names):
+    """The first base name whose day AND night pictures both exist, or None."""
+    for n in names:
+        if all(os.path.exists(os.path.join(SRC, n + s + '.png')) for s in ('', ' NIGHT')):
+            return n
+    return None
+
 
 # Gym arenas (tools/gen_arenas.py), one scene each: they are indoors, so no night.
 ARENAS = ['ROCK', 'WATER', 'ELECTRIC', 'GRASS', 'FIRE', 'GHOST', 'ICE', 'DRAGON']
@@ -97,7 +109,15 @@ def main():
            '// Indexed by biome (see dex.h) then 0 = day, 1 = night.', '']
     names = []
     total = 0
-    for bi, (base, note) in enumerate(BIOMES):
+    biomes = []
+    for cands, note in BIOMES:
+        base = pick(cands)
+        if base is None:
+            if note == 'graveyard':     # the last row may be left out; the firmware falls back
+                continue
+            raise SystemExit('no day and night pictures for %s: tried %s' % (note, ', '.join(cands)))
+        biomes.append((base, note))
+    for bi, (base, note) in enumerate(biomes):
         for ni, suffix in enumerate(('', ' NIGHT')):
             path = os.path.join(SRC, base + suffix + '.png')
             w, h, ch, rows = read_png(path)
@@ -134,9 +154,9 @@ def main():
     out.append('  const uint8_t *idx;')
     out.append('  uint16_t w, h, palCount;')
     out.append('};')
-    out.append('#define BACK_BIOMES %d' % len(BIOMES))
+    out.append('#define BACK_BIOMES %d' % len(biomes))
     out.append('static const BackScene BACKS[BACK_BIOMES][2] = {')
-    for bi in range(len(BIOMES)):
+    for bi in range(len(biomes)):
         row = []
         for ni in range(2):
             nm, w, h, pc = names[bi * 2 + ni]
