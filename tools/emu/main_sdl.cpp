@@ -151,6 +151,8 @@ extern uint8_t gymRegion;
 extern bool gymPick, galleryPick;
 int wavMain(const char *path, const char *demo);
 extern bool lanOpen;
+void openPlaydate();   // the playdate screen, for --shot playdate
+void visitPump(uint32_t now);
 extern uint8_t btlMyAct;
 extern uint8_t btlTrainGain, btlTrainWhich;
 extern bool lanWantHost;
@@ -248,6 +250,12 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   for (int i = 0; i < 2; i++) loop();          // pick up the sprite for the new species
   cardOpen = galleryOpen = clockOpen = kbOpen = false;
   menuOpen = partyOpen = partyPick = trainOpen = movePickOpen = false;
+  if (!strcmp(screen, "playdate")) {   // with the emulator's stand-in friend; a few seconds in so both are walking
+    openPlaydate();
+    // sleep rather than spin: millis() here adds up whole microseconds per call, so a tight
+    // loop of calls barely moves it
+    for (int i = 0; i < 160; i++) { usleep(25000); visitPump(millis()); }
+  }
   if (!strcmp(screen, "battle"))      { cardOpen = true; cardPage = 1; }
   else if (!strcmp(screen, "profile")){ cardOpen = true; cardPage = 0; }
   else if (!strcmp(screen, "medals")) { cardOpen = true; cardPage = 3; }

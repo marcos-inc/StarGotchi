@@ -207,9 +207,39 @@ uint32_t wifiLastSync() { return 0; }
 const char *wifiNetwork() { return ""; }
 void wifiDiag(char *out, size_t n) { if (n) out[0] = 0; }
 void wifiScanPrint() {}
-void linkNowEnd() {}
-bool linkNowUp() { return false; }
-void linkNowPoll() {}
+// The playdate needs a second ball, which the emulator does not have, so a
+// stand-in Visit plays the friend: it answers every snapshot as a real ball
+// would, over a perfect radio. That is enough to see and screenshot the screen;
+// the protocol itself, lossy radio included, is visit_test's job.
+#include "visit.h"
+bool g_emuFakeFriend = true;
+static LinkNowRx g_emuRx = nullptr;
+static void *g_emuRxCtx = nullptr;
+static bool g_emuUp = false;
+static Visit g_emuFriend;
+static void emuFriendSend(void *, const uint8_t *b, uint8_t n) {
+  if (g_emuUp && g_emuRx) g_emuRx(g_emuRxCtx, b, n);
+}
+static long emuRnd(long n) { return random(n); }
+bool linkNowBeginRaw(LinkNowRx rx, void *ctx, uint16_t *myId) {
+  if (!g_emuFakeFriend || g_emuUp) return false;
+  g_emuRx = rx;
+  g_emuRxCtx = ctx;
+  g_emuUp = true;
+  *myId = 0x0E01;
+  g_emuFriend = Visit();
+  g_emuFriend.id = 0x0E02;
+  g_emuFriend.rnd = emuRnd;
+  g_emuFriend.send = emuFriendSend;
+  g_emuFriend.begin(133, false, "EEVEE", 151);
+  return true;
+}
+void linkNowSend(void *, const uint8_t *b, uint8_t n) {
+  if (g_emuUp) g_emuFriend.onPacket(b, n);
+}
+void linkNowEnd() { g_emuUp = false; g_emuRx = nullptr; }
+bool linkNowUp() { return g_emuUp; }
+void linkNowPoll() { if (g_emuUp) g_emuFriend.tick(millis()); }
 static LinkNowStats gNoStats;
 const LinkNowStats &linkNowStats() { return gNoStats; }
 // audio is silent here, but the sketch calls these, so they have to exist

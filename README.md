@@ -3,7 +3,7 @@
 [![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaPoke/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.89-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.90-8A2BE2)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaPoke?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaPoke/stargazers)
@@ -89,6 +89,7 @@ Built on crenberries428's 3.14, all in 8 languages:
 - **A steps panel**: today, your last 7 days, the road to the gym, the adventure route and every step you've ever walked.
 - **Walking prizes**: coins at 5 000, 10 000 and on up to a million steps walked in total, once each.
 - **A warning beep** when a need is very low, and **quiet nights**: from 21:00 to 07:00 the ball makes no sound by itself.
+- **Playdates**: put two balls side by side and open Playdate (map, page 3) on both. The two screens become one meadow: the Pokemon walk across from one ball to the other, say hello and kick a ball between them. A minute together pays +15 joy and +5 bond, once a day.
 - **The Nursery**: two favourites from the party or box leave an egg for the next raising.
 - **Wi-Fi time and the real weather**: fog, rain, storms, settling snow, and snow from New York for places where it never snows.
 - **It talks**: about 150 things to say, picked by its needs, the weather, the time of day, events and things to do.

@@ -17,7 +17,10 @@
 // callback as well -- a broadcast always reports success, so a unicast is the
 // only way to learn that a frame did not land.
 
-static Link *gLink = nullptr;
+// Whoever is listening: a battle Link, or a playdate. One at a time.
+static LinkNowRx gRx = nullptr;
+static void *gRxCtx = nullptr;
+static uint16_t gMyId = 0;
 static bool gUp = false;
 static bool gLocked = false;
 static bool gPeerAdded = false;
@@ -73,6 +76,12 @@ static void nowSend(void *, const uint8_t *buf, uint8_t len) {
   esp_now_send(gLocked ? gPeer : BROADCAST, buf, len);
 }
 
+void linkNowSend(void *ctx, const uint8_t *buf, uint8_t len) { nowSend(ctx, buf, len); }
+
+static void toLink(void *ctx, const uint8_t *buf, uint8_t len) {
+  static_cast<Link *>(ctx)->onPacket(buf, len);
+}
+
 // Adding the locked peer is deferred to the main loop for the same reason the
 // packets are: esp_now_add_peer() from inside the receive callback is asking
 // for trouble.
@@ -90,18 +99,34 @@ static void lockPeer() {
 }
 
 void linkNowPoll() {
-  if (!gUp || !gLink) return;
+  if (!gUp || !gRx) return;
   lockPeer();
   while (gTail != gHead) {
     RingSlot &s = gRing[gTail];
-    gLink->onPacket(s.buf, s.len);      // safe here: we are on the main loop
+    gRx(gRxCtx, s.buf, s.len);          // safe here: we are on the main loop
     gTail = (uint8_t)((gTail + 1) % RING_SLOTS);
   }
 }
 
 bool linkNowBegin(Link *l) {
-  if (gUp) return true;
-  gLink = l;
+  uint16_t id = 0;
+  if (!linkNowBeginRaw(toLink, l, &id)) return false;
+  l->id = id;
+  l->send = nowSend;
+  l->ctx = nullptr;
+  return true;
+}
+
+bool linkNowBeginRaw(LinkNowRx rx, void *ctx, uint16_t *myId) {
+  // Already up for this same listener: nothing to do, as before. Up for anyone
+  // else: refuse, a battle and a playdate never share the radio.
+  if (gUp) {
+    if (gRx != rx || gRxCtx != ctx) return false;
+    *myId = gMyId;
+    return true;
+  }
+  gRx = rx;
+  gRxCtx = ctx;
   gLocked = false;
   gPeerAdded = false;
   gHead = gTail = 0;
@@ -132,11 +157,10 @@ bool linkNowBegin(Link *l) {
   // unique per device -- there is nothing to generate or store.
   uint8_t mac[6] = {0};
   WiFi.macAddress(mac);
-  l->id = (uint16_t)((mac[4] << 8) | mac[5]);
+  gMyId = (uint16_t)((mac[4] << 8) | mac[5]);
+  *myId = gMyId;
   gUp = true;
-  l->send = nowSend;
-  l->ctx = nullptr;
-  Serial.printf("ESP-NOW ready, id %04X\n", l->id);
+  Serial.printf("ESP-NOW ready, id %04X\n", *myId);
   return true;
 }
 
@@ -151,7 +175,8 @@ void linkNowEnd() {
                 gStats.rx, gStats.tx, gStats.txFail, gStats.foreign,
                 gStats.overflow);
   gLocked = false;
-  gLink = nullptr;
+  gRx = nullptr;
+  gRxCtx = nullptr;
 }
 
 bool linkNowUp() { return gUp; }

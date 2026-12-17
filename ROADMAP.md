@@ -4,7 +4,7 @@ What is left, in the agreed order. Each phase gets a short written plan that is
 approved before it is built; small fixes skip that. This file is updated at the
 end of every phase.
 
-_Last updated: 6 November 2026, with the battle fixes._
+_Last updated: 17 December 2026, with playdates._
 
 ## Done
 | Phase | What | Release |
@@ -64,6 +64,7 @@ _Last updated: 6 November 2026, with the battle fixes._
 | 43 | Walking rewards: 2 500 steps a day give a snack, 5 000 joy, energy and bond, 10 000 a training reward, each once a day. A rank for lifetime steps, from Beginner to Legend, on the steps panel and in the prize toast | v1.28 |
 | 42 | Back up, then install: the installer checks each backup is complete before it shows Install. Sprite uploads resume after a cut. Fixes from the fork review: timers safe when `millis()` wraps after 49.7 days, damaged sprite and thumbnail files can't freeze or crash the game, a harder `PUT`, taps outside a grid, and a LAN battle no longer drops a slow player (both balls need this version) | v1.27 |
 | 41 | Gym arenas from tubiana's fork: gym, Elite 4 and Champion fights in the leader's own arena (8 scenes). Each pile of poop takes 2 CLEAN per tick, not 4. A marked X at the top centre is the only way out of a game: taps elsewhere on the strip and swipes no longer quit | v1.26 |
+| 56 | Playdates: two balls side by side become one meadow (map, page 3). The Pokemon walk from one screen onto the other, greet each other and pass a toy ball; a minute together gives +15 joy and +5 bond once a day. ESP-NOW, no router; SWAP SIDES if they stand the other way | v1.70 |
 
 ## Next
 The order agreed from the fork review. Each phase still gets its own short plan.
@@ -84,7 +85,7 @@ Also open:
 ## Later
 | Item | Needs | Notes |
 |---|---|---|
-| **Friend visits and trading** | a second ball | "Not for now" (2 Nov). Would use the existing ESP-NOW battle link |
+| **Trading** | a second ball | The playdate link (v1.70) could carry it |
 | **Battery saver** | a battery fitted | The ball reports no battery now (`bat=-1`) |
 | **SD content packs** | only if space runs out | Firmware at 84%; revisit near 90% |
 | **Translations review** | native speakers | FR, DE, IT, PT, ZH and KO were machine-written |
