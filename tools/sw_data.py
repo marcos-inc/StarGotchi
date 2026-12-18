@@ -106,8 +106,8 @@ PROFILES = {
 #     'part' (tag = the droid part that leads there). A recruit's fork then
 #     continues: 'cont' maps a branch name to the names that follow it.
 #   starter: True if it is a sector starter (a sector's first eggs come from these).
-#     Every class that has a non-legendary line in a sector has exactly one;
-#     theme_check() fails otherwise. (First boot's picks are FIRST_BOOT, below.)
+#     Every sector has a non-legendary line of every class, and exactly one
+#     starter per class; theme_check() fails otherwise. (First boot's picks are FIRST_BOOT, below.)
 #
 # Recruits have TWO kinds of line: Force lines (youngling -> padawan -> knight
 # -> master, 4 stages, alignment fork at knight) and military lines (cadet ->
@@ -145,6 +145,10 @@ LINES = [
          stages=[('PROTO MK I', 'tech', None), ('PROTO MK II', 'tech', 'light')], levels=[18, 36],
          branch=(1, 'part', [('AMBASSADOR', 'tech', 'light', 'vocabulator'),
                              ('INFILTRATOR', 'tech', 'dark', 'cloak module')])),
+    dict(sector='naboo', cls=RECRUIT, rarity=COMMON, profile='bal', shape='helmet', starter=True,
+         stages=[('PALACE PAGE', 'blaster', None), ('SECURITY OFC', 'blaster', 'light')], levels=[18, 36],
+         branch=(1, 'align', [('ROYAL GUARD', 'blaster', 'light', 'light'),
+                              ('PALACE SPY', 'blaster', 'dark', 'dark')])),
     # ------------------------------------------------------------ HOTH
     dict(sector='hoth', cls=CREATURE, rarity=COMMON, profile='bal', shape='biped', starter=True,
          stages=[('TAUN CALF', 'beast', 'cold'), ('TAUNTAUN', 'beast', 'cold')], levels=[18]),
@@ -493,7 +497,8 @@ def theme_check():
             bases = [d for d in DEX if d['sector'] == key and d['cls'] == c and d['stage'] == 0
                      and d['rarity'] != LEGENDARY]
             st = [d for d in DEX if d['sector'] == key and d['cls'] == c and d['starter']]
-            assert len(st) == (1 if bases else 0), (key, c, [d['name'] for d in st])
+            assert bases, (key, c, 'every sector needs a line of every class')
+            assert len(st) == 1, (key, c, [d['name'] for d in st])
     return True
 
 

@@ -33,7 +33,7 @@ static void seed(Pet &p, int upto=60){
 }
 
 int main(){
-  // --- every class that has a line in a sector has a starter there: a droid or recruit
+  // --- every sector has all three classes, and a starter of each: a droid or recruit
   // player's first eggs in that sector come from these, not from the creatures
   {
     int missing = 0, classesWithLines = 0;
@@ -46,10 +46,11 @@ int main(){
           if (DEX_TBL[d].cls==c && DEX_TBL[d].stage==0 && DEX_TBL[d].rarity!=R_LEGENDARIO) hasLine=true;
         for (int i=0;i<ri.starterCount;i++) if (DEX_TBL[ri.starters[i]].cls==c) hasStarter=true;
         if (hasLine) classesWithLines++;
-        if (hasLine && !hasStarter){ printf("      %s has no class %u starter\n", ri.name, c); missing++; }
+        if (!hasLine){ printf("      %s has no line of class %u\n", ri.name, c); missing++; }
+        else if (!hasStarter){ printf("      %s has no class %u starter\n", ri.name, c); missing++; }
       }
     }
-    ck(classesWithLines > REGION_COUNT && missing==0, "every class with a line in a sector has a starter there");
+    ck(classesWithLines == (REGION_COUNT - 1) * CLS_COUNT && missing==0, "every sector has a line and a starter of every class");
   }
 
   // --- eggs no longer stay inside the chosen region: every pack on the card is in the pool

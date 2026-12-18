@@ -117,11 +117,11 @@ and its own boss ladder per side.
 
 ## The roster
 
-About 90 companions, roughly 13 per sector, in lines of 1-4 stages. Each has a **rare paint**
+About 96 companions, roughly 13-17 per sector, in lines of 1-4 stages. Every sector has all three classes, and a starter for each. Every companion has a **rare paint**
 variant (a palette swap, standing in for shiny).
 
 <!-- BEGIN GENERATED: roster -->
-**92 companions**: 37 creatures, 25 droids, 30 recruits.
+**96 companions**: 37 creatures, 25 droids, 34 recruits.
 
 #### Tatooine (14)
 
@@ -142,7 +142,7 @@ variant (a palette swap, standing in for shiny).
 | 13 | PROTECTOR | recruit | blaster/light | - | 3 | MANDALORIAN |
 | 14 | DEATH WATCH | recruit | blaster/dark | - | 3 | MANDALORIAN |
 
-#### Naboo (13)
+#### Naboo (17)
 
 | # | Name | Class | Affinity | Rarity (base forms) | Stage | Grows from |
 |---|---|---|---|---|---|---|
@@ -159,96 +159,100 @@ variant (a palette swap, standing in for shiny).
 | 25 | PROTO MK II | droid | tech/light | - | 2 | PROTO MK I |
 | 26 | AMBASSADOR | droid | tech/light | - | 3 | PROTO MK II |
 | 27 | INFILTRATOR | droid | tech/dark | - | 3 | PROTO MK II |
+| 28 | PALACE PAGE (starter) | recruit | blaster | common | 1 | - |
+| 29 | SECURITY OFC | recruit | blaster/light | - | 2 | PALACE PAGE |
+| 30 | ROYAL GUARD | recruit | blaster/light | - | 3 | SECURITY OFC |
+| 31 | PALACE SPY | recruit | blaster/dark | - | 3 | SECURITY OFC |
 
 #### Hoth (13)
 
 | # | Name | Class | Affinity | Rarity (base forms) | Stage | Grows from |
 |---|---|---|---|---|---|---|
-| 28 | TAUN CALF (starter) | creature | beast/cold | common | 1 | - |
-| 29 | TAUNTAUN | creature | beast/cold | - | 2 | TAUN CALF |
-| 30 | WAMPA CUB | creature | cold | rare | 1 | - |
-| 31 | WAMPA | creature | cold/beast | - | 2 | WAMPA CUB |
-| 32 | WAMPA ALPHA | creature | cold/beast | - | 3 | WAMPA |
-| 33 | PROBE MK I (starter) | droid | tech | common | 1 | - |
-| 34 | PROBE MK II | droid | tech/blaster | - | 2 | PROBE MK I |
-| 35 | VIPER PROBE | droid | tech/ion | - | 3 | PROBE MK II |
-| 36 | SEEKER | droid | tech/blaster | - | 3 | PROBE MK II |
-| 37 | CADET (starter) | recruit | blaster | common | 1 | - |
-| 38 | TROOPER | recruit | blaster/cold | - | 2 | CADET |
-| 39 | REBEL MAJOR | recruit | blaster/light | - | 3 | TROOPER |
-| 40 | IMP OFFICER | recruit | blaster/dark | - | 3 | TROOPER |
+| 32 | TAUN CALF (starter) | creature | beast/cold | common | 1 | - |
+| 33 | TAUNTAUN | creature | beast/cold | - | 2 | TAUN CALF |
+| 34 | WAMPA CUB | creature | cold | rare | 1 | - |
+| 35 | WAMPA | creature | cold/beast | - | 2 | WAMPA CUB |
+| 36 | WAMPA ALPHA | creature | cold/beast | - | 3 | WAMPA |
+| 37 | PROBE MK I (starter) | droid | tech | common | 1 | - |
+| 38 | PROBE MK II | droid | tech/blaster | - | 2 | PROBE MK I |
+| 39 | VIPER PROBE | droid | tech/ion | - | 3 | PROBE MK II |
+| 40 | SEEKER | droid | tech/blaster | - | 3 | PROBE MK II |
+| 41 | CADET (starter) | recruit | blaster | common | 1 | - |
+| 42 | TROOPER | recruit | blaster/cold | - | 2 | CADET |
+| 43 | REBEL MAJOR | recruit | blaster/light | - | 3 | TROOPER |
+| 44 | IMP OFFICER | recruit | blaster/dark | - | 3 | TROOPER |
 
 #### Endor (13)
 
 | # | Name | Class | Affinity | Rarity (base forms) | Stage | Grows from |
 |---|---|---|---|---|---|---|
-| 41 | BOARWOLF PUP (starter) | creature | beast | common | 1 | - |
-| 42 | BOARWOLF | creature | beast/blade | - | 2 | BOARWOLF PUP |
-| 43 | BLURRGLING | creature | beast | common | 1 | - |
-| 44 | BLURRG | creature | beast/toxic | - | 2 | BLURRGLING |
-| 45 | PORGLET | creature | beast | common | 1 | - |
-| 46 | PORG | creature | beast/cold | - | 2 | PORGLET |
-| 47 | PORG ELDER | creature | beast/light | - | 3 | PORG |
-| 48 | GORAX | creature | beast/blade | legendary | 1 | - |
-| 49 | GONK DROID (starter) | droid | tech/ion | common | 1 | - |
-| 50 | SCOUT CADET (starter) | recruit | blaster | common | 1 | - |
-| 51 | FOREST SCOUT | recruit | blaster/beast | - | 2 | SCOUT CADET |
-| 52 | PATHFINDER | recruit | blaster/light | - | 3 | FOREST SCOUT |
-| 53 | BIKER SCOUT | recruit | blaster/dark | - | 3 | FOREST SCOUT |
+| 45 | BOARWOLF PUP (starter) | creature | beast | common | 1 | - |
+| 46 | BOARWOLF | creature | beast/blade | - | 2 | BOARWOLF PUP |
+| 47 | BLURRGLING | creature | beast | common | 1 | - |
+| 48 | BLURRG | creature | beast/toxic | - | 2 | BLURRGLING |
+| 49 | PORGLET | creature | beast | common | 1 | - |
+| 50 | PORG | creature | beast/cold | - | 2 | PORGLET |
+| 51 | PORG ELDER | creature | beast/light | - | 3 | PORG |
+| 52 | GORAX | creature | beast/blade | legendary | 1 | - |
+| 53 | GONK DROID (starter) | droid | tech/ion | common | 1 | - |
+| 54 | SCOUT CADET (starter) | recruit | blaster | common | 1 | - |
+| 55 | FOREST SCOUT | recruit | blaster/beast | - | 2 | SCOUT CADET |
+| 56 | PATHFINDER | recruit | blaster/light | - | 3 | FOREST SCOUT |
+| 57 | BIKER SCOUT | recruit | blaster/dark | - | 3 | FOREST SCOUT |
 
 #### Mustafar (13)
 
 | # | Name | Class | Affinity | Rarity (base forms) | Stage | Grows from |
 |---|---|---|---|---|---|---|
-| 54 | EMBERLING (starter) | creature | thermal | rare | 1 | - |
-| 55 | CINDER WYRM | creature | thermal/beast | - | 2 | EMBERLING |
-| 56 | MAGMA WYRM | creature | thermal/dark | - | 3 | CINDER WYRM |
-| 57 | BATTLE MK I (starter) | droid | tech/blaster | common | 1 | - |
-| 58 | BATTLE MK II | droid | tech/blaster | - | 2 | BATTLE MK I |
-| 59 | DROIDEKA | droid | tech/ion | - | 3 | BATTLE MK II |
-| 60 | MAGNAGUARD | droid | tech/blade | - | 3 | BATTLE MK II |
-| 61 | FORCE WAIF (starter) | recruit | dark | rare | 1 | - |
-| 62 | APPRENTICE | recruit | dark/blade | - | 2 | FORCE WAIF |
-| 63 | DEFECTOR | recruit | light/blade | - | 3 | APPRENTICE |
-| 64 | WANDERER | recruit | light/blade | - | 4 | DEFECTOR |
-| 65 | INQUISITOR | recruit | dark/blade | - | 3 | APPRENTICE |
-| 66 | GRAND INQUIS | recruit | dark/thermal | - | 4 | INQUISITOR |
+| 58 | EMBERLING (starter) | creature | thermal | rare | 1 | - |
+| 59 | CINDER WYRM | creature | thermal/beast | - | 2 | EMBERLING |
+| 60 | MAGMA WYRM | creature | thermal/dark | - | 3 | CINDER WYRM |
+| 61 | BATTLE MK I (starter) | droid | tech/blaster | common | 1 | - |
+| 62 | BATTLE MK II | droid | tech/blaster | - | 2 | BATTLE MK I |
+| 63 | DROIDEKA | droid | tech/ion | - | 3 | BATTLE MK II |
+| 64 | MAGNAGUARD | droid | tech/blade | - | 3 | BATTLE MK II |
+| 65 | FORCE WAIF (starter) | recruit | dark | rare | 1 | - |
+| 66 | APPRENTICE | recruit | dark/blade | - | 2 | FORCE WAIF |
+| 67 | DEFECTOR | recruit | light/blade | - | 3 | APPRENTICE |
+| 68 | WANDERER | recruit | light/blade | - | 4 | DEFECTOR |
+| 69 | INQUISITOR | recruit | dark/blade | - | 3 | APPRENTICE |
+| 70 | GRAND INQUIS | recruit | dark/thermal | - | 4 | INQUISITOR |
 
 #### Coruscant (13)
 
 | # | Name | Class | Affinity | Rarity (base forms) | Stage | Grows from |
 |---|---|---|---|---|---|---|
-| 67 | LOTH-KIT (starter) | creature | beast | common | 1 | - |
-| 68 | LOTH-CAT | creature | beast/light | - | 2 | LOTH-KIT |
-| 69 | MYNOCK | creature | beast/ion | common | 1 | - |
-| 70 | MED MK I (starter) | droid | tech | common | 1 | - |
-| 71 | MED MK II | droid | tech/light | - | 2 | MED MK I |
-| 72 | SURGEON | droid | tech/blade | - | 3 | MED MK II |
-| 73 | BACTA UNIT | droid | tech/cold | - | 3 | MED MK II |
-| 74 | YOUNGLING (starter) | recruit | light | common | 1 | - |
-| 75 | PADAWAN | recruit | light/blade | - | 2 | YOUNGLING |
-| 76 | JEDI KNIGHT | recruit | light/blade | - | 3 | PADAWAN |
-| 77 | JEDI MASTER | recruit | light/blade | - | 4 | JEDI KNIGHT |
-| 78 | FALLEN JEDI | recruit | dark/blade | - | 3 | PADAWAN |
-| 79 | DARK JEDI | recruit | dark/blade | - | 4 | FALLEN JEDI |
+| 71 | LOTH-KIT (starter) | creature | beast | common | 1 | - |
+| 72 | LOTH-CAT | creature | beast/light | - | 2 | LOTH-KIT |
+| 73 | MYNOCK | creature | beast/ion | common | 1 | - |
+| 74 | MED MK I (starter) | droid | tech | common | 1 | - |
+| 75 | MED MK II | droid | tech/light | - | 2 | MED MK I |
+| 76 | SURGEON | droid | tech/blade | - | 3 | MED MK II |
+| 77 | BACTA UNIT | droid | tech/cold | - | 3 | MED MK II |
+| 78 | YOUNGLING (starter) | recruit | light | common | 1 | - |
+| 79 | PADAWAN | recruit | light/blade | - | 2 | YOUNGLING |
+| 80 | JEDI KNIGHT | recruit | light/blade | - | 3 | PADAWAN |
+| 81 | JEDI MASTER | recruit | light/blade | - | 4 | JEDI KNIGHT |
+| 82 | FALLEN JEDI | recruit | dark/blade | - | 3 | PADAWAN |
+| 83 | DARK JEDI | recruit | dark/blade | - | 4 | FALLEN JEDI |
 
 #### Korriban (13)
 
 | # | Name | Class | Affinity | Rarity (base forms) | Stage | Grows from |
 |---|---|---|---|---|---|---|
-| 80 | TUK'ATA PUP (starter) | creature | dark/beast | common | 1 | - |
-| 81 | TUK'ATA | creature | dark/beast | - | 2 | TUK'ATA PUP |
-| 82 | TERENTATEK | creature | dark/beast | legendary | 1 | - |
-| 83 | HUNTER MK I (starter) | droid | tech/blaster | rare | 1 | - |
-| 84 | HUNTER MK II | droid | tech/blaster | - | 2 | HUNTER MK I |
-| 85 | ASSASSIN | droid | tech/dark | - | 3 | HUNTER MK II |
-| 86 | BOUNTY DROID | droid | tech/blaster | - | 3 | HUNTER MK II |
-| 87 | SITH HOPEFUL (starter) | recruit | dark | common | 1 | - |
-| 88 | ACOLYTE | recruit | dark/blade | - | 2 | SITH HOPEFUL |
-| 89 | REDEEMED | recruit | light/blade | - | 3 | ACOLYTE |
-| 90 | GRAY JEDI | recruit | light/dark | - | 4 | REDEEMED |
-| 91 | SITH WARRIOR | recruit | dark/blade | - | 3 | ACOLYTE |
-| 92 | SITH LORD | recruit | dark/ion | - | 4 | SITH WARRIOR |
+| 84 | TUK'ATA PUP (starter) | creature | dark/beast | common | 1 | - |
+| 85 | TUK'ATA | creature | dark/beast | - | 2 | TUK'ATA PUP |
+| 86 | TERENTATEK | creature | dark/beast | legendary | 1 | - |
+| 87 | HUNTER MK I (starter) | droid | tech/blaster | rare | 1 | - |
+| 88 | HUNTER MK II | droid | tech/blaster | - | 2 | HUNTER MK I |
+| 89 | ASSASSIN | droid | tech/dark | - | 3 | HUNTER MK II |
+| 90 | BOUNTY DROID | droid | tech/blaster | - | 3 | HUNTER MK II |
+| 91 | SITH HOPEFUL (starter) | recruit | dark | common | 1 | - |
+| 92 | ACOLYTE | recruit | dark/blade | - | 2 | SITH HOPEFUL |
+| 93 | REDEEMED | recruit | light/blade | - | 3 | ACOLYTE |
+| 94 | GRAY JEDI | recruit | light/dark | - | 4 | REDEEMED |
+| 95 | SITH WARRIOR | recruit | dark/blade | - | 3 | ACOLYTE |
+| 96 | SITH LORD | recruit | dark/ion | - | 4 | SITH WARRIOR |
 <!-- END GENERATED: roster -->
 
 ### Branches
@@ -265,6 +269,8 @@ decides. It replaces Eevee's special case and the Mega forms, which are gone.
 | MANDALORIAN | DEATH WATCH | dark alignment |
 | PROTO MK II | AMBASSADOR | fitted part: vocabulator |
 | PROTO MK II | INFILTRATOR | fitted part: cloak module |
+| SECURITY OFC | ROYAL GUARD | light alignment |
+| SECURITY OFC | PALACE SPY | dark alignment |
 | PROBE MK II | VIPER PROBE | fitted part: sensor array |
 | PROBE MK II | SEEKER | fitted part: blaster turret |
 | TROOPER | REBEL MAJOR | light alignment |
