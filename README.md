@@ -3,7 +3,7 @@
 [![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaPoke/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.92-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.95-8A2BE2)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaPoke?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaPoke/stargazers)
@@ -237,6 +237,23 @@ and the confirm closes by itself after 10 seconds. The board restarts into the
 region and starter choice. Language, sound, brightness, the clock format, Wi-Fi
 and your photos are kept. (The serial `WIPE` is still a full factory reset that
 clears the settings too.)
+
+**Touch calibration.** If taps land a little off, the page after New game,
+**Touch**, fixes it. Tap anywhere on it and a red cross shows where the tap
+registered, against the target in the middle. **CALIBRATE** shows five dots one at
+a time (the centre, then the four diagonals); tap the centre of each. The fit
+corrects an offset and a stretch on each axis, and a run with one tap far off the
+others, or a correction too large to trust, is refused and changes nothing.
+**RESET** goes back to no correction. It belongs to the screen, not the game, so
+New game and `WIPE` keep it; the serial `TCAL` prints it and `TCAL RESET` clears it.
+
+**Motion (tilt) test and level.** The page after Touch, **Motion**, shows the
+accelerometer live: a bubble level and the raw x / y / z readings, so a direction
+that never registers is easy to spot. **SET LEVEL** (with the ball lying flat)
+saves that position as level for every tilt game; **AUTO**, the default, takes level
+as however the ball sits when each game starts. The **TILT** pill steps the tilt
+sensitivity LOW / NORMAL / HIGH. A ball held on its edge or at an angle is refused.
+New game and `WIPE` keep it; the serial `LEVEL` prints it and `LEVEL RESET` clears it.
 
 ## 📖 More
 
