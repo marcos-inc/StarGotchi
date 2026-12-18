@@ -1,18 +1,17 @@
-// What may light a dark screen, by WHY it went dark.
+// Only PWR wakes a dark screen, whichever way it went dark.
 //
-//   * turned off with PWR it is LOCKED: a touch does nothing, only PWR brings it back
-//   * turned off by the screen timeout, a touch wakes it while "Tap wake" is on
-//   * ...and does nothing with "Tap wake" off
+//   * turned off with PWR: a touch does nothing, PWR brings it back
+//   * turned off by the screen timeout: the same, a touch does nothing
 //
-// Each "a touch does nothing" check is paired with one proving the same touch, or the
-// same button, really does wake the screen in the other case, so none of them can pass
-// because touches simply never arrive. A fresh harness, as CLAUDE.md asks: the state
-// a long suite leaves behind is how guards end up refused for the wrong reason.
+// Each "a touch does nothing" check is paired with one proving the same touch really
+// does something with the screen on, and PWR really does wake it, so none of them can
+// pass because touches or the button simply never arrive. A fresh harness, as CLAUDE.md
+// asks: the state a long suite leaves behind is how guards end up refused for the wrong
+// reason.
 #include "Arduino.h"
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
 #include "pet.h"
-#include "powersave.h"
 #include <cstdio>
 #include <cstring>
 #include <chrono>
@@ -27,8 +26,9 @@ uint8_t uiCurrentScreen();
 extern Pet pet;
 extern const char *const SCREEN_NAME[];
 extern bool screenOff;
-extern uint8_t gScreenOffWhy, gTapWake, gScreenTimeout;
+extern uint8_t gScreenTimeout;
 extern uint32_t lastInteract;
+extern uint8_t dimStage;
 extern bool g_emuPwr, g_emuUsb;
 
 static int bad=0;
@@ -53,60 +53,40 @@ int main(){
   pet.ageMinutes = 60UL*40;
   while (pet.hasLearnOffer()) pet.declineLearn();
   g_emuUsb = false;          // on battery, where the timeout lives
-  gTapWake = 1;
   gScreenTimeout = 0;
   pump(5);
   ck(!screenOff && !strcmp(SCREEN_NAME[uiCurrentScreen()],"main"), "starts awake on the main screen");
 
-  // ---- the pure rule
-  ck(touchWakesScreen(SOFF_NONE, false), "an awake screen takes touches");
-  ck(!touchWakesScreen(SOFF_BUTTON, true), "locked with PWR: a touch never wakes it, Tap wake or not");
-  ck(touchWakesScreen(SOFF_TIMEOUT, true), "timed out with Tap wake on: a touch wakes it");
-  ck(!touchWakesScreen(SOFF_TIMEOUT, false), "timed out with Tap wake off: it does not");
+  // touches do arrive: with the screen on, a dim screen is woken by one
+  lastInteract = millis() - 100000;
+  pump(3);
+  ck(dimStage > 0, "left alone, the screen dims");
+  tapSky();
+  ck(dimStage == 0, "and a touch brightens a dim screen (touches reach the firmware)");
 
-  // ---- PWR locks it
+  // ---- PWR
   pressPwr();
-  ck(screenOff && gScreenOffWhy==SOFF_BUTTON, "PWR turns the screen off, as a lock");
+  ck(screenOff, "PWR turns the screen off");
   tapSky(); tapSky();
-  ck(screenOff, "a touch does NOT wake a screen turned off with PWR (Tap wake on)");
-  ck(gScreenOffWhy==SOFF_BUTTON, "and it is still locked");
+  ck(screenOff, "a touch does NOT wake a screen turned off with PWR");
   pressPwr();
-  ck(!screenOff && gScreenOffWhy==SOFF_NONE, "PWR wakes it again");
+  ck(!screenOff, "PWR wakes it again");
   pump(5);
 
-  // ---- the timeout does not lock it
+  // ---- the timeout
   gScreenTimeout = 1;                       // 10 s
   lastInteract = millis() - 20000;
   pump(3);
-  ck(screenOff && gScreenOffWhy==SOFF_TIMEOUT, "untouched on battery the timeout turns it off");
+  ck(screenOff, "untouched on battery the timeout turns it off");
   gScreenTimeout = 0;                       // so it does not go off again under the test
-  tapSky();
-  ck(!screenOff && gScreenOffWhy==SOFF_NONE, "a touch wakes a screen the timeout turned off");
-
-  // ---- with Tap wake off, the timeout's dark screen ignores touches too
-  gTapWake = 0;
-  gScreenTimeout = 1;
-  lastInteract = millis() - 20000;
-  pump(3);
-  ck(screenOff && gScreenOffWhy==SOFF_TIMEOUT, "timed out again");
-  gScreenTimeout = 0;
-  tapSky();
-  ck(screenOff, "with Tap wake off a touch does not wake it");
+  tapSky(); tapSky();
+  ck(screenOff, "a touch does NOT wake a screen the timeout turned off either");
   pressPwr();
-  ck(!screenOff, "PWR still does");
-  gTapWake = 1;
-
-  // ---- PWR on a timed-out screen wakes it, and the next PWR locks
-  gScreenTimeout = 1;
-  lastInteract = millis() - 20000;
-  pump(3);
-  gScreenTimeout = 0;
+  ck(!screenOff, "PWR wakes it");
   pressPwr();
-  ck(!screenOff, "PWR wakes a timed-out screen");
+  ck(screenOff, "and the next press turns it off");
   pressPwr();
-  ck(screenOff && gScreenOffWhy==SOFF_BUTTON, "and the next press locks it");
-  tapSky();
-  ck(screenOff, "so a touch is ignored");
+  ck(!screenOff, "and on again");
 
   printf(bad ? "\n%d FAILED\n" : "\nall passed\n", bad);
   return bad ? 1 : 0;

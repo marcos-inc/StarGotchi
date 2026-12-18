@@ -157,6 +157,7 @@ bool usbPresent() { return g_emuUsb; }
 bool batShouldShutdown() { return false; }
 void batPowerOff() {}
 void pwrSetup() {}
+bool pwrAvailable() { return true; }
 bool g_emuPwr = false;   // tests set it: one short press of PWR, read once
 bool pwrShortPressed() { bool p = g_emuPwr; g_emuPwr = false; return p; }
 
