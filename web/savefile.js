@@ -23,8 +23,8 @@
     if (!lines.length) return fail('it has no save data in it');
     if (lines[lines.length - 1] !== 'IMPORT') return fail('it is cut off: the closing line is missing');
 
-    const head = all.find((l) => l.startsWith('# TamaPoke save'));
-    const m = head && head.match(/^# TamaPoke save, (\d+) bytes/);
+    const head = all.find((l) => l.startsWith('# StarGotchi save'));
+    const m = head && head.match(/^# StarGotchi save, (\d+) bytes/);
     if (needHeader && !m) return fail('the line saying its size is missing');
 
     let hex = '';
@@ -39,7 +39,7 @@
 
     const b = new Uint8Array(bytes);
     for (let i = 0; i < bytes; i++) b[i] = parseInt(hex.substr(i * 2, 2), 16);
-    if (b[0] !== 0x54 || b[1] !== 0x4B || b[2] !== 0x50 || b[3] !== 0x53) return fail('it is not a TamaPoke save');
+    if (b[0] !== 0x54 || b[1] !== 0x4B || b[2] !== 0x50 || b[3] !== 0x53) return fail('it is not a StarGotchi save');
     if (crc16(b, bytes - 2) !== (b[bytes - 2] | (b[bytes - 1] << 8))) return fail('its checksum is wrong, so the data is damaged');
     return { ok: true, bytes, lines };
   }

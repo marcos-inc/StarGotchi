@@ -1,7 +1,7 @@
 {
-  "name": "TamaPoke",
-  "version": "3.14-funpack.95",
-  "dex_count": 809,
+  "name": "StarGotchi",
+  "version": "0.1-stargotchi",
+  "dex_count": 92,
   "new_install_prompt_erase": true,
   "builds": [
     {

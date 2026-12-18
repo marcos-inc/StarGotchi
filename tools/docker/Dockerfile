@@ -6,7 +6,7 @@
 FROM debian:bookworm-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      g++ make libsdl2-dev python3 python3-pil python3-serial ca-certificates curl git \
+      g++ make libsdl2-dev python3 python3-pil python3-serial ca-certificates curl git nodejs \
  && rm -rf /var/lib/apt/lists/*
 
 ARG ARDUINO_CLI_VERSION=1.3.1
