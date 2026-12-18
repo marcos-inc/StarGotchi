@@ -169,7 +169,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > New game
     "PARTIDA NUEVA", "Borra tus Pokemon, equipo, caja,", "Pokedex, medallas, monedas y objetos.", "Idioma, sonido, Wi-Fi y fotos se quedan.", "MANTEN 3 S PARA EMPEZAR", "Borrar todo y empezar de cero?", "No se puede deshacer", "NO, SEGUIR JUGANDO", "SI, BORRAR TODO",
     // the playdate: two balls side by side
-    "QUEDADA", "Buscando un amigo...", "Abre Quedada en la otra bola", "Con %s", "Bola amiga: a la izquierda", "Bola amiga: a la derecha", "Tu amigo se ha ido...", "No conecta: actualiza las dos", "CAMBIAR LADO", "Quedada! +15 ALEGRIA +5 VINCULO", "La radio esta ocupada, prueba luego", },
+    "QUEDADA", "Buscando un amigo...", "Abre Quedada en la otra bola", "Con %s", "Bola amiga: a la izquierda", "Bola amiga: a la derecha", "Tu amigo se ha ido...", "No conecta: actualiza las dos", "CAMBIAR LADO", "Quedada! +15 ALEGRIA +5 VINCULO", "La radio esta ocupada, prueba luego",
+    // Settings > Touch (calibration)
+    "TACTIL", "Toca donde sea: la cruz marca el toque", "CALIBRAR", "RESTABLECER", "Toca el centro de cada punto", "Calibrado", "Toques irregulares: repite", },
   // ---------------- EN ----------------
   {
     "Evolving!", "Yum yum!", "It likes it!", "It's hungry!", "Needs a bath!",
@@ -333,7 +335,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > New game
     "NEW GAME", "Erases your Pokemon, party, box,", "Pokedex, badges, coins and items.", "Language, sound, Wi-Fi and photos stay.", "HOLD 3 S TO START OVER", "Erase everything and start over?", "This cannot be undone", "NO, KEEP PLAYING", "YES, ERASE ALL",
     // the playdate: two balls side by side
-    "PLAYDATE", "Looking for a friend...", "Open Playdate on the other ball", "With %s", "Friend's ball: on the left", "Friend's ball: on the right", "Your friend went away...", "Can't connect: update both balls", "SWAP SIDES", "Playdate! +15 JOY +5 BOND", "The radio is busy, try again", },
+    "PLAYDATE", "Looking for a friend...", "Open Playdate on the other ball", "With %s", "Friend's ball: on the left", "Friend's ball: on the right", "Your friend went away...", "Can't connect: update both balls", "SWAP SIDES", "Playdate! +15 JOY +5 BOND", "The radio is busy, try again",
+    // Settings > Touch (calibration)
+    "TOUCH", "Tap anywhere: the cross shows where it lands", "CALIBRATE", "RESET", "Tap the centre of each dot", "Calibrated", "Uneven taps: try again", },
   // ---------------- FR ----------------
   {
     "Il evolue!", "Miam miam!", "Il aime ca!", "Il a faim!", "Besoin d'un bain!",
@@ -496,7 +500,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > New game
     "NOUVELLE PARTIE", "Efface tes Pokemon, equipe, boite,", "Pokedex, badges, pieces et objets.", "Langue, son, Wi-Fi et photos restent.", "APPUIE 3 S POUR RECOMMENCER", "Tout effacer et recommencer?", "Impossible d'annuler", "NON, CONTINUER", "OUI, TOUT EFFACER",
     // the playdate: two balls side by side
-    "RENCONTRE", "Recherche d'un ami...", "Ouvre Rencontre sur l'autre balle", "Avec %s", "Balle amie: a gauche", "Balle amie: a droite", "Ton ami est parti...", "Connexion impossible: mets a jour", "CHANGER DE COTE", "Rencontre! +15 JOIE +5 LIEN", "Radio occupee, reessaie", },
+    "RENCONTRE", "Recherche d'un ami...", "Ouvre Rencontre sur l'autre balle", "Avec %s", "Balle amie: a gauche", "Balle amie: a droite", "Ton ami est parti...", "Connexion impossible: mets a jour", "CHANGER DE COTE", "Rencontre! +15 JOIE +5 LIEN", "Radio occupee, reessaie",
+    // Settings > Touch (calibration)
+    "TACTILE", "Touche: la croix montre le point", "CALIBRER", "REMETTRE", "Touche le centre de chaque point", "Calibre", "Touches irregulieres: recommence", },
   // ---------------- DE ----------------
   {
     "Entwickelt sich!", "Mampf mampf!", "Gefaellt ihm!", "Hat Hunger!", "Braucht ein Bad!",
@@ -659,7 +665,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > New game
     "NEUES SPIEL", "Loescht Pokemon, Team, Box,", "Pokedex, Orden, Muenzen und Items.", "Sprache, Ton, WLAN und Fotos bleiben.", "3 S HALTEN FUER NEUSTART", "Alles loeschen und neu anfangen?", "Nicht rueckgaengig zu machen", "NEIN, WEITERSPIELEN", "JA, ALLES LOESCHEN",
     // the playdate: two balls side by side
-    "SPIELTREFF", "Suche einen Freund...", "Oeffne Spieltreff am anderen Ball", "Mit %s", "Freundesball: links", "Freundesball: rechts", "Dein Freund ist weg...", "Keine Verbindung: beide updaten", "SEITE TAUSCHEN", "Spieltreff! +15 FREUDE +5 BINDUNG", "Funk belegt, spaeter nochmal", },
+    "SPIELTREFF", "Suche einen Freund...", "Oeffne Spieltreff am anderen Ball", "Mit %s", "Freundesball: links", "Freundesball: rechts", "Dein Freund ist weg...", "Keine Verbindung: beide updaten", "SEITE TAUSCHEN", "Spieltreff! +15 FREUDE +5 BINDUNG", "Funk belegt, spaeter nochmal",
+    // Settings > Touch (calibration)
+    "TOUCH", "Tippe: das Kreuz zeigt den Treffer", "KALIBRIEREN", "ZURUCKSETZEN", "Tippe jeden Punkt mittig an", "Kalibriert", "Ungleichmassig: nochmal", },
   // ---------------- IT ----------------
   {
     "Si evolve!", "Gnam gnam!", "Gli piace!", "Ha fame!", "Vuole un bagno!",
@@ -822,7 +830,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > New game
     "NUOVA PARTITA", "Cancella Pokemon, squadra, box,", "Pokedex, medaglie, monete e oggetti.", "Lingua, suono, Wi-Fi e foto restano.", "TIENI 3 S PER RICOMINCIARE", "Cancellare tutto e ricominciare?", "Non si puo annullare", "NO, CONTINUA", "SI, CANCELLA TUTTO",
     // the playdate: two balls side by side
-    "INCONTRO", "Cerco un amico...", "Apri Incontro sull'altra palla", "Con %s", "Palla amica: a sinistra", "Palla amica: a destra", "Il tuo amico se n'e andato...", "Non si collega: aggiorna entrambe", "CAMBIA LATO", "Incontro! +15 GIOIA +5 LEGAME", "Radio occupata, riprova", },
+    "INCONTRO", "Cerco un amico...", "Apri Incontro sull'altra palla", "Con %s", "Palla amica: a sinistra", "Palla amica: a destra", "Il tuo amico se n'e andato...", "Non si collega: aggiorna entrambe", "CAMBIA LATO", "Incontro! +15 GIOIA +5 LEGAME", "Radio occupata, riprova",
+    // Settings > Touch (calibration)
+    "TOCCO", "Tocca: la croce mostra il punto", "CALIBRA", "RIPRISTINA", "Tocca il centro di ogni punto", "Calibrato", "Tocchi irregolari: riprova", },
   // ---------------- PT ----------------
   {
     "Evoluindo!", "Nham nham!", "Ele gosta!", "Esta com fome!", "Precisa de banho!",
@@ -985,7 +995,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > New game
     "NOVO JOGO", "Apaga seus Pokemon, equipe, caixa,", "Pokedex, insignias, moedas e itens.", "Idioma, som, Wi-Fi e fotos ficam.", "SEGURE 3 S PARA RECOMECAR", "Apagar tudo e comecar de novo?", "Nao da para desfazer", "NAO, CONTINUAR", "SIM, APAGAR TUDO",
     // the playdate: two balls side by side
-    "ENCONTRO", "Procurando um amigo...", "Abra Encontro na outra bola", "Com %s", "Bola amiga: a esquerda", "Bola amiga: a direita", "Seu amigo foi embora...", "Sem conexao: atualize as duas", "TROCAR DE LADO", "Encontro! +15 ALEGRIA +5 LACO", "Radio ocupado, tente depois", },
+    "ENCONTRO", "Procurando um amigo...", "Abra Encontro na outra bola", "Com %s", "Bola amiga: a esquerda", "Bola amiga: a direita", "Seu amigo foi embora...", "Sem conexao: atualize as duas", "TROCAR DE LADO", "Encontro! +15 ALEGRIA +5 LACO", "Radio ocupado, tente depois",
+    // Settings > Touch (calibration)
+    "TOQUE", "Toque: a cruz mostra o ponto", "CALIBRAR", "REPOR", "Toque no centro de cada ponto", "Calibrado", "Toques irregulares: repita", },
   // ---------------- ZH (simplified) ----------------
   // The only rows allowed non-ASCII: glyphs come from cjkfont.h (tools/gen_cjk.py).
   {
@@ -1150,7 +1162,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > New game
     "新游戏", "清除宝可梦、队伍、盒子、", "图鉴、徽章、金币和道具", "语言、声音、Wi-Fi和照片会保留", "按住3秒重新开始", "清除全部并重新开始?", "此操作无法撤销", "不，继续玩", "是，全部清除",
     // the playdate: two balls side by side
-    "串门", "正在寻找朋友...", "在另一个球上打开串门", "和 %s", "朋友的球: 在左边", "朋友的球: 在右边", "朋友离开了...", "无法连接: 请更新两个球", "交换位置", "串门! +15 快乐 +5 羁绊", "无线忙, 请稍后再试", },
+    "串门", "正在寻找朋友...", "在另一个球上打开串门", "和 %s", "朋友的球: 在左边", "朋友的球: 在右边", "朋友离开了...", "无法连接: 请更新两个球", "交换位置", "串门! +15 快乐 +5 羁绊", "无线忙, 请稍后再试",
+    // Settings > Touch (calibration)
+    "触摸", "点任意处: 十字显示落点", "校准", "重置", "点击每个圆点的中心", "已校准", "点击不均匀: 请重试", },
   // ---------------- KO ----------------
   {
     "진화 중!", "냠냠!", "좋아해요!", "배고파요!", "목욕이 필요해요!",
@@ -1314,7 +1328,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Settings > New game
     "새 게임", "포켓몬, 파티, 박스,", "도감, 배지, 코인, 아이템을 지웁니다", "언어, 소리, Wi-Fi, 사진은 유지됩니다", "3초 눌러서 새로 시작", "모두 지우고 새로 시작할까요?", "되돌릴 수 없습니다", "아니요, 계속하기", "네, 모두 지우기",
     // the playdate: two balls side by side
-    "놀러가기", "친구를 찾는 중...", "다른 공에서 놀러가기를 여세요", "%s 와 함께", "친구 공: 왼쪽", "친구 공: 오른쪽", "친구가 떠났어요...", "연결 불가: 둘 다 업데이트", "자리 바꾸기", "놀러가기! +15 기쁨 +5 유대", "무선이 바빠요, 나중에", },
+    "놀러가기", "친구를 찾는 중...", "다른 공에서 놀러가기를 여세요", "%s 와 함께", "친구 공: 왼쪽", "친구 공: 오른쪽", "친구가 떠났어요...", "연결 불가: 둘 다 업데이트", "자리 바꾸기", "놀러가기! +15 기쁨 +5 유대", "무선이 바빠요, 나중에",
+    // Settings > Touch (calibration)
+    "터치", "아무 곳이나 터치: 십자로 표시", "보정", "초기화", "각 점의 중앙을 터치", "보정 완료", "터치가 고르지 않음: 다시", },
 };
 
 // Medal names in their three lengths [language][medal].
