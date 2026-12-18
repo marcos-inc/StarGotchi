@@ -77,6 +77,14 @@ static inline bool screenTimeoutDue(const ScreenTimeoutCtx &c) {
   return t != 0 && c.idleMs >= t;
 }
 
+// ---- why the screen is dark, and so what may light it again. Turning it off with PWR is on
+// purpose: only PWR (or the alarm) brings it back, so a pocket, a sleeve or a stray finger cannot.
+// The timeout turning it off is not: there a touch wakes it, if "Tap wake" is on.
+enum ScreenOffWhy : uint8_t { SOFF_NONE = 0, SOFF_TIMEOUT, SOFF_BUTTON };
+static inline bool touchWakesScreen(uint8_t why, bool tapWake) {
+  return why == SOFF_NONE || (why == SOFF_TIMEOUT && tapWake);
+}
+
 // ---- the power log: one sample every POWERLOG_EVERY_S while discharging, kept in RAM
 #define POWERLOG_N 360
 #define POWERLOG_EVERY_S 120

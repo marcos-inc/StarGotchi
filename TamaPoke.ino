@@ -219,7 +219,8 @@ uint8_t rpickPage = 0;      // the region chooser is paged; shared by all 3 mode
 int galleryPage = 0;        // GAL_PAGES pages of GAL_PER_PAGE
 int16_t galleryDetail = 0;  // dex in detail view, 0 = grid
 
-bool screenOff = false;       // short press of the PWR button
+bool screenOff = false;       // dark: by a short press of PWR or by the screen timeout
+uint8_t gScreenOffWhy = SOFF_NONE;   // which of the two (SOFF_*): it decides whether a touch may wake it
 bool cardOpen = false;        // creature card (vertical swipe)
 bool kbOpen = false;
 enum : uint8_t { KB_PET = 0, KB_TRAINER };
@@ -1038,6 +1039,19 @@ static inline uint32_t msSince(uint32_t now, uint32_t stamp) {
   return d < 0 ? 0 : (uint32_t)d;
 }
 uint32_t gClockJumps = 0;    // RTC reads thrown out as glitches (STATS)
+// Every way the screen goes dark or lights up goes through these two, so the reason why it
+// is dark can never be left behind from an earlier time.
+void screenGoDark(uint8_t why) {
+  screenOff = true;
+  gScreenOffWhy = why;
+  pet.setScreenOff(true);   // asleep only if it is also night
+}
+void screenWake(uint32_t now) {
+  if (screenOff) pet.setScreenOff(false);   // waking the screen wakes it
+  screenOff = false;
+  gScreenOffWhy = SOFF_NONE;
+  lastInteract = now;
+}
 uint8_t dimStage = 0;        // 0 despierto, 1 atenuado (90s), 2 casi apagado (5min)
 bool swallowGesture = false; // el toque que despierta no acciona nada
 bool sliderDrag = false;     // this touch began on the volume slider
@@ -1410,9 +1424,8 @@ void loop() {
   if (now - lastPwr > 250) {
     lastPwr = now;
     if (pwrShortPressed()) {
-      screenOff = !screenOff;
-      pet.setScreenOff(screenOff);   // asleep only if it is also night
-      if (!screenOff) lastInteract = now;
+      if (screenOff) screenWake(now);
+      else screenGoDark(SOFF_BUTTON);   // locked: only PWR or the alarm lights it again
     }
   }
 
@@ -1443,10 +1456,7 @@ void loop() {
     const bool busy = gameOpen || alarmRinging || audioMusicNow() != MUS_NONE || pet.ceremony ||
                       pet.evolving() || wifiBusy() || lan.live() || linkNowUp();
     const ScreenTimeoutCtx tc = { usb, screenOff, busy, idle, gScreenTimeout, gPowerLevel };
-    if (screenTimeoutDue(tc)) {
-      screenOff = true;
-      pet.setScreenOff(true);
-    }
+    if (screenTimeoutDue(tc)) screenGoDark(SOFF_TIMEOUT);   // a touch may wake this one
   }
 
   powerTick(now);
@@ -1590,17 +1600,18 @@ void loop() {
   if (wantMhz != cpuMhz) { setCpuFrequencyMhz(wantMhz); cpuMhz = wantMhz; }
   const SleepCtx sc = { screenOff, gScreenOffSaver != 0, onBattery, imuFifoActive(),
                         wifiBusy(), lan.live() || linkNowUp(), audioMusicNow() != MUS_NONE, alarmRinging };
-  if (lightSleepAllowed(sc) && !(gTapWake && digitalRead(TP_INT) == LOW)) {
+  const bool touchWakes = touchWakesScreen(gScreenOffWhy, gTapWake);   // locked by PWR: the touch line does not wake the chip
+  if (lightSleepAllowed(sc) && !(touchWakes && digitalRead(TP_INT) == LOW)) {
     // Light sleep: wakes by the timer (the step samples wait in the sensor, PWR is polled) or, with
     // tap-to-wake on, by the touch line. Never on USB (see lightSleepAllowed), so the serial port
     // and the installer are untouched.
     esp_sleep_enable_timer_wakeup((uint64_t)LIGHT_SLEEP_MS * 1000);
-    if (gTapWake) {
+    if (touchWakes) {
       gpio_wakeup_enable((gpio_num_t)TP_INT, GPIO_INTR_LOW_LEVEL);
       esp_sleep_enable_gpio_wakeup();
     }
     esp_light_sleep_start();
-    if (gTapWake) {
+    if (touchWakes) {
       gpio_wakeup_disable((gpio_num_t)TP_INT);
       gpio_set_intr_type((gpio_num_t)TP_INT, GPIO_INTR_NEGEDGE);   // back to the edge interrupt
       if (digitalRead(TP_INT) == LOW) gTouchIrq = true;            // a touch that already pulled the line
@@ -2197,8 +2208,9 @@ void handleTouch() {
   if (pressed) y = (int16_t)winDesignY(y, LCD_HEIGHT, uiCurrentScreen() == SCR_MAIN);   // bands and the shifted main-screen groups
 #endif
 
-  // screen off and tap-to-wake switched off: a touch (a pocket) does nothing, only PWR wakes it
-  if (screenOff && !gTapWake) { wasPressed = false; return; }
+  // Screen turned off with PWR, or by the timeout with "Tap wake" off: a touch (a pocket) does
+  // nothing, only PWR wakes it. One answer, touchWakesScreen(), shared with the light sleep above.
+  if (screenOff && !touchWakesScreen(gScreenOffWhy, gTapWake)) { wasPressed = false; return; }
 
   // Calibrating: every press is a sample, taken RAW (before the correction it is about
   // to replace) and never a tap or a swipe. Tied to the page that started it, so a run
@@ -2207,7 +2219,7 @@ void handleTouch() {
   if (tcalStep) {
     if (pressed && !wasPressed) {
       const bool dark = screenOff || dimStage > 0;  // a press that only wakes the panel is no sample
-      if (screenOff) { pet.setScreenOff(false); screenOff = false; }
+      if (screenOff) screenWake(millis());
       lastInteract = lastTouchAt = millis();
       if (!dark) tcalTap(x, y);
     }
@@ -2263,9 +2275,7 @@ void handleTouch() {
     if (sliderDrag) { swallowGesture = true; clockSliderSet(x); }
     restartHold = !swallowGesture && restartHoldHit(x, y);
     if (restartHold) { swallowGesture = true; restartHoldAt = millis(); }
-    if (screenOff) pet.setScreenOff(false);        // waking the screen wakes it
-    screenOff = false;
-    lastInteract = millis();
+    screenWake(millis());
     lastTouchAt = lastInteract;
   } else if (pressed) {  // still pressed
     tXl = x;
@@ -15888,11 +15898,7 @@ bool placeTapFamily(int16_t x, int16_t y) {
 uint32_t alarmStartAt = 0, alarmNextTune = 0;
 #define ALARM_RING_MS 60000UL
 
-static void wakeScreenForAlarm(uint32_t now) {
-  if (screenOff) pet.setScreenOff(false);
-  screenOff = false;
-  lastInteract = now;
-}
+static void wakeScreenForAlarm(uint32_t now) { screenWake(now); }   // even a screen locked with PWR
 
 // once a second from the loop: the alarm, and the parents' bedtime reminder
 void alarmTick() {
