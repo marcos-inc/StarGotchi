@@ -1445,3 +1445,12 @@ another home -- a menu row is the obvious one.
 
 Every paged screen reached this way must be added to `swipe_test`; the same
 paging bug shipped four times before that test existed.
+
+**The ball's home is the "ring" (`RING_HOME`, every build but the watch).** The
+four needs are gauges round the bezel with the care buttons sitting on them
+(`buttons[]` holds their centres; the map's is negative, so `uiButtonShown()` is
+false and it lives in the drawer). Missions, coins, steps, team, gyms and the map
+are tiles in a drawer (`drawerOpen`, counted as `SCR_MENU`). A tap on the line at
+the bottom opens it, and so does a swipe up that STARTS on that line
+(`drawerHandleHit`); any other swipe up is still the creature's card. The watch
+keeps the old panel, top buttons and side hints.
