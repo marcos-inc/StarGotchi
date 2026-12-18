@@ -620,6 +620,11 @@ bool regionAvailable(uint8_t r) {
   return (regionsInPlay() & (uint16_t)(1u << r)) != 0;
 }
 
+bool starterPickable(int16_t dex) {
+  if (dex < 1 || dex > DEX_COUNT) return false;
+  return !regionAvailable(REGION_ALL) || regionAvailable(regionOfDex(dex));
+}
+
 bool regionHasPack(uint8_t r) { return r < REGION_COUNT && r != REGION_ALL && (gRegionArt & (uint16_t)(1u << r)); }
 
 void setRegionOn(uint8_t r, bool on) {

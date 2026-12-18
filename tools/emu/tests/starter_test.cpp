@@ -107,6 +107,39 @@ int main(){
     ck(pet.alignment() == 0, "with no side standing until one is picked");
   }
 
+  // --- only one sector's pack on the card: no starter from another sector can be picked
+  // (it would draw as "?" and leave the egg sector on a locked one). Tatooine holds
+  // the Light droid ASTRO MK I and the recruit FOUNDLING, and none of the creatures.
+  {
+    wipeGame(false);
+    pet.begin();
+    const uint16_t allArt = gRegionArt;
+    gRegionArt = (uint16_t)(1u << regionOfDex(DEX_ASTRO_MK_I));
+    render();
+    onTap(233, rowY(0));                        // LIGHT
+    render();
+    ck(uiCurrentScreen() == SCR_CLASS, "with one pack, the side still opens");
+    onTap(233, rowY(CLS_CREATURE));             // no Light creature lives on Tatooine
+    render();
+    ck(uiCurrentScreen() == SCR_CLASS, "a class with no starter in an installed sector cannot be tapped");
+    onTap(233, rowY(CLS_RECRUIT));              // YOUNGLING, CADET, FOUNDLING
+    render();
+    ck(uiCurrentScreen() == SCR_STARTER, "a class with one does open");
+    onTap(233, rowY(0));                        // YOUNGLING: Coruscant, not installed
+    ck(pet.awaitingStarter(), "a starter from a sector without its pack cannot be picked");
+    pet.chooseStarter(DEX_YOUNGLING);           // nor by any other path to the same rule
+    ck(pet.awaitingStarter(), "and chooseStarter() itself refuses it");
+    onTap(233, rowY(2));                        // FOUNDLING: Tatooine
+    ck(!pet.awaitingStarter() && pet.eggPeek() == DEX_FOUNDLING, "one from the installed sector can");
+    ck(pet.region == regionOfDex(DEX_FOUNDLING) && regionAvailable(pet.region), "and the egg sector is a playable one");
+    // and with no pack at all nothing is locked: nothing could be drawn either way
+    wipeGame(false);
+    pet.begin();
+    gRegionArt = 0;
+    ck(starterPickable(DEX_YOUNGLING) && starterPickable(DEX_KAADU_CHICK), "with no pack at all, first boot is not a dead end");
+    gRegionArt = allArt;
+  }
+
   printf("%s\n", bad?"FAILURES":"all good");
   return bad?1:0;
 }

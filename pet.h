@@ -484,6 +484,10 @@ static_assert(REGION_COUNT <= 16, "gRegionArt needs a bit per region");
 bool regionAvailable(uint8_t r);
 extern uint16_t gRegionOff;          // the regions switched off, a bit each (NVS "roff")
 bool regionHasPack(uint8_t r);       // its pack is on the card, switched on or not
+// THE answer for first boot, asked by its screens, its taps and Pet::chooseStarter():
+// a starter can be picked only if its sector is playable. With no sector playable at
+// all nothing is locked (nothing could be drawn anyway: the no-sprites path).
+bool starterPickable(int16_t dex);
 void setRegionOn(uint8_t r, bool on);
 
 // Which region a dex number belongs to, or REGION_ALL if somehow none. The
@@ -1225,8 +1229,9 @@ public:
     setAlignment(s == SIDE_DARK ? -ALIGN_START : ALIGN_START);
   }
   void chooseStarter(int16_t dex) {
+    if (!starterPickable(dex)) return;   // its sector's pack is not on the card
     eggTarget = dex; starterPick = false;
-    if (dex >= 1 && dex <= DEX_COUNT) region = regionOfDex(dex);
+    region = regionOfDex(dex);           // playable: starterPickable() said so
     // its cycle starts from the pick, never from a day that was already running
     if (daily()) { dailyDay = lastSeenEpoch ? dailyFirstDay(lastSeenEpoch) : 0; dailyEvos = 0; }
     save();

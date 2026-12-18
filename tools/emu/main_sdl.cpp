@@ -2,6 +2,7 @@
 // and feeds mouse clicks in as touch events. Serial commands come from stdin.
 #include "rtcbat.h"
 #include <SDL.h>   // sdl2-config puts the SDL2 dir on the include path
+#include <cctype>
 #include "Arduino.h"
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
@@ -211,7 +212,8 @@ static int g_shotHour = -1;   // --hour h: photograph at that hour of the day
 static int g_shotSteps = -1;  // --steps n: photograph with n steps walked today
 static const char *g_shotSerial = nullptr;   // --serial "A;B": console commands to run before the photo
 static const char *g_shotTaps = nullptr;     // --taps "x,y;x,y": taps to make before the photo
-static const char *g_shotOpen = nullptr;     // --open "what n": open a screen the --shot list has no name for
+static const char *g_shotOpen = nullptr;
+static const char *g_shotPacks = nullptr;      // --packs tatooine,hoth: only these sector packs are "on the card"     // --open "what n": open a screen the --shot list has no name for
 extern bool mapOpen, shopOpen, bagOpen, walletOpen, hubOpen, foodOpen, bathOpen, sleepOpen, scrubOpen,
   albumOpen, mailOpen, trophyOpen, choresOpen, piggyOpen, diaryOpen, stepsOpen, gymCardOpen, missionsOpen;
 extern uint8_t placeScene, arcadeView, fpMenuCat;
@@ -224,12 +226,24 @@ void drawSplash();
 static int shotMode(const char *screen, const char *out, int lvl, int iv, int dex) {
   setup();
   if (!strcmp(screen, "splash")) { drawSplash(); writePPM(out); return 0; }   // the boot title card
+  if (g_shotPacks) {                             // the emulator has every pack; narrow it like a real card
+    uint16_t m = 0;
+    for (uint8_t r = 0; r < REGION_COUNT; r++) {
+      if (r == REGION_ALL) continue;
+      char lo[16]; size_t k = 0;
+      for (const char *c = REGIONS[r].name; *c && k < sizeof(lo) - 1; c++) lo[k++] = (char)tolower(*c);
+      lo[k] = 0;
+      if (strstr(g_shotPacks, lo)) m |= (uint16_t)(1u << r);
+    }
+    gRegionArt = m;
+  }
   if (g_shotEpoch >= 0) { rtcSetEpoch((uint32_t)g_shotEpoch); pet.lastSeenEpoch = rtcEpoch(); }
   if (g_shotHour >= 0) { rtcSetEpoch(1767225600UL + g_shotHour * 3600UL); pet.lastSeenEpoch = rtcEpoch(); }
   if (g_shotSteps >= 0) pet.setStepsToday((uint32_t)g_shotSteps);
   for (int i = 0; i < 4; i++) loop();          // let the sketch settle
   bool firstBoot = !strcmp(screen, "side") || !strcmp(screen, "class") || !strcmp(screen, "classd") ||
-                   !strcmp(screen, "starter") || !strcmp(screen, "starterd");
+                   !strcmp(screen, "starter") || !strcmp(screen, "starterd") ||
+                   !strcmp(screen, "starterr");
   if (pet.awaitingStarter() && !firstBoot) { pet.chooseSide(SIDE_LIGHT); pet.chooseStarter(FIRST_BOOT_STARTERS[0][0][0]); }
   if (!strcmp(screen, "egg")) {
     // a few species registered, so the lottery is past the starter case and the
@@ -257,10 +271,10 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   }
   // The first boot is side -> class -> starter, and each shot gets there the way a
   // player does: by tapping the rows (110 + i * 78, 70 tall).
-  if (!strcmp(screen, "class") || !strcmp(screen, "starter")) onTap(233, 110 + 35);          // LIGHT
+  if (!strcmp(screen, "class") || !strcmp(screen, "starter") || !strcmp(screen, "starterr")) onTap(233, 110 + 35);   // LIGHT
   if (!strcmp(screen, "classd") || !strcmp(screen, "starterd")) onTap(233, 110 + 78 + 35);   // DARK
   if (!strcmp(screen, "starter")) onTap(233, 110 + 35);                                       // CREATURE
-  if (!strcmp(screen, "starterd")) onTap(233, 110 + 2 * 78 + 35);                             // RECRUIT
+  if (!strcmp(screen, "starterd") || !strcmp(screen, "starterr")) onTap(233, 110 + 2 * 78 + 35);   // RECRUIT
   for (int i = 0; i < 2; i++) loop();          // pick up the sprite for the new species
   cardOpen = galleryOpen = clockOpen = kbOpen = false;
   menuOpen = partyOpen = partyPick = trainOpen = movePickOpen = false;
@@ -510,6 +524,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--taps") && i + 1 < argc) g_shotTaps = argv[++i];
     else if (!strcmp(argv[i], "--epoch") && i + 1 < argc) g_shotEpoch = atol(argv[++i]);
     else if (!strcmp(argv[i], "--open") && i + 1 < argc) g_shotOpen = argv[++i];
+    else if (!strcmp(argv[i], "--packs") && i + 1 < argc) g_shotPacks = argv[++i];
     else if (!strcmp(argv[i], "--wipe")) { remove(save); }
   }
   // Audio preview: no SDL, no board -- just a file you can listen to.

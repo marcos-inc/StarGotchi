@@ -931,6 +931,21 @@ int16_t starterOf(uint8_t side, uint8_t cls, uint8_t i) {
   return FIRST_BOOT_STARTERS[side ? 1 : 0][cls % CLS_COUNT][i % FIRST_BOOT_SHOWN];
 }
 uint8_t starterCountShown() { return FIRST_BOOT_SHOWN; }
+// A class (or a side) can be picked while at least one of its starters can. The rows
+// and the taps both ask these, over starterPickable(), so they cannot disagree.
+bool bootClassPickable(uint8_t side, uint8_t cls) {
+  for (uint8_t i = 0; i < FIRST_BOOT_SHOWN; i++) if (starterPickable(starterOf(side, cls, i))) return true;
+  return false;
+}
+bool bootSidePickable(uint8_t side) {
+  for (uint8_t c = 0; c < CLS_COUNT; c++) if (bootClassPickable(side, c)) return true;
+  return false;
+}
+bool bootRowPickable(uint8_t step, uint8_t i) {
+  if (step == 0) return bootSidePickable(i);
+  if (step == 1) return bootClassPickable(pet.side(), i);
+  return starterPickable(starterOf(pet.side(), gBootClass, i));
+}
 #define STARTER_ROW_Y 110
 #define STARTER_ROW_H 70
 #define STARTER_ROW_GAP 8
@@ -2853,6 +2868,7 @@ void onTap(int16_t x, int16_t y) {
   if (pet.awaitingStarter()) {  // first game: side, then class, then starter
     int i = bootRowAt(x, y, gBootStep < 2 ? (gBootStep == 0 ? 2 : CLS_COUNT) : starterCountShown());
     if (i < 0) return;
+    if (!bootRowPickable(gBootStep, (uint8_t)i)) { sfxPlay(SFX_DENY); return; }   // its pack is missing
     sfxPlay(SFX_TAP);
     if (gBootStep == 0) { pet.chooseSide((uint8_t)i); gBootStep = 1; }
     else if (gBootStep == 1) { gBootClass = (uint8_t)i; gBootStep = 2; }
@@ -5111,15 +5127,18 @@ int bootRowAt(int16_t x, int16_t y, int n) {
 }
 
 // one row: a tinted pill, an optional thumbnail, a name and a line under it
-static void bootRow(int i, uint16_t accent, const char *name, const char *sub, const UiFont &nameFont, int16_t thumbDex) {
+// A locked row (its sector's pack is not on the card) is greyed and says NEEDS PACK:
+// shown, never hidden, so a missing pack reads as a reason rather than an absence.
+static void bootRow(int i, uint16_t accent, const char *name, const char *sub, const UiFont &nameFont, int16_t thumbDex, bool locked = false) {
   int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
+  if (locked) { accent = UI_TRACK_TEXT; sub = T(S_NEED_PACK); }
   gfx->fillRoundRect(70, ry, 326, STARTER_ROW_H, 14, lerp565(accent, UI_WHITE, 6, 8));
   gfx->drawRoundRect(70, ry, 326, STARTER_ROW_H, 14, accent);
   const uint8_t *th = thumbDex ? thumbs.get(thumbDex) : nullptr;   // the thumbnail, if the SD is ready
   if (th) drawThumb(th, 76, ry - 5, 3, false);
   int tx = thumbDex ? 178 : CX;
   int al = thumbDex ? 0 : 1;
-  uiText(nameFont, tx, ry + (sub ? 36 : 45), name, UI_INK, al);
+  uiText(nameFont, tx, ry + (sub ? 36 : 45), name, locked ? UI_TRACK_TEXT : UI_INK, al);
   if (sub) uiTextFit(UIF_TINY, tx, ry + 58, sub, UI_TRACK_TEXT, al, thumbDex ? 210 : 300);
 }
 
@@ -5129,8 +5148,8 @@ void renderSidePick() {
   uiTextFit(UIF_SMALL, CX, 82, T(S_CHOOSE_SIDE), UI_INK, 1, 300);
   const char *nm[2] = { T(S_SIDE_LIGHT), T(S_SIDE_DARK) }; int nw[2] = { 300, 300 };
   const UiFont &f = uiFitAll(UIF_BIG, nm, nw, 2);
-  bootRow(0, TYPE_COL[T_LIGHT], nm[0], T(S_SIDE_LIGHT_SUB), f, 0);
-  bootRow(1, TYPE_COL[T_DARK], nm[1], T(S_SIDE_DARK_SUB), f, 0);
+  bootRow(0, TYPE_COL[T_LIGHT], nm[0], T(S_SIDE_LIGHT_SUB), f, 0, !bootRowPickable(0, 0));
+  bootRow(1, TYPE_COL[T_DARK], nm[1], T(S_SIDE_DARK_SUB), f, 0, !bootRowPickable(0, 1));
   gfx->flush();
 }
 
@@ -5144,7 +5163,7 @@ void renderClassPick() {
   const UiFont &f = uiFitAll(UIF_BIG, nm, nw, CLS_COUNT);
   for (int c = 0; c < CLS_COUNT; c++) {
     int16_t d = starterOf(pet.side(), (uint8_t)c, 0);   // the class wears its first starter
-    bootRow(c, DEX_TBL[d].accent, nm[c], sub[c], f, d);
+    bootRow(c, DEX_TBL[d].accent, nm[c], sub[c], f, d, !bootRowPickable(1, (uint8_t)c));
   }
   gfx->flush();
 }
@@ -5160,7 +5179,7 @@ void renderStarterSelect() {
   for (int i = 0; i < nn; i++) {
     int16_t d = starterOf(pet.side(), gBootClass, i);
     const DexEntry &de = DEX_TBL[d];
-    bootRow(i, de.accent, de.name, typeName(de.type1), nameFont, d);
+    bootRow(i, de.accent, de.name, typeName(de.type1), nameFont, d, !bootRowPickable(2, (uint8_t)i));
   }
   gfx->flush();
 }
