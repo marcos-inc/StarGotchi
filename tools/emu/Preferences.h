@@ -46,12 +46,12 @@ public:
   Preferences &operator=(const Preferences &) = default;
   ~Preferences() { end(); }
   // MATCHES THE HARDWARE: each namespace is its own set of keys, so clear() on
-  // "tamapoke" (New game, WIPE) leaves "wifi", "album" and "tptouch" alone. The
-  // store stays one flat map: "tamapoke" keys are stored bare, as they always were,
+  // "stargotchi" (New game, WIPE) leaves "wifi", "album" and "tptouch" alone. The
+  // store stays one flat map: "stargotchi" keys are stored bare, as they always were,
   // and any other namespace's under "<ns>/<key>".
   std::string ns;
   bool begin(const char *name, bool = false) {
-    ns = (name && strcmp(name, "tamapoke")) ? name : "";
+    ns = (name && strcmp(name, "stargotchi")) ? name : "";
     h = ++nextHandle(); started = true; return true;
   }
   std::string K(const char *k) const { return ns.empty() ? std::string(k) : ns + "/" + k; }

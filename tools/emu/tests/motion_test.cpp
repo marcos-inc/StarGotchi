@@ -35,7 +35,7 @@ extern float gAccX, gAccY, gAccZ, gLevelX, gLevelY, brkPad, rllX, rllY, rllVX, r
 
 static int bad=0;
 static void ck(bool ok,const char*w){printf("%s  %s\n",ok?"PASS":"FAIL",w); if(!ok)bad++;}
-#define SET_MOTION 12
+#include "uienums.h"
 #define SET_X (233 - 152 + 90)
 #define AUTO_X (233 + 36 + 58)
 #define BTN_Y (228 + 23)
@@ -72,7 +72,7 @@ int main(){
   setup();
   for(int i=0;i<4;i++) render();
   readyPet(); pet.saveNow();
-  setLang(LANG_EN);
+  loadLang();
 
   openPage();
   gfx->frameReady=false; render();

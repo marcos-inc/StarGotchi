@@ -24,7 +24,7 @@ static void ck(bool ok,const char*w){printf("%s  %s\n",ok?"PASS":"FAIL",w); if(!
 
 int main(){
   // --- a save worth losing: a raised creature, a full party, a filled box,
-  // both ladders, a Pokedex with holes in it, a named trainer
+  // both ladders, a Databank with holes in it, a named trainer
   Pet pet;
   pet.begin();
   pet.dbgHatchAs(6,true);
@@ -48,7 +48,7 @@ int main(){
     m.ivAtk=m.ivDef=m.ivSpe=m.ivHp=11; party.box[i]=m; }
   party.boxSave();
   // the Nursery: two parents visiting, and an egg they left last week
-  pet.nursery.aDex = 3; pet.nursery.bDex = 134; pet.nursery.aIv[0] = 29; pet.nursery.bShiny = 1;
+  pet.nursery.aDex = 3; pet.nursery.bDex = 84; pet.nursery.aIv[0] = 29; pet.nursery.bShiny = 1;
   pet.nursery.since = 1793570433; pet.nursery.week = 2963;
   pet.nursery.eggDex = 1; pet.nursery.eggIv[3] = 27; pet.nursery.eggA = 3; pet.nursery.eggB = 9;
   // trophies both sides of bit 16 (phase 27 widened them), and the arcade
@@ -124,10 +124,10 @@ int main(){
   ck(p2.bond==77 && p2.careMistakes==2 && p2.weight==55, "bond, mistakes, weight");
   // A superset, not an equality: begin() re-registers the LIVE species on every
   // load (pet.cpp:1011, seeding the dex for saves older than it existed), so
-  // Charizard's bit is set on top of whatever was restored. What the backup
+  // the live creature's bit is set on top of whatever was restored. What the backup
   // owes us is that no bit is LOST.
   ck((p2.dexReg[0] & 0x5A)==0x5A && p2.dexReg[9]==0xC3 &&
-     (p2.dexShinyReg[3] & 0x11)==0x11, "the Pokedex, holes and all");
+     (p2.dexShinyReg[3] & 0x11)==0x11, "the Databank, holes and all");
   ck((p2.dexReg[0] & ~0x5A) == 0x20,
      "and the only extra bit is the live creature re-registering itself");
   bool moves = true;
@@ -135,7 +135,7 @@ int main(){
   ck(moves, "and the moveset");
   ck(p2.trophies == ((1UL << TRO_MEALS) | (1UL << TRO_ROUTE) | (1UL << TRO_PRIZES)), "trophies on both sides of bit 16");
   ck(p2.tickets == 321 && p2.weekHi[MINI_MOLE] == 17, "the arcade's tickets and weekly bests");
-  ck(p2.nursery.aDex==3 && p2.nursery.bDex==134 && p2.nursery.aIv[0]==29 && p2.nursery.bShiny==1 &&
+  ck(p2.nursery.aDex==3 && p2.nursery.bDex==84 && p2.nursery.aIv[0]==29 && p2.nursery.bShiny==1 &&
      p2.nursery.since==1793570433 && p2.nursery.week==2963, "the two at the Nursery");
   ck(p2.nursery.eggDex==1 && p2.nursery.eggIv[3]==27 && p2.nursery.eggA==3 && p2.nursery.eggB==9,
      "and the egg they left");
@@ -158,10 +158,10 @@ int main(){
 
   // --- a backup from before the big box: 18 slots in the "box" key and no "bxall"
   {
-    Preferences o; o.begin("tamapoke", false);
+    Preferences o; o.begin("stargotchi", false);
     o.remove("bxall");
     PartyMon old[BOX_LEGACY_SLOTS];
-    old[0].dex = 25; old[0].level = 33; old[17].dex = 150; old[17].level = 70;
+    old[0].dex = 25; old[0].level = 33; old[17].dex = 90; old[17].level = 70;
     o.putBytes("box", old, sizeof(old));
     uint8_t hp[BOX_LEGACY_SLOTS]; memset(hp, 100, sizeof(hp)); hp[17] = 40;
     o.putBytes("phbx", hp, sizeof(hp));
@@ -172,7 +172,7 @@ int main(){
     ck(saveImport(buf, n), "over a full box");
     ck(saveImport(ob, on), "it restores");
     Party q3; q3.begin();
-    ck(q3.boxCount()==2 && q3.box[0].dex==25 && q3.box[17].dex==150 && q3.boxHpPct[17]==40,
+    ck(q3.boxCount()==2 && q3.box[0].dex==25 && q3.box[17].dex==90 && q3.boxHpPct[17]==40,
        "its two are in the box and nothing is left of the full one");
     ck(!nvs().count("box") && !nvs().count("phbx") && nvs().count("bxall"), "and they moved to the box store");
     Party q4; q4.begin();

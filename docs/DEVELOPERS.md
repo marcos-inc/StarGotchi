@@ -41,7 +41,7 @@ bash tools/flash.sh --monitor
 
 ### Run it on your computer
 
-`tools/emu/` compiles the **real firmware** — `TamaPoke.ino`, `pet.cpp`,
+`tools/emu/` compiles the **real firmware** — `StarGotchi.ino`, `pet.cpp`,
 `i18n.cpp`, `party.cpp`, unmodified — into a clickable desktop app, stubbing only
 the hardware. Click to touch, drag to swipe, type serial commands in the
 terminal, and `--fast 60` runs a whole 3-day life in about an hour.
@@ -49,7 +49,7 @@ terminal, and `--fast 60` runs a whole 3-day life in about an hour.
 ```bash
 brew install sdl2          # Debian: apt install libsdl2-dev
 bash tools/emu/build.sh
-tools/emu/tamapoke-emu --scale 2 --fast 60
+tools/emu/stargotchi-emu --scale 2 --fast 60
 ```
 
 There's a headless `--shot` mode for screenshots too. See
@@ -90,7 +90,7 @@ above). `pack_pmd.py` also takes individual dex numbers, e.g. `pack_pmd.py 7 25`
 - **PMD SpriteCollab** (everything — main screen, stat card, minigame **and the
   Pokédex grid + detail view**): behaviour sprites — `tools/pack_pmd.py` packs
   actions (Idle, Walk L/R, Sleep, Eat, Hurt, Attack, Pose, Nod, DeepBreath) into
-  the multi-action **TPK2** format (`/mons/pNNN.bin`). The engine in `TamaPoke.ino`
+  the multi-action **TPK2** format (`/mons/pNNN.bin`). The engine in `StarGotchi.ino`
   makes the creature wander, gesture, curl up to sleep, chew and wince. Anchored by
   the feet (lowest content row), not the canvas. The Pokédex thumbnails
   (`thumbs.bin`, TPTH) are derived from these by `tools/make_thumbs.py`.
@@ -117,7 +117,7 @@ Pidgeot has 101 Speed here, not the 91 it had in Red/Blue. `gen_dex.py` emits
 
 ## Layout
 
-- `TamaPoke.ino` — init, game loop, render of every screen, gestures, serial console, audio
+- `StarGotchi.ino` — init, game loop, render of every screen, gestures, serial console, audio
 - `pet.h` / `pet.cpp` — pet state and logic (stats, evolution, life cycle, streak/bond/medals, NVS)
 - `party.h` / `party.cpp` — the 6 retired pets kept from farewells and releases
 - `sdmon.h` / `sdmon.cpp` — TPK1 (animated) and TPK2 (PMD) sprites + thumbnails, and file reception over USB (PUT/LS)

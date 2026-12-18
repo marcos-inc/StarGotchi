@@ -5,9 +5,9 @@
 //
 //     Pet foe; foe.dbgHatchAs(dex, false);
 //
-// hatch() ends with save(), and EVERY Pet shares the one "tamapoke" NVS
+// hatch() ends with save(), and EVERY Pet shares the one "stargotchi" NVS
 // namespace -- so that landed on the player's STORED creature, and
-// registerSpecies() added the opponent to their Pokedex on the way past. The
+// registerSpecies() added the opponent to their Databank on the way past. The
 // live object in RAM was untouched, so the game looked normal until the board
 // rebooted or was flashed and came up with the FOE as the player's pet.
 //
@@ -40,7 +40,7 @@ int main(){
   // the battle builds its opponent exactly as the firmware does
   {
     Pet foe;
-    foe.dbgHatchAs(95, false);           // ONIX, as Brock brings
+    foe.dbgHatchAs(DEX_WAMPA, false);    // a boss's creature
     foe.ivAtk = foe.ivDef = foe.ivSpe = foe.ivHp = 16;
     foe.ageMinutes = 60UL*13;
     foe.relearnFromLevel();
@@ -52,7 +52,7 @@ int main(){
     ck(p.level() == 73, "at its own level, not the opponent's");
     ck(p.ivAtk==30 && p.ivDef==29 && p.ivSpe==28 && p.ivHp==27, "with its own IVs");
     ck(!strcmp(p.nick,"REAL"), "and its own name");
-    ck(!p.isRegistered(95), "and the opponent is NOT added to the Pokedex for being fought");
+    ck(!p.isRegistered(95), "and the opponent is NOT added to the Databank for being fought");
     ck(p.isRegistered(6), "while the creature actually raised still is");
   }
   // and the guard must not break a real save

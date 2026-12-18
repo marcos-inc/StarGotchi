@@ -17,7 +17,7 @@ function makeSave(size = 400, chunk = 48) {
   for (let i = 8; i < size - 2; i++) b[i] = (i * 37) & 0xFF;
   const c = crc16(b, size - 2);
   b[size - 2] = c & 0xFF; b[size - 1] = c >> 8;
-  const lines = [`# TamaPoke save, ${size} bytes. Paste this whole block back.`];
+  const lines = [`# StarGotchi save, ${size} bytes. Paste this whole block back.`];
   for (let i = 0; i < size; i += chunk) lines.push('IMPORT ' + hexOf(b.subarray(i, i + chunk)));
   lines.push('IMPORT');
   return lines;
@@ -49,7 +49,7 @@ ck(!passes([...good.slice(0, 5), 'IMPORT']), 'whole lines missing from the middl
   ck(!passes(l), 'one changed digit is refused');
 }
 {
-  const l = [...good]; l[0] = '# TamaPoke save, 999 bytes.';
+  const l = [...good]; l[0] = '# StarGotchi save, 999 bytes.';
   ck(!passes(l), 'a wrong byte count is refused');
 }
 {

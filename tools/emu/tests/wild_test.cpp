@@ -105,7 +105,7 @@ static void ruleTests() {
       if (DEX_TBL[d].rarity != R_COMUN) rightTier = false;
     }
   }
-  ck(allFound, "every region has common Pokemon");
+  ck(allFound, "every region has common companion");
   ck(inRegion, "and the pick stays in its region");
   ck(rightTier, "and of the rarity asked for");
   bool skip = true;
@@ -113,7 +113,7 @@ static void ruleTests() {
     if (wildPickSpecies(1, 151, R_COMUN, roll, noOdd) % 2) skip = false;
   ck(skip, "a species without sprites is never picked");
   ck(wildPickSpecies(1, 151, R_COMUN, 5, nobody) == 0, "nobody available: no encounter");
-  ck(wildPickSpecies(1, 9999, R_COMUN, 5, everyone) > 0, "a range past the Pokedex is safe");
+  ck(wildPickSpecies(1, 9999, R_COMUN, 5, everyone) > 0, "a range past the Databank is safe");
 }
 
 static void fresh(Pet &p) {
@@ -161,7 +161,7 @@ static void encounterTests() {
     ck(!p.wildFreeLeft(), "and is still used up");
   }
   { Pet p; fresh(p);        // the starter balls, once
-    { Preferences pr; pr.begin("tamapoke", false); pr.remove("wkit"); pr.remove("wbal"); pr.end(); }
+    { Preferences pr; pr.begin("stargotchi", false); pr.remove("wkit"); pr.remove("wbal"); pr.end(); }
     Pet q; q.begin();
     ck(q.wildBalls[0] == WILD_STARTER_BALLS && q.wildKit == 1, "a save without them gets 5 Poke Balls");
     q.wildBalls[0] = 2; q.lastSeenEpoch = D0; q.saveSteps();
@@ -258,14 +258,14 @@ static void flowTests() {
   btlThrowWith(0, 0);
   ck(btlOver && btlWon, "a catch ends the fight");
   ck(party.count() == team + 1 && party.boxCount() == boxN, "it joins the team");
-  ck(pet.isRegistered(dex), "and the Pokedex");
+  ck(pet.isRegistered(dex), "and the Databank");
   ck(audioMusicNow() == MUS_VICTORY, "the win tune plays");
   battleTap(233, 330);
   while (btlMsgCount && battleOpen) battleTap(233, 330);
   ck(!battleOpen && audioMusicNow() == MUS_NONE, "tapping out of a won fight stops the music");
   closeBattle();
 
-  // team full: to the box, and shiny in the Pokedex
+  // team full: to the box, and shiny in the Databank
   readyBall();
   startWildBattle();
   while (!party.isFull()) { PartyMon m; m.dex = 1; m.level = 5; party.add(m); }
@@ -376,7 +376,7 @@ static void flowTests() {
     readyBall();
     pet.wildBalls[0] = 7; pet.wildBalls[1] = 3; pet.wildBalls[2] = 1; pet.wildCharges = 2; pet.wildStepBank = 321;
     pet.saveSteps();
-    Preferences pr; pr.begin("tamapoke", false);
+    Preferences pr; pr.begin("stargotchi", false);
     pr.putBytes("wbal", pet.wildBalls, sizeof(pet.wildBalls));
     pr.end();
     Pet q; q.begin();

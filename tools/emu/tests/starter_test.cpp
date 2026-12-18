@@ -1,16 +1,15 @@
-// First boot: pick a region, then pick a starter from it.
+// First boot: pick a side, then a class, then one of three starters.
 //
-// The screen is two steps now, and the thing worth pinning is that it reads its
-// species from dex.h's per-region starter arrays rather than a copy. Those same
-// arrays are the pool a region's FIRST EGG is drawn from (pet.cpp rollInRegion),
-// where Kanto's five deliberately include Pikachu and Eevee -- so the array must
-// not be trimmed to match the screen, and the screen must not drift if somebody
-// reorders the array. This test is the thing standing between those two.
+// The screens read their species from dex.h's FIRST_BOOT_STARTERS, generated
+// from tools/sw_data.py, never from a copy -- this test pins the table AND
+// drives the real taps, so a reorder of the data or a drifted hit area fails
+// here instead of changing the first screen anyone sees.
 #include "Arduino.h"
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
 #include "pet.h"
 #include "party.h"
+#include "uienums.h"
 #include <cstdio>
 #include <cstring>
 uint32_t g_seed=29; FakeSerial Serial; FakeESP ESP; FakeWire Wire;
@@ -19,79 +18,70 @@ int FakeSerial::available(){return 0;} String FakeSerial::readStringUntil(char){
 void FakeESP::restart(){exit(0);}
 
 void setup(); void render(); void onTap(int16_t x, int16_t y);
-int16_t starterOf(uint8_t region, uint8_t i);
-uint8_t starterCountShown(uint8_t region);
+int16_t starterOf(uint8_t side, uint8_t cls, uint8_t i);
+uint8_t starterCountShown();
+uint8_t uiCurrentScreen();
 extern Pet pet;
+extern uint8_t gBootStep;
 
 static int bad=0;
 static void ck(bool ok,const char*w){printf("%s  %s\n",ok?"PASS":"FAIL",w); if(!ok)bad++;}
 
-// where renderRegionPick draws row i, and where renderStarterSelect draws row i
-static int regionRowY(int i){ return 108 + i*72 + 30; }
-static int starterRowY(int i){ return 110 + i*(70+8) + 35; }
+// where bootRow() draws row i on all three screens
+static int rowY(int i){ return 110 + i*(70+8) + 35; }
 
 int main(){
   setup();
   render();
   ck(pet.awaitingStarter(), "a brand new save asks for a starter");
 
-  // --- the canonical trio, pinned. Reordering REGIONS[].starters would change
-  // the first screen anyone sees, and nothing else would notice.
-  const int16_t want[3][3] = { {1,4,7}, {152,155,158}, {252,255,258} };
-  for (uint8_t r = 0; r < 3; r++) {
-    bool ok = starterCountShown(r) == 3;
-    for (uint8_t i = 0; i < 3; i++) if (starterOf(r,i) != want[r][i]) ok = false;
-    char m[64]; snprintf(m,sizeof(m),"%s offers its canonical three", REGIONS[r].name);
-    ck(ok, m);
-  }
-
-  // --- and every one of them really belongs to that region's dex range
-  {
-    bool ok = true;
-    for (uint8_t r = 0; r < 3; r++)
-      for (uint8_t i = 0; i < starterCountShown(r); i++) {
-        int16_t d = starterOf(r,i);
-        if (d < REGIONS[r].lo || d > REGIONS[r].hi) ok = false;
+  // --- the trios, pinned by name
+  const int16_t want[2][CLS_COUNT][3] = {
+    { { DEX_KAADU_CHICK, DEX_TAUN_CALF, DEX_LOTH_KIT },
+      { DEX_ASTRO_MK_I, DEX_PROBE_MK_I, DEX_MED_MK_I },
+      { DEX_YOUNGLING, DEX_CADET, DEX_FOUNDLING } },
+    { { DEX_EMBERLING, DEX_TUK_ATA_PUP, DEX_BOARWOLF_PUP },
+      { DEX_BATTLE_MK_I, DEX_PROBE_MK_I, DEX_HUNTER_MK_I },
+      { DEX_SITH_HOPEFUL, DEX_CADET, DEX_FOUNDLING } },
+  };
+  bool pinned = starterCountShown() == 3, fits = true;
+  for (uint8_t sd = 0; sd < 2; sd++)
+    for (uint8_t c = 0; c < CLS_COUNT; c++)
+      for (uint8_t i = 0; i < 3; i++) {
+        int16_t d = starterOf(sd, c, i);
+        if (d != want[sd][c][i]) pinned = false;
+        // a starter is the first form of its line, of the class it is listed under
+        if (d < 1 || d > DEX_COUNT || DEX_TBL[d].cls != c || DEX_TBL[d].stage != 0 ||
+            DEX_TBL[d].rarity == R_EVO) fits = false;
       }
-    ck(ok, "and each sits inside its own region's range");
-  }
+  ck(pinned, "each side offers its three per class, in order");
+  ck(fits, "and every one is a first form, of the class it is offered as");
 
-  // --- Kanto's egg pool is NOT trimmed to what the screen shows. This is the
-  // one that fails if somebody "tidies" dex.h to match the choice screen.
-  ck(REGIONS[0].starterCount > starterCountShown(0),
-     "Kanto's egg pool still holds more than the three on screen");
-  {
-    bool pika=false, eevee=false;
-    for (uint8_t i=0;i<REGIONS[0].starterCount;i++){
-      if (REGIONS[0].starters[i]==25) pika=true;
-      if (REGIONS[0].starters[i]==133) eevee=true;
-    }
-    ck(pika && eevee, "Pikachu and Eevee are still reachable as a first egg");
-  }
-
-  // --- drive the real two-step flow through onTap: Johto, then its middle one
-  onTap(233, regionRowY(1));                  // JOHTO
-  ck(pet.region == 1, "tapping a region on the first screen sets the egg region");
-  ck(pet.awaitingStarter(), "and does not choose a creature by itself");
-
-  render();                                   // now the starter list
-  onTap(233, starterRowY(1));                 // CYNDAQUIL
+  // --- drive the real three-step flow through onTap: Dark, Droid, the third one
+  ck(uiCurrentScreen() == SCR_SIDE, "first boot opens on the side");
+  onTap(233, 30);                               // above every row
+  ck(gBootStep == 0 && pet.awaitingStarter(), "a tap that misses every row does nothing");
+  onTap(233, rowY(1));                          // DARK
+  ck(pet.side() == SIDE_DARK && pet.alignment() == -ALIGN_START, "tapping Dark picks the side and starts the meter Dark");
+  render();
+  ck(uiCurrentScreen() == SCR_CLASS, "then it asks for a class");
+  ck(pet.awaitingStarter(), "and has not chosen a companion by itself");
+  onTap(233, rowY(CLS_DROID));                  // DROID
+  render();
+  ck(uiCurrentScreen() == SCR_STARTER, "then the three starters");
+  onTap(233, rowY(2));                          // HUNTER MK I
   ck(!pet.awaitingStarter(), "tapping a starter finishes the first boot");
-  ck(pet.eggPeek() == 155, "and it is the one that was tapped, from that region");
+  ck(pet.eggPeek() == DEX_HUNTER_MK_I, "and it is the one that was tapped, for that side and class");
+  ck(pet.region == regionOfDex(DEX_HUNTER_MK_I), "the egg region follows the starter's sector");
 
-  // the egg really is Johto's, which is the whole point of choosing first
-  ck(pet.eggPeek() >= REGIONS[1].lo && pet.eggPeek() <= REGIONS[1].hi,
-     "the waiting egg belongs to the region that was picked");
-
-  // --- and it survives a reload: region is persisted, the flow is not repeated
+  // --- and it survives a reload: the choice is saved, the flow is not repeated
   {
     Pet again; again.begin();
-    ck(again.region == 1, "the region choice is saved");
+    ck(again.side() == SIDE_DARK && again.alignment() == -ALIGN_START, "the side and alignment are saved");
     ck(!again.awaitingStarter(), "and the first boot does not run a second time");
   }
 
-  // --- a tap that misses every row must do nothing rather than pick row 0.
-  // Starting over: an empty Pokedex is what makes it a first boot.
+  // --- the Light side's flow lands on a Light starter
   {
     pet.factoryReset();
     Pet fresh; fresh.begin();

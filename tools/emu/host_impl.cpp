@@ -39,26 +39,15 @@ static uint8_t *slurp(const std::string &path, uint32_t *size) {
   return b;
 }
 
-bool megaArtOnCard(int16_t dex) {
-  char p[64], q[40];
-  if (!megaHas(dex)) return false;
-  megaPath(q, sizeof(q), dex);                          // "/mons/mNNN.bin": the host folder is the mons folder
-  snprintf(p, sizeof(p), "%s%s", g_spriteDir.c_str(), q + 5);
-  FILE *f = fopen(p, "rb");
-  if (!f) return false;
-  fclose(f);
-  return true;
-}
 
-bool PmdMon::load(int16_t dexNum, bool shiny, bool mega) {
+bool PmdMon::load(int16_t dexNum, bool shiny) {
   if (dexNum < 1 || dexNum > 999) return false;
   unload();
   char p[64];
-  if (mega) { char q[40]; megaPath(q, sizeof(q), dexNum); snprintf(p, sizeof(p), "%s%s", g_spriteDir.c_str(), q + 5); }
-  else snprintf(p, sizeof(p), "%s/p%s%03u.bin", g_spriteDir.c_str(), shiny ? "s" : "", (unsigned)dexNum);
+  snprintf(p, sizeof(p), "%s/p%s%03u.bin", g_spriteDir.c_str(), shiny ? "s" : "", (unsigned)dexNum);
   uint32_t size = 0;
   blob = slurp(p, &size);
-  if (!blob && !mega) {
+  if (!blob) {
     snprintf(p, sizeof(p), "%s/p%03u.bin", g_spriteDir.c_str(), (unsigned)dexNum);
     blob = slurp(p, &size);
   }
@@ -233,7 +222,7 @@ bool linkNowBeginRaw(LinkNowRx rx, void *ctx, uint16_t *myId) {
   g_emuFriend.id = 0x0E02;
   g_emuFriend.rnd = emuRnd;
   g_emuFriend.send = emuFriendSend;
-  g_emuFriend.begin(133, false, "EEVEE", 151);
+  g_emuFriend.begin(DEX_LOTH_CAT, false, "LOTH-CAT", 151);
   return true;
 }
 void linkNowSend(void *, const uint8_t *b, uint8_t n) {

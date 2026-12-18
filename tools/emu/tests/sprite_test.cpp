@@ -1,13 +1,14 @@
-// Which sprite file actually gets opened.
+// Which sprite file actually gets opened, and whether every companion can be
+// drawn doing everything the firmware asks of it.
 //
-// PmdMon::load() took a uint8_t while the dex reached 386, so every species
-// from 256 up wrapped into Kanto: a MARSHTOMP (258) opened p002.bin and stood
-// there as an IVYSAUR. Reported from a board, because nothing here looked.
+// Upstream, PmdMon::load() took a uint8_t while the dex passed 255, so a
+// species opened somebody else's file and stood there as them -- reported from
+// a board, because nothing looked. So this checks EVERY companion comes back as
+// itself, by comparing PIXELS (m.dex only records what was asked for).
 //
-// It is the third time this exact trap has been sprung -- DexEntry::evolvesTo
-// and TrainerMon::dex were both uint8_t when the expansion landed -- so this
-// checks EVERY species can be asked for and comes back as itself, rather than
-// spot-checking the one that was reported.
+// StarGotchi draws its own art (tools/sprites_sw), so it also checks the
+// pipeline's promise: every companion has all PMD_NACTS actions, in its normal
+// paint and its rare paint, and the rare paint really is different.
 #include "Arduino.h"
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
@@ -26,61 +27,63 @@ void emuSetSpriteDir(const char *);
 static int bad=0;
 static void ck(bool ok,const char*w){printf("%s  %s\n",ok?"PASS":"FAIL",w); if(!ok)bad++;}
 
+static bool samePixels(const PmdMon &a, const PmdMon &b) {
+  const PmdAct &x = a.acts[PMD_IDLE], &y = b.acts[PMD_IDLE];
+  if (a.palCount != b.palCount || memcmp(a.pal, b.pal, a.palCount * sizeof(uint16_t))) return false;
+  if (x.w != y.w || x.h != y.h || x.frames != y.frames) return false;
+  return !memcmp(x.data, y.data, (size_t)x.w * x.h * x.frames);
+}
+
 int main(){
   emuSetSpriteDir(SPRITE_DIR);
 
-  // the exact creature that was reported, and the exact one it turned into
+  // EVERY companion: loads, is itself, has every action in both paints
   {
-    PmdMon a, b;
-    bool okA = a.load(258, false);      // MARSHTOMP
-    bool okB = b.load(2, false);        // IVYSAUR
-    ck(okA, "a Hoenn sprite loads at all");
-    ck(okA && a.dex == 258, "and it is MARSHTOMP, not whatever 258 truncates to");
-    if (okA && okB) {
-      bool same = a.palCount == b.palCount &&
-                  !memcmp(a.pal, b.pal, a.palCount * sizeof(uint16_t));
-      ck(!same, "MARSHTOMP's pixels are not IVYSAUR's");
-    }
-    a.unload(); b.unload();
-  }
-
-  // EVERY species: asked for by number, comes back as itself
-  {
-    int loaded = 0, wrong = 0, missing = 0;
+    int loaded = 0, wrong = 0, missing = 0, noAct = 0, noRare = 0, rareSame = 0, empty = 0;
     for (int16_t d = 1; d <= DEX_COUNT; d++) {
-      PmdMon m;
-      if (!m.load(d, false)) { missing++; continue; }
+      PmdMon m, r;
+      if (!m.load(d, false)) { missing++; printf("      %d %s: no sprite\n", d, DEX_TBL[d].name); continue; }
       loaded++;
       if (m.dex != d) { wrong++; if (wrong < 4) printf("      asked %d, got %d\n", d, m.dex); }
-      m.unload();
+      for (uint8_t a = 0; a < PMD_NACTS; a++) {
+        if (!m.has(a)) { noAct++; if (noAct < 4) printf("      %s lacks action %u\n", DEX_TBL[d].name, a); continue; }
+        // a frame that is all transparent would draw nothing at all
+        const PmdAct &ac = m.acts[a];
+        bool any = false;
+        for (uint32_t i = 0; i < (uint32_t)ac.w * ac.h && !any; i++) if (ac.data[i] != 0xFF) any = true;
+        if (!any) empty++;
+      }
+      if (!r.load(d, true)) noRare++;
+      else {
+        for (uint8_t a = 0; a < PMD_NACTS; a++) if (!r.has(a)) noAct++;
+        if (r.palCount == m.palCount && !memcmp(r.pal, m.pal, m.palCount * sizeof(uint16_t))) rareSame++;
+      }
+      m.unload(); r.unload();
     }
-    printf("      %d sprites loaded, %d missing from the pack\n", loaded, missing);
-    ck(loaded > 300, "most of the dex has a sprite to check");
-    ck(wrong == 0, "every species that loads is the species that was asked for");
+    printf("      %d sprites loaded, %d missing\n", loaded, missing);
+    ck(missing == 0 && loaded == DEX_COUNT, "every companion has a sprite");
+    ck(wrong == 0, "and each that loads is the one that was asked for");
+    ck(noAct == 0, "with every action the firmware plays");
+    ck(empty == 0, "none of which is an empty frame");
+    ck(noRare == 0, "and a rare-paint sprite too");
+    ck(rareSame == 0, "whose colours really differ from the normal paint");
   }
 
-  // THE assertion that actually bites. m.dex only records what was ASKED for,
-  // so a truncation inside the filename alone would slip past it -- proven by
-  // putting the bug back and watching that check still pass. This compares the
-  // PIXELS of every species past 255 against the Kanto species it would wrap
-  // onto, which is the thing that was really going wrong on the panel.
+  // THE assertion that bites: neighbours do not share pixels. A file opened
+  // under the wrong number would draw the same picture twice.
   {
-    int checked = 0, collided = 0;
-    for (int16_t d = 256; d <= DEX_COUNT; d++) {
-      PmdMon hi, lo;
-      if (!hi.load(d, false)) continue;
-      if (!lo.load((int16_t)(d - 256), false)) { hi.unload(); continue; }
+    int collided = 0, checked = 0;
+    for (int16_t d = 2; d <= DEX_COUNT; d++) {
+      PmdMon a, b;
+      if (!a.load(d, false) || !b.load((int16_t)(d - 1), false)) continue;
       checked++;
-      if (hi.palCount == lo.palCount &&
-          !memcmp(hi.pal, lo.pal, hi.palCount * sizeof(uint16_t))) {
-        if (collided < 3) printf("      dex %d draws the same pixels as %d\n", d, d - 256);
-        collided++;
-      }
-      hi.unload(); lo.unload();
+      if (samePixels(a, b)) { if (collided < 3) printf("      dex %d draws the same pixels as %d\n", d, d - 1); collided++; }
+      a.unload(); b.unload();
     }
-    printf("      compared %d species past 255 against their wrap-around twin\n", checked);
-    ck(checked > 100, "the whole back half of the dex is reachable");
-    ck(collided == 0, "and none of them draws the Kanto species it would truncate to");
+    ck(checked == DEX_COUNT - 1 && collided == 0, "no companion draws the same pixels as its neighbour");
+    PmdMon a, b;
+    a.load(DEX_LOTH_KIT, false); b.load(DEX_LOTH_KIT, false);
+    ck(samePixels(a, b), "(and the same one twice does, so that check can fail)");
   }
 
   // and nonsense is refused rather than opening some other creature's file
@@ -88,7 +91,8 @@ int main(){
     PmdMon m;
     ck(!m.load(0, false), "dex 0 loads nothing");
     ck(!m.load(-1, false), "nor a negative dex");
-    ck(!m.load(9999, false), "nor one past the table");
+    ck(!m.load(DEX_COUNT + 1, false), "nor one past the table");
+    ck(!m.load(9999, false), "nor one far past it");
   }
 
   printf("%s\n", bad?"FAILURES":"all good");

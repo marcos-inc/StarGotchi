@@ -1,7 +1,7 @@
 // The LAN battle as the sketch actually wires it: what squad you fight with,
 // what the guest is allowed to do, and whether a result off the wire lands on
 // the right creature. The protocol itself is link_test's job; this is the half
-// that lives in TamaPoke.ino and that link_test cannot reach.
+// that lives in StarGotchi.ino and that link_test cannot reach.
 //
 // The radio is still untested -- it needs two boards. Everything on either side
 // of it is checked here.
@@ -71,9 +71,9 @@ int main(){
   lan.begin(true,"HOST");
   snprintf(lan.peerName,sizeof(lan.peerName),"%s","RIVAL");
   lan.addMon(mon(9,50,"SHELL"));
-  lan.addMon(mon(143,50,"SNORE"));
+  lan.addMon(mon(DEX_GORAX,50,"GORAX"));
   lan.theirs[0]=mon(6,50,"BLAZE");
-  lan.theirs[1]=mon(65,50,"SPOON");
+  lan.theirs[1]=mon(65,50,"WANDERER");
   lan.theirsN=2;
   lan.state=LINK_READY;
   lan.send=capture;
@@ -85,7 +85,7 @@ int main(){
   // of what the peer was told we have -- which is exactly the desync to avoid.
   ck(btlSquadN==2, "the squad is the advertised one, not the current party");
   ck(btlYou.dex==9 && btlYou.level==50, "and leads with what we sent");
-  ck(!strcmp(btlSquad[1].name,"SNORE"), "including the rest of it");
+  ck(!strcmp(btlSquad[1].name,"GORAX"), "including the rest of it");
   ck(btlFoe.dex==6 && btlFoe.hp==btlFoe.maxHp, "the rival leads with theirs, at full health");
 
   // --- the peer's team is LIVE, not rebuilt each time it is looked at
