@@ -55,7 +55,7 @@ bool batBegin() {
   else pmu.setSysPowerDownVoltage(BAT_HW_CUTOFF_MV);   // the PMU cuts at 3.1 V as a backstop
   if (pmuOk) {                                        // the value shown before the last reboot
     Preferences bp;
-    bp.begin("tamapoke", true);
+    bp.begin("stargotchi", true);
     batGauge.restore(bp.getChar("bpc", -1));
     bp.end();
   }
@@ -91,7 +91,7 @@ static void saveGauge(bool force) {
   uint32_t now = millis();
   if (!force && (now - savedAt < 300000UL || (savedPct >= 0 && abs(v - savedPct) < 2 && v != 100 && v != 0))) return;
   Preferences bp;
-  if (!bp.begin("tamapoke", false)) return;
+  if (!bp.begin("stargotchi", false)) return;
   bp.putChar("bpc", (int8_t)v);
   bp.end();
   savedPct = v; savedAt = now ? now : 1;

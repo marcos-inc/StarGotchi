@@ -1,25 +1,26 @@
 #pragma once
 #include <stdint.h>
-#include "mega.h"
 
 // The Mine (map page 3): tap the rock until it breaks. Strong miners break it in fewer taps.
-// A dig costs energy and there are a few a day. The loot: coins, food, seeds, Mega Stone shards
-// (SHARDS_PER_STONE make a stone, kept to MEGA_STONE_MAX) and, rarely, a fossil egg.
+// A dig costs energy and there are a few a day. The loot: coins, food, seeds, crystal shards
+// (SHARDS_PER_STONE make a crystal, kept to CRYSTAL_MAX) and, rarely, a fossil egg.
 // The idea follows Mu-Muu/TamaPoke (MIT, see CREDITS.md); the rules, the numbers and the art are ours.
 //
-// Pure logic with host tests (mine_test.cpp). Dex numbers and type ids are plain numbers here so
-// the header needs neither dex.h nor the Pet.
+// Pure logic with host tests (mine_test.cpp). The ancient-egg species come from dex.h
+// (ANCIENT_EGG_DEX, generated from sw_data.py), never a second copy of them here.
+#include "dex.h"
 
 #define MINE_DIGS_PER_DAY 5
 #define MINE_ENERGY_COST 10
 #define MINE_MIN_ENERGY 10          // too tired below this
 #define SHARDS_PER_STONE 10
+#define CRYSTAL_MAX 3            // crystals that can be kept
 
-// types as in dex.h PkType: fire 1, fighting 6, ground 8, ice 5, rock 12, steel 16
+// diggers: tech (drills), blade, thermal and beast break rock fastest
 static inline uint8_t mineTapsFor(uint8_t type1, uint8_t type2, uint16_t atk) {
   auto rank = [](uint8_t t) -> int {
-    if (t == 12 || t == 16 || t == 6 || t == 1) return 8;      // rock, steel, fighting, fire
-    if (t == 8 || t == 5) return 10;                           // ground, ice
+    if (t == T_TECH || t == T_BLADE || t == T_THERMAL || t == T_BEAST) return 8;
+    if (t == T_BLASTER || t == T_COLD) return 10;
     return 14;
   };
   int a = rank(type1), b = type2 == 255 ? 14 : rank(type2);
@@ -43,10 +44,9 @@ static inline MineKind mineLootKind(uint8_t roll) {
 // 2..5 coins for a coin find
 static inline uint8_t mineCoinsFor(uint8_t roll) { return (uint8_t)(2 + roll % 4); }
 
-// the species a fossil egg can hatch: Omanyte, Kabuto, Aerodactyl, Lileep, Anorith, Cranidos,
-// Shieldon, Tirtouga, Archen, Tyrunt, Amaura
-static const int16_t FOSSIL_DEX[] = { 138, 140, 142, 345, 347, 408, 410, 564, 566, 696, 698 };
-#define FOSSIL_COUNT ((int)(sizeof(FOSSIL_DEX) / sizeof(FOSSIL_DEX[0])))
+// the species an ancient egg from the Mine can hatch: the rare creature lines (dex.h)
+#define FOSSIL_DEX ANCIENT_EGG_DEX
+#define FOSSIL_COUNT ANCIENT_EGG_COUNT
 static inline int16_t fossilPick(uint8_t roll) { return FOSSIL_DEX[roll % FOSSIL_COUNT]; }
 static inline bool isFossilDex(int16_t d) {
   for (int i = 0; i < FOSSIL_COUNT; i++) if (FOSSIL_DEX[i] == d) return true;
@@ -59,7 +59,7 @@ struct ShardResult { uint8_t shards; uint8_t stones; bool stone; };
 static inline ShardResult mineAddShard(uint8_t shards, uint8_t stones) {
   ShardResult r = { shards, stones, false };
   if (shards + 1 < SHARDS_PER_STONE) { r.shards = (uint8_t)(shards + 1); return r; }
-  if (stones >= MEGA_STONE_MAX) { r.shards = SHARDS_PER_STONE - 1; return r; }
+  if (stones >= CRYSTAL_MAX) { r.shards = SHARDS_PER_STONE - 1; return r; }
   r.shards = 0;
   r.stones = (uint8_t)(stones + 1);
   r.stone = true;

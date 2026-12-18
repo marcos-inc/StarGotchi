@@ -32,7 +32,7 @@ void combatantFromParty(Combatant &c, const PartyMon &m) {
       // empty FIGHT menu and nothing to do but run. Like a wild foe, it gets TACKLE.
     bool any = false;
     for (int i = 0; i < MOVE_SLOTS; i++) if (c.moves[i]) any = true;
-    if (!any) c.moves[0] = MV_TACKLE;
+    if (!any) c.moves[0] = MV_STRIKE;
   }
   c.shiny = m.shiny != 0;
   const char *nm = m.nick[0] ? m.nick : DEX_TBL[m.dex].name;
@@ -218,10 +218,10 @@ void battleAct(Combatant &atk, Combatant &def, uint8_t mv, TurnLog &log) {
       }
     } else if (def.ailment == AIL_NONE) {
       // a type cannot be given the status it is made of
-      bool immune = (m.ailment == AIL_BURN && hasStab(def.dex, T_FIRE)) ||
-                    (m.ailment == AIL_FREEZE && hasStab(def.dex, T_ICE)) ||
-                    (m.ailment == AIL_POISON && hasStab(def.dex, T_POISON)) ||
-                    (m.ailment == AIL_PARA && hasStab(def.dex, T_ELECTRIC));
+      bool immune = (m.ailment == AIL_BURN && hasStab(def.dex, T_THERMAL)) ||
+                    (m.ailment == AIL_FREEZE && hasStab(def.dex, T_COLD)) ||
+                    (m.ailment == AIL_POISON && hasStab(def.dex, T_TOXIC)) ||
+                    (m.ailment == AIL_PARA && hasStab(def.dex, T_ION));
       if (!immune) {
         def.ailment = m.ailment;
         if (m.ailment == AIL_SLEEP) def.ailTurns = 2 + random(3);

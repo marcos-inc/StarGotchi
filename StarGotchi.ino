@@ -41,7 +41,6 @@
 #include "badges.h"
 #include "avatars.h"
 #include "decor.h"
-#include "cjk.h"
 #include <stdarg.h>
 #include "party.h"
 #include "save.h"
@@ -70,7 +69,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.99"
+#define FW_VERSION "0.1-stargotchi"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -78,23 +77,12 @@ Arduino_DataBus *bus = new Arduino_ESP32QSPI(
 Arduino_CO5300 *panel = new Arduino_CO5300(
   bus, LCD_RESET, 0 /*rotation*/, PANEL_W, PANEL_H, PANEL_COL_OFFSET, 0, 0, 0);
 // Framebuffer completo en PSRAM: dibujamos todo y hacemos flush() (sin parpadeo)
-// Canvas that also draws UTF-8 text (zh/ko): ASCII still goes through the stock
-// 5x7 font, everything else from the generated 12x12 table in cjkfont.h.
+// The panel's canvas: ASCII text only (English, the stock 5x7 font).
 void uiPreFlush();      // the common close X, drawn over every finished frame (see closeXShown)
 #ifndef TP_EMU_CANVAS   // the emulator's stub canvas does this in print() itself
 class TpCanvas : public Arduino_Canvas {
 public:
   using Arduino_Canvas::Arduino_Canvas;
-  size_t write(uint8_t c) override {
-    int r = cjkFeed(cjk, c);
-    if (r == 1) return Arduino_Canvas::write(c);
-    if (r == 2) {
-      // the hanzi is 12 rows against the stock font's 7, so lift it to stay level
-      cjkDraw(*this, cursor_x, cursor_y - 2 * textsize_x, textsize_x, textcolor, cjk.cp);
-      cursor_x += 12 * textsize_x;
-    }
-    return 1;
-  }
 #ifdef TP_BOARD_206
   // Window mode: the glass is 410x502 and the design canvas 466x466. The frame buffer is allocated
   // 466x502, with the design area in the middle: every normal drawing call and every direct
@@ -162,7 +150,6 @@ public:
   }
 #endif
 private:
-  CjkState cjk;
 #ifdef TP_BOARD_206
   uint16_t *glass = nullptr, *base = nullptr;
   bool bandOn = false, topPrep = false, botPrep = false;
@@ -189,12 +176,9 @@ PmdMon pmd;         // multi-action PMD sprite (main screen)
 PmdMon evoPmd;      // previous form, only during the evolution blink
 int16_t monFor = -2;
 bool monShinyFor = false;
-bool monMegaFor = false;     // the sprite loaded is the Mega form
-static bool megaBtnHit(int16_t x, int16_t y);
 #ifdef RING_HOME
 static bool cardRetireHit(int16_t x, int16_t y);
 #endif
-static void megaBtnTap();
 
 // on-screen behaviour of the creature
 struct {
@@ -302,7 +286,7 @@ int clockY = 2026, clockMo = 1, clockD = 1;   // the date being edited
 bool clockDateMode = false;                    // the time page is showing the date
 bool clockDateEdited = false;                  // a date button was pressed: OK applies the date too
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT, SET_RESTART, SET_TOUCH, SET_MOTION, SET_PAGES };  // append only: tests address pages by number
+#include "uienums.h"    // SET_* and SCR_*, shared with the tests
 uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
 uint8_t gSaverMode = BSM_AUTO;   // battery saver: auto (saves at 20 % and 10 %), off, always; saved under "bsm"
 uint8_t gPowerLevel = PL_NORMAL;
@@ -472,12 +456,7 @@ uint8_t movePickPage = 0;
 bool battleOpen = false;
 bool drawerOpen = false;   // the ball's home drawer: map, missions, coins, steps, team, gyms
 
-enum : uint8_t {
-  SCR_STARTER = 0, SCR_REGION, SCR_GALLERY, SCR_DEXPICK, SCR_MOVEPICK, SCR_BOX,
-  SCR_PARTY, SCR_KEYBOARD, SCR_CARD, SCR_PLAYER, SCR_CLOCK, SCR_GYM, SCR_GYMPICK,
-  SCR_LAN, SCR_PICK, SCR_BATTLE, SCR_WIN, SCR_LEARN, SCR_TRAIN, SCR_MENU,
-  SCR_GAME, SCR_MAIN, SCR_COUNT
-};
+// SCR_STARTER .. SCR_COUNT live in uienums.h, shared with the tests
 extern const char *const SCREEN_NAME[SCR_COUNT];   // const is internal linkage in C++
 
 // Declared HERE, above every use. tools/emu/build.sh generates a proto.h with
@@ -506,7 +485,7 @@ void drawConfirmPanel(const char *q, const char *sub1, const char *sub2,
                       uint16_t subCol, const char *o1, uint16_t c1, uint16_t t1,
                       const char *o2, uint16_t c2, uint16_t t2);
 const char *const SCREEN_NAME[SCR_COUNT] = {
-  "starter", "region", "gallery", "dexpick", "movepick", "box",
+  "starter", "region", "side", "class", "gallery", "dexpick", "movepick", "box",
   "party", "keyboard", "card", "player", "clock", "gym", "gympick",
   "lan", "pick", "battle", "win", "learn", "train", "menu",
   "minigame", "main"
@@ -850,10 +829,6 @@ static inline bool btlCellHit(int i, int16_t x, int16_t y) {
 #define TRAIN_ROW_Y(i) (TRAIN_Y + 54 + (i) * (TRAIN_ROW_H + TRAIN_ROW_GAP))
 
 // the 9 species with their own sprite in flash (fallback without SD): dex -> index
-int flashIdxForDex(int16_t dex) {
-  static const int8_t IDX[10] = { -1, 3, 4, 5, 0, 1, 2, 6, 7, 8 };
-  return (dex >= 1 && dex <= 9) ? IDX[dex] : -1;
-}
 
 #define CX 233  // centre of the round screen
 #define CY 233
@@ -945,28 +920,17 @@ static const uint8_t CRACK2[][2] = { {11,13},{12,14},{11,15},{20,12},{19,13},{20
 #define STAR_COUNT 40
 
 bool wasPressed = false;
-// starter choice (first game): Bulbasaur / Charmander / Squirtle, 3 rows
-// The first-boot starter list is the FRONT of each region's starter array in
-// dex.h -- not a copy of it. That array is also the pool a region's first egg
-// is drawn from (pet.cpp rollInRegion), where Kanto's five deliberately include
-// Pikachu and Eevee; the choice screen shows the canonical three and leaves the
-// rest to the egg. starter_test pins the first three of every region, so
-// reordering that array cannot silently change the first screen anyone sees.
-#define STARTER_SHOWN 3
-int16_t starterOf(uint8_t region, uint8_t i) {
-  const RegionInfo &rg = REGIONS[region % REGION_COUNT];
-  if (i >= rg.starterCount) i = 0;
-  return rg.starters[i];
+// First boot runs side -> class -> starter (FIRST_BOOT_STARTERS in dex.h, three per
+// side and class, generated from sw_data.py). The step is NOT persisted: a reset
+// part-way lands back on the side, which is the harmless direction to fail in --
+// nothing has been chosen for good until the starter is.
+#define STARTER_SHOWN FIRST_BOOT_SHOWN
+uint8_t gBootStep = 0;          // 0 side, 1 class, 2 starter
+uint8_t gBootClass = CLS_CREATURE;
+int16_t starterOf(uint8_t side, uint8_t cls, uint8_t i) {
+  return FIRST_BOOT_STARTERS[side ? 1 : 0][cls % CLS_COUNT][i % FIRST_BOOT_SHOWN];
 }
-uint8_t starterCountShown(uint8_t region) {
-  uint8_t n = REGIONS[region % REGION_COUNT].starterCount;
-  return n < STARTER_SHOWN ? n : STARTER_SHOWN;
-}
-
-// First boot runs region -> starter. This is NOT persisted: a reset between the
-// two lands back on the region, which is the harmless direction to fail in --
-// nothing has been chosen yet, and pet.setRegion() is idempotent.
-static bool starterRegionDone = false;
+uint8_t starterCountShown() { return FIRST_BOOT_SHOWN; }
 #define STARTER_ROW_Y 110
 #define STARTER_ROW_H 70
 #define STARTER_ROW_GAP 8
@@ -1155,7 +1119,7 @@ void dedSet(const char *name, const char *msg) {
 
 void saveDedication() {
   Preferences bp;
-  bp.begin("tamapoke", false);
+  bp.begin("stargotchi", false);
   bp.putString("ddn", gDedName);
   bp.putString("ddm", gDedMsg);
   bp.end();
@@ -1257,7 +1221,7 @@ void setup() {
   // monitor is open on the host (the USB CDC TX buffer fills up
   // and nobody drains it) -> with timeout 0 the messages are dropped
   Serial.setTxTimeoutMs(0);
-  Serial.printf("TamaPoke fw v%s\n", FW_VERSION);
+  Serial.printf("StarGotchi fw v%s\n", FW_VERSION);
   bootReport();   // why the last run ended, and what it was doing
   loadLang();  // saved language (ES by default)
   Wire.begin(IIC_SDA, IIC_SCL);
@@ -1277,7 +1241,7 @@ void setup() {
   if (!gfx->begin(80000000)) Serial.println("gfx->begin() fallo");
   {
     Preferences bp;
-    bp.begin("tamapoke", true);
+    bp.begin("stargotchi", true);
     gBright = bp.getUChar("bri", 7);
     gClock24 = bp.getUChar("h24", 0) ? 1 : 0;
     gTempF = bp.getUChar("tmf", 0) ? 1 : 0;
@@ -1344,22 +1308,17 @@ void setup() {
 
 // loads/unloads the SD sprite when the species changes
 void ensureMon() {
-  const bool megaNow = pet.megaActive();
-  if (pet.speciesId == monFor && monShinyFor == pet.shiny && monMegaFor == megaNow && !sdDirty) return;
+  if (pet.speciesId == monFor && monShinyFor == pet.shiny && !sdDirty) return;
   sdDirty = false;
-  // a Mega Evolution starting or ending: the blink shows the form it leaves, then the new one
-  if (pet.speciesId == monFor && monMegaFor != megaNow && pet.evolving()) evoPmd.load(monFor, monShinyFor, monMegaFor);
   monFor = pet.speciesId;
   monShinyFor = pet.shiny;
-  monMegaFor = megaNow;
   mon.unload();
   pmd.unload();
   beh.x = beh.targetX = 233;
   beh.mode = 0;
   beh.until = 0;
   if (pet.speciesId >= 1 && pet.speciesId <= DEX_COUNT) {
-    if (megaNow) pmd.load(pet.speciesId, false, true);   // the Mega form
-    if (!pmd.loaded) pmd.load(pet.speciesId, pet.shiny);          // primary: PMD
+    pmd.load(pet.speciesId, pet.shiny);                   // primary: TPK2
     if (!pmd.loaded) mon.load(pet.speciesId, pet.shiny);  // fallback: B/W
   }
 }
@@ -1746,8 +1705,8 @@ static int8_t gBiomeOverride = -1;
 // a player who reads Spanish is not dropped into English with the sound at default.
 // Every one is a one-byte NVS value (bool or u8), so they are read and written as u8.
 // The Wi-Fi network lives in its own "wifi" namespace and photos on the SD card,
-// so neither is touched by a wipe of "tamapoke".
-static const char *const KEEP_ON_RESTART[] = { "lang", "snd", "vol", "vol2", "bri", "h24", "tmf", "twk" };
+// so neither is touched by a wipe of "stargotchi".
+static const char *const KEEP_ON_RESTART[] = { "snd", "vol", "vol2", "bri", "h24", "tmf", "twk" };
 #define KEEP_ON_RESTART_N (sizeof(KEEP_ON_RESTART) / sizeof(KEEP_ON_RESTART[0]))
 
 // The ONE way a game is erased, for the serial WIPE and the settings page alike, so
@@ -1760,7 +1719,7 @@ void wipeGame(bool keepSettings) {
   bool had[KEEP_ON_RESTART_N] = {};
   if (keepSettings) {
     Preferences kp;
-    kp.begin("tamapoke", true);
+    kp.begin("stargotchi", true);
     for (size_t i = 0; i < KEEP_ON_RESTART_N; i++) {
       had[i] = kp.isKey(KEEP_ON_RESTART[i]);
       if (had[i]) val[i] = kp.getUChar(KEEP_ON_RESTART[i], 0);
@@ -1772,7 +1731,7 @@ void wipeGame(bool keepSettings) {
   sdCopyClear();          // or a cut in the new game could bring the old pet back
   if (keepSettings) {
     Preferences kp;
-    kp.begin("tamapoke", false);
+    kp.begin("stargotchi", false);
     for (size_t i = 0; i < KEEP_ON_RESTART_N; i++)
       if (had[i]) kp.putUChar(KEEP_ON_RESTART[i], val[i]);
     kp.end();
@@ -2046,7 +2005,7 @@ void handleSerial() {
     uint8_t *buf = (uint8_t *)malloc(SAVE_MAX_BYTES);   // a full box is near 50 KB
     size_t n = buf ? saveExport(buf, SAVE_MAX_BYTES) : 0;
     if (!n) { free(buf); Serial.println("EXPORT FAIL"); return; }
-    Serial.printf("# TamaPoke save, %u bytes. Paste this whole block back.\n",
+    Serial.printf("# StarGotchi save, %u bytes. Paste this whole block back.\n",
                   (unsigned)n);
     for (size_t i = 0; i < n; i += 48) {
       Serial.print("IMPORT ");
@@ -2113,7 +2072,7 @@ void handleSerial() {
     // boot should restore the newest safety copy; STATS then shows recovered=.
     {
       Preferences cp;
-      cp.begin("tamapoke", false);
+      cp.begin("stargotchi", false);
       cp.putBool(SAVE_CUT_KEY, true);
       cp.end();
     }
@@ -2153,7 +2112,7 @@ void handleSerial() {
     Serial.println();
     Serial.println("DONE");
   } else if (line == "REG") {
-    Serial.printf("pokedex %u/%u:", pet.registeredCount(), DEX_COUNT);
+    Serial.printf("databank %u/%u:", pet.registeredCount(), DEX_COUNT);
     for (int i = 1; i <= DEX_COUNT; i++)
       if (pet.isRegistered(i)) Serial.printf(" %d", i);
     Serial.println();
@@ -2887,24 +2846,13 @@ void onTap(int16_t x, int16_t y) {
     if (!confirmUntil && teamButtonHit(x, y)) { sfxPlay(SFX_TAP); partyOpen = true; return; }      // phase 38: the team
   }
 #endif
-  if (pet.awaitingStarter()) {  // first game: region, then starter
-    if (!starterRegionDone) {
-      int r = regionPickTap(x, y, RPICK_FOR_START);
-      if (r >= 0) {
-        pet.setRegion((uint8_t)r);   // the region picked here is where eggs come from too
-        starterRegionDone = true;
-        sfxPlay(SFX_TAP);
-      }
-      return;
-    }
-    for (int i = 0; i < starterCountShown(pet.region); i++) {
-      int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
-      if (x >= 70 && x <= 396 && y >= ry && y <= ry + STARTER_ROW_H) {
-        pet.chooseStarter(starterOf(pet.region, (uint8_t)i));
-        sfxPlay(SFX_TAP);
-        break;
-      }
-    }
+  if (pet.awaitingStarter()) {  // first game: side, then class, then starter
+    int i = bootRowAt(x, y, gBootStep < 2 ? (gBootStep == 0 ? 2 : CLS_COUNT) : starterCountShown());
+    if (i < 0) return;
+    sfxPlay(SFX_TAP);
+    if (gBootStep == 0) { pet.chooseSide((uint8_t)i); gBootStep = 1; }
+    else if (gBootStep == 1) { gBootClass = (uint8_t)i; gBootStep = 2; }
+    else { pet.chooseStarter(starterOf(pet.side(), gBootClass, (uint8_t)i)); gBootStep = 0; }
     return;
   }
   if (battleOpen) {
@@ -3090,7 +3038,6 @@ void onTap(int16_t x, int16_t y) {
   if (pet.ceremony) return;  // no buttons during the farewell
   if (cardOpen) {
     if (cardPage == 0 && y < 84) openKeyboard();  // tap the name = rename
-    else if (cardPage == 0 && megaBtnHit(x, y)) megaBtnTap();
 #ifdef RING_HOME
     else if (cardRetireHit(x, y)) {
       sfxPlay(SFX_TAP);
@@ -3654,7 +3601,7 @@ static void drawVolcano(uint32_t now, bool night, uint16_t top, uint16_t bot) {
     }
 
   // a SLUGMA creeping along behind the pet, slowly
-  if (!gVolcanoTried) { gVolcanoTried = true; gVolcanoMon.load(218, false); }
+  if (!gVolcanoTried) { gVolcanoTried = true; gVolcanoMon.load(DEX_EMBERLING, false); }
   if (gVolcanoMon.loaded) {
     const uint32_t P = 34000;
     uint32_t u = now % (2 * P);
@@ -3775,7 +3722,7 @@ static void drawBeach(uint32_t now, bool night, int h, uint16_t top, uint16_t bo
   // a WINGULL crossing the sky by day, turning round at each edge: the same
   // triangle-wave beat as the walkers, with a slow bob. Its walk cycle is the
   // wingbeat, so the walk action doubles as flying.
-  if (!night && !gBeachBirdTried) { gBeachBirdTried = true; gBeachBird.load(278, false); }
+  if (!night && !gBeachBirdTried) { gBeachBirdTried = true; gBeachBird.load(DEX_MYNOCK, false); }
   if (!night && gBeachBird.loaded) {
     const uint32_t P = 17000;
     uint32_t u = (now + 5000) % (2 * P);
@@ -3790,7 +3737,7 @@ static void drawBeach(uint32_t now, bool night, int h, uint16_t top, uint16_t bo
 
   // an EXEGGUTOR pacing the waterline, small and far, turning at each end of its
   // beat. Behind the pet, in front of the sea.
-  if (!gBeachTried) { gBeachTried = true; gBeachMon.load(103, false); }
+  if (!gBeachTried) { gBeachTried = true; gBeachMon.load(DEX_DEWBACK, false); }
   if (gBeachMon.loaded) {
     static const struct { int16_t y; uint16_t zoom; uint32_t period; uint32_t phase; int16_t lo, hi; } WK[1] = {
       { 262, 125, 30000, 0, 50, 420 } };
@@ -3966,7 +3913,7 @@ static void drawForest(uint32_t now, bool night, int h, uint16_t top, uint16_t b
   if (night) {                                               // day critters out, bat in
     if (gForestBee.loaded || gForestBug.loaded) { gForestBee.unload(); gForestBug.unload(); }
     gForestTried = false;
-    if (!gForestBatTried) { gForestBatTried = true; gForestBat.load(41, false); }
+    if (!gForestBatTried) { gForestBatTried = true; gForestBat.load(DEX_MYNOCK, false); }
   } else {
     if (gForestBat.loaded) gForestBat.unload();
     gForestBatTried = false;
@@ -3979,7 +3926,7 @@ static void drawForest(uint32_t now, bool night, int h, uint16_t top, uint16_t b
     if (!gForestBat.has(act)) act = PMD_IDLE;
     drawPmdActZ(gForestBat, act, x, y, now, true, false, 1, 100, 220);
   }
-  if (!night && !gForestTried) { gForestTried = true; gForestBee.load(15, false); gForestBug.load(10, false); }
+  if (!night && !gForestTried) { gForestTried = true; gForestBee.load(DEX_PORG, false); gForestBug.load(DEX_BLURRGLING, false); }
   if (!night && gForestBug.loaded) {
     const uint32_t P = 26000;
     uint32_t u = now % (2 * P);
@@ -4170,8 +4117,8 @@ static void drawSnow(uint32_t now, bool night, int h, uint16_t top, uint16_t bot
   // the walker: a PIPLUP waddling slowly behind the pet at any hour (SEEL
   // instead if the Sinnoh pack is not on the card, so it is not left empty)
   if (!gSnowMonDex) {
-    gSnowMonDex = 393;
-    if (!gSnowMon.load(393, false)) { gSnowMonDex = 86; gSnowMon.load(86, false); }
+    gSnowMonDex = DEX_TAUN_CALF;
+    if (!gSnowMon.load(DEX_TAUN_CALF, false)) { gSnowMonDex = DEX_PORGLET; gSnowMon.load(DEX_PORGLET, false); }
   }
   if (gSnowMon.loaded) {
     const uint32_t P = 30000;
@@ -4232,7 +4179,7 @@ static void drawMeadow(uint32_t now, bool night, int h, uint16_t top, uint16_t b
   forestBush(262, B - 8, 6, night);
 
   // residents: the flyer by day/night (the rattata is drawn mid-grass below)
-  int16_t wantFly = night ? 49 : 12;
+  int16_t wantFly = night ? DEX_MYNOCK : DEX_KAADU_CHICK;
   if (gMeadowFlyDex != wantFly) { gMeadowFly.unload(); gMeadowFlyDex = wantFly; gMeadowFly.load(wantFly, false); }
   if (gMeadowFly.loaded) {
     float ph = now / 6200.0f;
@@ -4242,7 +4189,7 @@ static void drawMeadow(uint32_t now, bool night, int h, uint16_t top, uint16_t b
     drawPmdActZ(gMeadowFly, act, x, y, now, true, false, 1, 110, 220);
   }
   if (night) { if (gMeadowWalk.loaded) gMeadowWalk.unload(); gMeadowWalkTried = false; }
-  else if (!gMeadowWalkTried) { gMeadowWalkTried = true; gMeadowWalk.load(19, false); }
+  else if (!gMeadowWalkTried) { gMeadowWalkTried = true; gMeadowWalk.load(DEX_WOMP_RAT, false); }
 
   // grass tones, dark to bright, and the flower palette (day / night)
   uint16_t gT[4];
@@ -4500,8 +4447,8 @@ static void drawMountain(uint32_t now, bool night, int h, uint16_t top, uint16_t
   int16_t day = night ? 0 : 1;
   if (gMtnDay != day) {
     gMtnFly.unload(); gMtnWalk.unload(); gMtnDay = day;
-    gMtnFly.load(day ? 22 : 42, false);
-    gMtnWalk.load(day ? 74 : 104, false);
+    gMtnFly.load(day ? DEX_PORG : DEX_MYNOCK, false);
+    gMtnWalk.load(day ? DEX_LOTH_KIT : DEX_WOMP_RAT, false);
   }
   if (gMtnFly.loaded) {                                            // a long slow glide, turning at each end, clear of the moon
     const uint32_t P = 20000;
@@ -4952,7 +4899,7 @@ static void drawGraveyard(uint32_t now, bool night, int h, uint16_t top, uint16_
   }
 
   // the small ghost: GASTLY by day, HAUNTER at night, drifting about the upper air
-  int16_t want = night ? 93 : 92;
+  int16_t want = night ? DEX_TUK_ATA : DEX_TUK_ATA_PUP;
   if (gGhostDex != want) { gGhostMon.unload(); gGhostDex = want; gGhostMon.load(want, false); }
   if (gGhostMon.loaded) {
     float ph = now / 7400.0f;
@@ -5147,28 +5094,69 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   }
 }
 
-// first game: pick a starter among Bulbasaur / Charmander / Squirtle
+// First game: three screens of big rows, one tap each. bootRowAt() is THE hit test
+// for all three, so the render and the tap can never disagree about where a row is.
 const UiFont &uiFitAll(const UiFont &f, const char *const *s, const int *maxW, int n);   // defined with uiTextFit
+
+int bootRowAt(int16_t x, int16_t y, int n) {
+  for (int i = 0; i < n; i++) {
+    int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
+    if (x >= 70 && x <= 396 && y >= ry && y <= ry + STARTER_ROW_H) return i;
+  }
+  return -1;
+}
+
+// one row: a tinted pill, an optional thumbnail, a name and a line under it
+static void bootRow(int i, uint16_t accent, const char *name, const char *sub, const UiFont &nameFont, int16_t thumbDex) {
+  int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
+  gfx->fillRoundRect(70, ry, 326, STARTER_ROW_H, 14, lerp565(accent, UI_WHITE, 6, 8));
+  gfx->drawRoundRect(70, ry, 326, STARTER_ROW_H, 14, accent);
+  const uint8_t *th = thumbDex ? thumbs.get(thumbDex) : nullptr;   // the thumbnail, if the SD is ready
+  if (th) drawThumb(th, 76, ry - 5, 3, false);
+  int tx = thumbDex ? 178 : CX;
+  int al = thumbDex ? 0 : 1;
+  uiText(nameFont, tx, ry + (sub ? 36 : 45), name, UI_INK, al);
+  if (sub) uiTextFit(UIF_TINY, tx, ry + 58, sub, UI_TRACK_TEXT, al, thumbDex ? 210 : 300);
+}
+
+void renderSidePick() {
+  gfx->fillScreen(RGB565_BLACK);
+  fillPageBg(UI_BG_DAY);
+  uiTextFit(UIF_SMALL, CX, 82, T(S_CHOOSE_SIDE), UI_INK, 1, 300);
+  const char *nm[2] = { T(S_SIDE_LIGHT), T(S_SIDE_DARK) }; int nw[2] = { 300, 300 };
+  const UiFont &f = uiFitAll(UIF_BIG, nm, nw, 2);
+  bootRow(0, TYPE_COL[T_LIGHT], nm[0], T(S_SIDE_LIGHT_SUB), f, 0);
+  bootRow(1, TYPE_COL[T_DARK], nm[1], T(S_SIDE_DARK_SUB), f, 0);
+  gfx->flush();
+}
+
+void renderClassPick() {
+  gfx->fillScreen(RGB565_BLACK);
+  fillPageBg(UI_BG_DAY);
+  uiTextFit(UIF_SMALL, CX, 82, T(S_CHOOSE_CLASS), UI_INK, 1, 300);
+  const char *nm[CLS_COUNT] = { T(S_CLS_CREATURE), T(S_CLS_DROID), T(S_CLS_RECRUIT) };
+  const char *sub[CLS_COUNT] = { T(S_CLS_CREATURE_SUB), T(S_CLS_DROID_SUB), T(S_CLS_RECRUIT_SUB) };
+  int nw[CLS_COUNT] = { 208, 208, 208 };
+  const UiFont &f = uiFitAll(UIF_BIG, nm, nw, CLS_COUNT);
+  for (int c = 0; c < CLS_COUNT; c++) {
+    int16_t d = starterOf(pet.side(), (uint8_t)c, 0);   // the class wears its first starter
+    bootRow(c, DEX_TBL[d].accent, nm[c], sub[c], f, d);
+  }
+  gfx->flush();
+}
 
 void renderStarterSelect() {
   gfx->fillScreen(RGB565_BLACK);
   fillPageBg(UI_BG_DAY);
-  const char *t = T(S_CHOOSE_STARTER);
-  uiTextFit(UIF_SMALL, CX, 82, t, UI_INK, 1, 300);
+  uiTextFit(UIF_SMALL, CX, 82, T(S_CHOOSE_STARTER), UI_INK, 1, 300);
   // the three names share one size: the longest one decides it
-  const char *nm[3]; int nw[3]; int nn = starterCountShown(pet.region);
-  if (nn > 3) nn = 3;
-  for (int i = 0; i < nn; i++) { nm[i] = DEX_TBL[starterOf(pet.region, i)].name; nw[i] = 208; }
+  const char *nm[STARTER_SHOWN]; int nw[STARTER_SHOWN]; int nn = starterCountShown();
+  for (int i = 0; i < nn; i++) { nm[i] = DEX_TBL[starterOf(pet.side(), gBootClass, i)].name; nw[i] = 208; }
   const UiFont &nameFont = uiFitAll(UIF_BIG, nm, nw, nn);
   for (int i = 0; i < nn; i++) {
-    int16_t d = starterOf(pet.region, i);
+    int16_t d = starterOf(pet.side(), gBootClass, i);
     const DexEntry &de = DEX_TBL[d];
-    int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
-    gfx->fillRoundRect(70, ry, 326, STARTER_ROW_H, 14, lerp565(de.accent, UI_WHITE, 6, 8));
-    gfx->drawRoundRect(70, ry, 326, STARTER_ROW_H, 14, de.accent);
-    const uint8_t *th = thumbs.get(d);     // starter thumbnail (if the SD is ready)
-    if (th) drawThumb(th, 76, ry - 5, 3, false);
-    uiText(nameFont, 178, ry + 45, de.name, UI_INK, 0);
+    bootRow(i, de.accent, de.name, typeName(de.type1), nameFont, d);
   }
   gfx->flush();
 }
@@ -5191,7 +5179,7 @@ RTC_NOINIT_ATTR uint32_t gCrumbHeap;
 
 // Which screen is on the panel RIGHT NOW, in the same order render() tests.
 uint8_t uiCurrentScreen() {
-  if (pet.awaitingStarter()) return starterRegionDone ? SCR_STARTER : SCR_REGION;
+  if (pet.awaitingStarter()) return gBootStep == 0 ? SCR_SIDE : gBootStep == 1 ? SCR_CLASS : SCR_STARTER;
   if (galleryOpen) return galleryPick ? SCR_DEXPICK : SCR_GALLERY;
   if (movePickOpen) return SCR_MOVEPICK;
   if (partyOpen) return boxOpen ? SCR_BOX : SCR_PARTY;
@@ -5377,8 +5365,9 @@ void render() {
   crumbDrop();   // so a crash can name the screen it happened on
   if (alarmRinging) { renderAlarm(); return; }
   if (gStandbyOn) { renderStandby(); return; }
-  if (pet.awaitingStarter()) {  // first game: region, then starter
-    if (!starterRegionDone) renderRegionPick(RPICK_FOR_START);
+  if (pet.awaitingStarter()) {  // first game: side, then class, then starter
+    if (gBootStep == 0) renderSidePick();
+    else if (gBootStep == 1) renderClassPick();
     else renderStarterSelect();
     return;
   }
@@ -6204,27 +6193,6 @@ void drawClockBtn(int x, int y, const char *l) {
 #define VOL_BAR_W 114
 #define BRI_ROW_Y 214
 
-// language page: a 2-column grid, one pill per language
-#define LANG_GRID_X 68
-#define LANG_GRID_Y 92
-#define LANG_CELL_W 160
-#define LANG_CELL_H 48
-#define LANG_CELL_GAP 8
-// the language's own name, which is never translated; ASCII except zh/ko,
-// whose glyphs come from cjkfont.h
-static const char *const LANG_NAMES[LANG_COUNT] = {
-  "Espanol", "English", "Francais", "Deutsch", "Italiano", "Portugues",
-  "中文", "한국어" };
-// The order the pills are SHOWN in. The Lang enum is what NVS stores, so it
-// must never be reordered; this table is the only place the display order lives.
-static const Lang LANG_ORDER[LANG_COUNT] = {
-  LANG_EN, LANG_ZH, LANG_ES, LANG_KO, LANG_FR, LANG_DE, LANG_IT, LANG_PT };
-
-static void langCell(int i, int &x, int &y) {
-  x = LANG_GRID_X + (i % 2) * (LANG_CELL_W + LANG_CELL_GAP);
-  y = LANG_GRID_Y + (i / 2) * (LANG_CELL_H + LANG_CELL_GAP);
-}
-
 static void settingsTitle(const char *s) {
   uiTextFit(UIF_BIG, CX, 65, s, UI_INK, 1, 300);
 }
@@ -6443,20 +6411,6 @@ void renderClock() {
     snprintf(bl, sizeof(bl), "%u/10", gBright);
     uiText(UIF_BIG, CX, 158, bl, UI_INK, 1);
     drawSlider(gBright, 1, 10);
-  } else if (settingsPage == SET_LANG) {
-    settingsTitle(T(S_SET_LANG));
-    const char *ln[LANG_COUNT]; int lwid[LANG_COUNT];
-    for (int i = 0; i < LANG_COUNT; i++) { ln[i] = LANG_NAMES[LANG_ORDER[i]]; lwid[i] = LANG_CELL_W - 12; }
-    const UiFont &langFont = uiFitAll(UIF_SMALL, ln, lwid, LANG_COUNT);   // every language name at one size
-    for (int i = 0; i < LANG_COUNT; i++) {
-      int x, y;
-      langCell(i, x, y);
-      Lang lg = LANG_ORDER[i];
-      bool on = (lg == gLang);
-      gfx->fillRoundRect(x, y, LANG_CELL_W, LANG_CELL_H, 12, on ? UI_BAR_OK : UI_WHITE);
-      gfx->drawRoundRect(x, y, LANG_CELL_W, LANG_CELL_H, 12, UI_INK);
-      uiText(langFont, x + LANG_CELL_W / 2, y + LANG_CELL_H / 2 + 7, LANG_NAMES[lg], on ? UI_BG_DAY : UI_INK, 1);
-    }
   } else if (settingsPage == SET_ALARM) {
     renderAlarmPage();
   } else if (settingsPage == SET_PARENT) {
@@ -6529,14 +6483,14 @@ bool clockSliderHit(int16_t x, int16_t y) {
 
 void saveBright() {
   Preferences bp;
-  bp.begin("tamapoke", false);
+  bp.begin("stargotchi", false);
   bp.putUChar("bri", gBright);
   bp.end();
 }
 
 void saveScreenOffSaver() {
   Preferences bp;
-  bp.begin("tamapoke", false);
+  bp.begin("stargotchi", false);
   bp.putUChar("sos", gScreenOffSaver);
   bp.putUChar("bsm", gSaverMode);
   bp.putUChar("sto", gScreenTimeout);
@@ -6547,14 +6501,14 @@ void saveScreenOffSaver() {
 
 void saveClock24() {
   Preferences bp;
-  bp.begin("tamapoke", false);
+  bp.begin("stargotchi", false);
   bp.putUChar("h24", gClock24);
   bp.end();
 }
 
 void saveTempUnit() {
   Preferences bp;
-  bp.begin("tamapoke", false);
+  bp.begin("stargotchi", false);
   bp.putUChar("tmf", gTempF);
   bp.end();
 }
@@ -6638,16 +6592,6 @@ void clockTap(int16_t x, int16_t y) {
         gBright = (uint8_t)nb;
         saveBright();
         sfxPlay(SFX_TAP);
-      }
-    }
-  } else if (settingsPage == SET_LANG) {
-    for (int i = 0; i < LANG_COUNT; i++) {
-      int cx, cy;
-      langCell(i, cx, cy);
-      if (x >= cx && x < cx + LANG_CELL_W && y >= cy && y < cy + LANG_CELL_H) {
-        setLang(LANG_ORDER[i]);
-        sfxPlay(SFX_TAP);
-        return;
       }
     }
   } else if (settingsPage == SET_ALARM) {
@@ -6838,44 +6782,8 @@ static bool cardRetireHit(int16_t x, int16_t y) {
          y >= RETIRE_BTN_Y0 - 6 && y <= RETIRE_BTN_Y1 + 8;
 }
 #endif
-// The Mega Stone button on the profile card, and the time left while it lasts. A first tap arms it (the
-// label asks to tap again), the second spends the stone; without the Mega pack on the card nothing is spent.
-#define MEGA_BTN_X0 123
-#define MEGA_BTN_X1 343
-#define MEGA_BTN_Y0 324
-#define MEGA_BTN_Y1 360
-static uint32_t gMegaArmUntil = 0, gMegaMsgUntil = 0;
-static bool megaBtnShown() { return !pet.megaActive() && megaHas(pet.speciesId) && pet.megaStones > 0; }
-static bool megaBtnHit(int16_t x, int16_t y) {
-  return megaBtnShown() && x >= MEGA_BTN_X0 && x <= MEGA_BTN_X1 && y >= MEGA_BTN_Y0 && y <= MEGA_BTN_Y1;
-}
-static void megaBtnTap() {
-  uint32_t now = millis();
-  if (!pet.canMega()) return;
-  if (!megaArtOnCard(pet.speciesId)) { gMegaMsgUntil = now + 3000; gMegaArmUntil = 0; sfxPlay(SFX_TAP); return; }
-  if ((int32_t)(gMegaArmUntil - now) > 0) { gMegaArmUntil = 0; cardOpen = false; pet.startMega(); return; }
-  gMegaArmUntil = now + 4000;
-  sfxPlay(SFX_TAP);
-}
-static void renderMegaArea() {
-  const uint16_t violet = C565(0x7a, 0x4f, 0xd0);
-  uint32_t now = millis();
-  if (pet.megaActive()) {
-    uint32_t left = pet.megaLeft();
-    char t[24]; snprintf(t, sizeof(t), T(S_MEGA_LEFT_FMT), (unsigned)(left / 3600), (unsigned)(left % 3600 / 60));
-    gfx->fillRoundRect(MEGA_BTN_X0 + 30, MEGA_BTN_Y0 + 4, MEGA_BTN_X1 - MEGA_BTN_X0 - 60, 28, 14, violet);
-    uiTextFit(UIF_SMALL, CX, MEGA_BTN_Y0 + 25, t, UI_WHITE, 1, 140);
-  } else if (megaBtnShown()) {
-    bool armed = (int32_t)(gMegaArmUntil - now) > 0, msg = (int32_t)(gMegaMsgUntil - now) > 0;
-    gfx->fillRoundRect(MEGA_BTN_X0, MEGA_BTN_Y0, MEGA_BTN_X1 - MEGA_BTN_X0, MEGA_BTN_Y1 - MEGA_BTN_Y0, 16, msg ? UI_BAR_WARN : (armed ? UI_BAR_OK : violet));
-    char t[40];
-    if (msg) snprintf(t, sizeof(t), "%s", T(S_MEGA_NEEDS));
-    else if (armed) snprintf(t, sizeof(t), "%s", T(S_MEGA_CONFIRM));
-    else snprintf(t, sizeof(t), T(S_MEGA_BTN_FMT), (unsigned)pet.megaStones);
-    uiTextFit(UIF_SMALL, CX, MEGA_BTN_Y0 + 25, t, UI_WHITE, 1, 200);
-  } else {
-    uiTextFit(UIF_SMALL, CX, 348, T(S_RENAME_HINT), UI_TRACK_TEXT, 1, 260);
-  }
+static void renderMegaArea() {   // the card's footer: the rename hint (the Mega button is gone)
+  uiTextFit(UIF_SMALL, CX, 348, T(S_RENAME_HINT), UI_TRACK_TEXT, 1, 260);
 }
 
 void renderCardProfile() {
@@ -6926,8 +6834,6 @@ static int uiFallbackSize(const UiFont &f) {
 }
 
 int uiTextWidth(const UiFont &f, const char *s) {
-  for (const char *c = s; *c; c++)       // zh/ko run on the 5x7 + CJK path
-    if ((uint8_t)*c >= 127) return (int)cjkCols(s) * 6 * uiFallbackSize(f);
   int w = 0;
   for (; *s; s++)
     if (*s >= 32 && *s < 127) w += f.g[*s - 32].adv;
@@ -6935,16 +6841,6 @@ int uiTextWidth(const UiFont &f, const char *s) {
 }
 
 void uiText(const UiFont &f, int x, int y, const char *s, uint16_t color, int align) {
-  for (const char *c = s; *c; c++)
-    if ((uint8_t)*c >= 127) {          // zh/ko: stay on the 5x7 + CJK path
-      int sz = uiFallbackSize(f);
-      int cw = (int)cjkCols(s) * 6 * sz;
-      gfx->setTextColor(color);
-      gfx->setTextSize(sz);
-      gfx->setCursor(align == 1 ? x - cw / 2 : align == 2 ? x - cw : x, y - 7 * sz);
-      gfx->print(s);
-      return;
-    }
   int w = uiTextWidth(f, s);
   if (align == 1) x -= w / 2;
   else if (align == 2) x -= w;
@@ -7241,25 +7137,18 @@ static void drawBack(const BackScene &b, int y0) {
 }
 
 // The arena for each trainer speciality (the design is from tubiana's fork).
+// Placeholder until the boss-ladder thread gives every sector its own arenas.
 static const uint8_t ARENA_OF_TYPE[TYPE_COUNT] = {
-  ARENA_ROCK,     // normal
-  ARENA_FIRE,     // fire
-  ARENA_WATER,    // water
-  ARENA_ELECTRIC, // electric
-  ARENA_GRASS,    // grass
-  ARENA_ICE,      // ice
-  ARENA_ROCK,     // fighting
-  ARENA_GHOST,    // poison
-  ARENA_ROCK,     // ground
-  ARENA_GRASS,    // flying
-  ARENA_GHOST,    // psychic
-  ARENA_GRASS,    // bug
-  ARENA_ROCK,     // rock
-  ARENA_GHOST,    // ghost
-  ARENA_DRAGON,   // dragon
+  ARENA_ELECTRIC, // light
   ARENA_GHOST,    // dark
-  ARENA_ELECTRIC, // steel
-  ARENA_GHOST,    // fairy
+  ARENA_ROCK,     // blaster
+  ARENA_ROCK,     // blade
+  ARENA_ELECTRIC, // tech
+  ARENA_ELECTRIC, // ion
+  ARENA_GRASS,    // beast
+  ARENA_FIRE,     // thermal
+  ARENA_ICE,      // cold
+  ARENA_WATER,    // toxic: the swamp
 };
 
 // Gym, Elite 4 and Champion fights happen in the trainer's own arena, and every
@@ -7547,7 +7436,7 @@ static bool startBattleAs(int16_t dex, uint8_t lvl, bool shiny, const uint8_t *i
     if (!attacks) {
       int slot = 0;
       for (int i = 0; i < MOVE_SLOTS; i++) if (!foe.moves[i]) { slot = i; break; }
-      foe.moves[slot] = MV_TACKLE;
+      foe.moves[slot] = MV_STRIKE;
     }
   }
   combatantFromPet(btlFoe, foe);
@@ -9718,10 +9607,6 @@ void renderGallery() {
     snprintf(head, sizeof(head), "N.%03d %s%s", galleryDetail,
              pet.isShinyRegistered(galleryDetail) ? "*" : "", reg ? d.name : "???");
     uiTextFit(UIF_BIG, CX, 77, head, reg ? d.accent : UI_INK, 1, 260);  // long names step down
-    if (reg && pet.megaWasSeen(galleryDetail)) {   // it has been Mega: a violet badge under the name
-      gfx->fillRoundRect(CX - 30, 88, 60, 20, 10, C565(0x7a, 0x4f, 0xd0));
-      uiText(UIF_TINY, CX, 103, "MEGA", UI_WHITE, 1);
-    }
     if (galleryPmd.loaded) {
       // animated and in colour if registered; static silhouette if not ("?" style)
       drawPmdActM(galleryPmd, PMD_IDLE, CX, 300, reg ? millis() : 0, true, !reg, 6);
@@ -9758,7 +9643,6 @@ void renderGallery() {
         if (pet.isShinyRegistered(dex)) {
           uiText(UIF_SMALL, x + 62, y + 20, "*", UI_BAR_WARN, 0);
         }
-        if (pet.megaWasSeen(dex)) uiText(UIF_TINY, x + 4, y + 14, "M", C565(0x7a, 0x4f, 0xd0), 0);   // has been Mega
       } else {
         char num[6];
         snprintf(num, sizeof(num), "%d", dex);
@@ -10262,7 +10146,6 @@ void drawEvolveFX(uint32_t now) {
   bool showOld = t < 0.9f && evoPmd.loaded && ((now / period) % 2) == 0;
   if (showOld) drawPmdActZ(evoPmd, PMD_IDLE, cx, PET_GROUND, 0, true, true, 5, PET_ZOOM, PET_MAX_PX);
   else drawPmdActZ(pmd, PMD_IDLE, cx, PET_GROUND, 0, true, true, 5, PET_ZOOM, PET_MAX_PX);
-  if (pet.megaEnded) uiTextFit(UIF_SMALL, CX, 400, T(S_MEGA_ENDED), UI_WHITE, 1, 300);
   // sparks shooting out
   for (int i = 0; i < 10; i++) {
     float a = i * (float)(PI / 5) + t * 4.0f;
@@ -10283,49 +10166,13 @@ void drawPet() {
     drawPetSD();
     return;
   }
-  int fi = flashIdxForDex(pet.speciesId);
-  if (fi < 0) {
-    // no SD and no flash sprite: clear notice that sprites are missing
-    gfx->setTextColor(inkColor());
-    gfx->setTextSize(6);
-    gfx->setCursor(CX - 18, PET_CY - 80);
-    gfx->print("?");
-    uiTextFit(UIF_SMALL, CX, PET_CY + 10, T(S_NO_SPRITES), inkColor(), 1, 360);
-    uiTextFit(UIF_SMALL, CX, PET_CY + 38, T(S_LOAD_SPRITES), inkColor(), 1, 360);
-    return;
-  }
-  const Species &sp = SPECIES[fi];
-  int s = sp.scale;
-  int x = CX - 16 * s;
-  int y = PET_CY - 16 * s;
-
-  // evolution animation: alternates the silhouette of the previous form and the new one
-  if (pet.evolving()) {
-    bool flash = (millis() / 300) % 2;
-    int16_t showDex = (flash && pet.prevSpeciesId >= 0) ? pet.prevSpeciesId : pet.speciesId;
-    int sfi = flashIdxForDex(showDex);
-    if (sfi >= 0) {
-      const Species &show = SPECIES[sfi];
-      drawMap(show.sprite, SPRITE_H, CX - 16 * show.scale, PET_CY - 16 * show.scale, show.scale, flash);
-    }
-    return;
-  }
-
-  PetMood m = pet.mood();
-  if (m == MOOD_HAPPY && (millis() / 500) % 2) y -= 6;  // little hop
-
-  drawMap(sp.sprite, SPRITE_H, x, y, s, false);
-
-  // overlaid expressions using the species' anchors
-  bool blink = (millis() % 3500 < 300);
-  if (m == MOOD_SLEEPING || blink) {
-    overlayEye(sp, x, y, s, sp.eyeColL);
-    overlayEye(sp, x, y, s, sp.eyeColR);
-  }
-  if (m == MOOD_EATING) overlayMouth(sp, x, y, s, true);
-  else if (m == MOOD_SAD) overlayMouth(sp, x, y, s, false);
-
-  if (pet.showHeart()) drawHeartFloat(x + 16 * s, y);
+  // no sprite on the card: a clear notice that the sprites are missing
+  gfx->setTextColor(inkColor());
+  gfx->setTextSize(6);
+  gfx->setCursor(CX - 18, PET_CY - 80);
+  gfx->print("?");
+  uiTextFit(UIF_SMALL, CX, PET_CY + 10, T(S_NO_SPRITES), inkColor(), 1, 360);
+  uiTextFit(UIF_SMALL, CX, PET_CY + 38, T(S_LOAD_SPRITES), inkColor(), 1, 360);
 }
 
 // ---------- bath scene ----------
@@ -10588,16 +10435,6 @@ void behNext() {
   }
 }
 
-// Sparkles circling a Mega companion: stateless, a function of the clock only
-static void drawMegaAura(int cx, int ground, uint32_t now) {
-  const uint16_t a = C565(0xb8, 0x9c, 0xff), b = C565(0xff, 0xff, 0xff);
-  for (int i = 0; i < 8; i++) {
-    float ang = now * 0.0016f + i * (float)(PI / 4);
-    int px = cx + (int)(cosf(ang) * (70 + (i & 1) * 22)), py = ground - 96 + (int)(sinf(ang) * 62);
-    if (((now / 220 + i) & 3) == 0) { gfx->fillRect(px - 5, py, 12, 2, b); gfx->fillRect(px, py - 5, 2, 12, b); }
-    else gfx->fillRect(px - 2, py - 2, 5, 5, (i & 1) ? a : b);
-  }
-}
 
 void drawPetPMD() {
   if (pet.atWork()) { drawAwaySign(); return; }
@@ -10608,7 +10445,6 @@ void drawPetPMD() {
     return;
   }
   if (evoPmd.loaded) evoPmd.unload();  // evolution finished: free the previous form
-  pet.megaEnded = false;
 
   PetMood m = pet.mood();
   uint8_t act;
@@ -10642,7 +10478,6 @@ void drawPetPMD() {
   }
 
   drawAccBack();                       // a cape or wings go behind it (placed by the last frame)
-  if (pet.megaActive()) drawMegaAura((int)beh.x, PET_GROUND, now);
   drawPmdActZ(pmd, act, (int)beh.x, PET_GROUND, now - beh.t0, loop || act == PMD_IDLE, false, 5,
               PET_ZOOM, PET_MAX_PX);
   drawHat(act);
@@ -10686,23 +10521,8 @@ void drawPetSD() {
 }
 
 // closed eye: erases the 3x4 eye and draws the eyelid
-void overlayEye(const Species &sp, int x, int y, int s, int col) {
-  gfx->fillRect(x + col * s, y + sp.eyeRow * s, 3 * s, 4 * s, sp.bodyColor);
-  gfx->fillRect(x + col * s, y + (sp.eyeRow + 2) * s, 3 * s, s, INK_K);
-}
 
 // erases the base smile and paints an open mouth (eating) or a frown (sad)
-void overlayMouth(const Species &sp, int x, int y, int s, bool open) {
-  int mc = sp.mouthCol, mr = sp.mouthRow;
-  gfx->fillRect(x + (mc - 3) * s, y + mr * s, 7 * s, 2 * s, sp.bodyColor);
-  if (open) {
-    gfx->fillRect(x + (mc - 2) * s, y + mr * s, 5 * s, 2 * s, INK_K);
-  } else {
-    gfx->fillRect(x + (mc - 2) * s, y + mr * s, 5 * s, s, INK_K);
-    gfx->fillRect(x + (mc - 3) * s, y + (mr + 1) * s, s, s, INK_K);
-    gfx->fillRect(x + (mc + 3) * s, y + (mr + 1) * s, s, s, INK_K);
-  }
-}
 
 void drawPoops() {
   if (sweepUntil) return;      // drawSweep() has them
@@ -11021,8 +10841,8 @@ void drawMap(const char *const *map, int n, int x, int y, int s, bool silhouette
 // ===========================================================================
 
 #define FP_GROUND 376          // drawGameScene()'s horizon
-#define FP_DEX_DIGLETT 50
-#define FP_DEX_VOLTORB 100
+#define FP_DEX_DIGLETT DEX_WOMP_RAT
+#define FP_DEX_VOLTORB DEX_ASTRO_MK_I
 
 // The game lists. TRAIN shows four categories -- STRENGTH, SPEED, DEFENCE and
 // FUN -- and each opens a list of the games that train it, the original trainer
@@ -13632,7 +13452,6 @@ static void tourStart(uint8_t ev) {
   me.trAtk = pet.trAtk > 100 ? 100 : pet.trAtk;
   me.trDef = pet.trDef > 100 ? 100 : pet.trDef;
   me.trSpe = pet.trSpe > 100 ? 100 : pet.trSpe;
-  me.mega = pet.megaActive();                            // +15 % while it is Mega
   tourAth[0] = me;
   for (int k = 0; k < 2; k++) {
     int16_t d = pet.speciesId;
@@ -13921,8 +13740,6 @@ static void renderTourResult() {
   snprintf(c, sizeof(c), T(S_TOUR_COINS_FMT), (unsigned)tourPay.coins);
   uiTextFit(UIF_SMALL, CX, 336, c, UI_INK, 1, 280);
   if (tourPay.bonus) { snprintf(c, sizeof(c), T(S_TOUR_BONUS_FMT), (unsigned)TOUR_DAILY_BONUS); uiTextFit(UIF_TINY, CX, 356, c, UI_BAR_OK, 1, 280); }
-  if (tourPay.stone) uiTextFit(UIF_TINY, CX, 372, T(S_MEGA_GOT), C565(0x7a, 0x4f, 0xd0), 1, 280);
-  else if (tourPay.bonus && pet.megaStones < MEGA_STONE_MAX) { snprintf(c, sizeof(c), T(S_MEGA_PROG_FMT), (unsigned)pet.megaGoldDays); uiTextFit(UIF_TINY, CX, 372, c, UI_TRACK_TEXT, 1, 280); }
   if (tourPay.record) uiTextFit(UIF_SMALL, CX, 392, T(S_TOUR_RECORD), UI_BAR_WARN, 1, 280);
   gfx->flush();
 }
@@ -16021,8 +15838,8 @@ uint8_t fishPhase = FISH_IDLE;
 uint32_t fishBiteAt = 0;
 int16_t fishShow = 0;              // the Pokemon caught, shown with the message
 #define FISH_BITE_WINDOW 800       // ms to react to a bite
-#define DEX_MAGIKARP 129
-#define DEX_GOLDEEN 118
+#define DEX_MAGIKARP DEX_OPEE_FRY
+#define DEX_GOLDEEN DEX_KAADU_CHICK
 
 static void fishSay(StrId s) { placeSay(T(s)); }
 
@@ -17257,7 +17074,7 @@ static void balloonRender(uint32_t now) {
 
 #define RACE_LEN 100.0f
 float raceMe = 0, raceRival = 0, raceRivalV = 0;
-int16_t raceRivalDex = 19;
+int16_t raceRivalDex = DEX_WOMP_RAT;
 float raceLastMag = 1.0f;
 uint32_t raceLastMs = 0, raceWaitUntil = 0;
 
@@ -18029,7 +17846,7 @@ static void eeveeRender(uint32_t now) {
   }
   bool blink = timeOn(now, evInvUntil) && ((now / 100) % 2);
   int bob = (!evAir && (now / 130) % 2) ? 2 : 0;
-  if (!blink && !fpThumb(DEX_EEVEE, EVR_X, EVR_GROUND - 30 - (int)evH + bob, 2, false)) {
+  if (!blink && !fpThumb(DEX_LOTH_KIT, EVR_X, EVR_GROUND - 30 - (int)evH + bob, 2, false)) {
     gfx->fillCircle(EVR_X, EVR_GROUND - 20 - (int)evH, 18, C565(0xb8, 0x80, 0x48));
     gfx->drawCircle(EVR_X, EVR_GROUND - 20 - (int)evH, 18, UI_INK);
   }
@@ -18317,7 +18134,7 @@ static void peekRender(uint32_t now) {
     int pct = fpScore < 4 ? 0 : fpScore < 20 ? 25 : 40;   // strangers from 4 points
     pkStranger = (int)random(100) < pct;
     if (pkStranger) {
-      pkDex = 129;
+      pkDex = DEX_PORGLET;
       for (int t = 0; t < 30; t++) { int16_t c = (int16_t)(1 + random(DEX_COUNT)); if (c != pet.speciesId && regionAvailable(regionOfDex(c)) && thumbs.get(c)) { pkDex = c; break; } }
     }
     pkUntil = now + pkWindow();
@@ -18826,18 +18643,8 @@ void renderMirror() {
     drawPmdAct(PMD_IDLE, CX, PET_GROUND, now, true, false, 3);
     drawHat(PMD_IDLE);
     drawAccFront();
-  } else {                             // no sprite pack: the built-in one, head estimated
-    int fi = flashIdxForDex(pet.speciesId);
-    if (fi >= 0) {
-      const Species &sp = SPECIES[fi];
-      int s = sp.scale, y = PET_GROUND - 32 * s;
-      gSprTop.ok = true; gSprTop.x = CX; gSprTop.y = y + 7 * s; gSprTop.w = 18 * s; gSprTop.sc = (uint32_t)s * 100;
-      drawAccBack();
-      drawMap(sp.sprite, SPRITE_H, CX - 16 * s, y, s, false);
-      drawHat(PMD_IDLE);
-      drawAccFront();
-    }
   }
+
   for (int k = 0; k < 4; k++) {        // sparkles, twinkling in turn
     if ((now / 250 + k) % 4 == 0) continue;
     int sx = CX + (k % 2 ? 96 : -96) - (k / 2) * 14, sy = 130 + k * 46;
@@ -18969,7 +18776,7 @@ static void musicScene(uint32_t now) {
 static void contestScene(uint32_t now) {
   const bool art = drawPlaceArt(PLACE_CONTEST, false);
   if (!art) drawIndoor(C565(0xf8, 0xd4, 0xdc), C565(0xe0, 0x50, 0x60));
-  static const int16_t JUDGE[3] = { 25, 39, 52 };            // Pikachu, Jigglypuff, Meowth judge
+  static const int16_t JUDGE[3] = { DEX_PROTO_MK_I, DEX_PORG, DEX_LOTH_CAT };   // the panel of judges
   for (int k = 0; k < 3; k++) fpThumb(JUDGE[k], 120 + k * 113, 136, 2, false);
   if (!art) gfx->fillRect(60, 300, 346, 14, C565(0xb0, 0x7a, 0x45));
   fpDrawPet(CX, 300, PMD_IDLE, 3);
@@ -19232,7 +19039,7 @@ bool placeTapTown(int16_t x, int16_t y) {
       if (!pet.readBook()) { sfxPlay(SFX_DENY); placeSay(T(S_BOOKS_DONE)); return true; }
       townDex = 0;
       for (int t = 0; t < 40 && !townDex; t++) { int16_t c = (int16_t)(1 + random(DEX_COUNT)); if (regionAvailable(regionOfDex(c)) && thumbs.get(c)) townDex = c; }
-      if (!townDex) townDex = 25;
+      if (!townDex) townDex = DEX_PORGLET;
       townUntil = millis() + 7000;
       placeMsgUntil = 0;
       fxStart(FX_BOOK);
@@ -19354,8 +19161,9 @@ void renderQuest() {
   static const StrId QK[QK_COUNT] = { S_QK_PARK, S_QK_BEACH, S_QK_READ, S_QK_FISH, S_QK_COOK, S_QK_MEAL, S_QK_ADV, S_QK_CENTER,
                                       S_QK_BATH, S_QK_SONG, S_QK_GAME, S_QK_STUDY, S_MIS_GARDEN, S_QK_CHORE, S_MIS_NAP, S_MIS_TEETH,
                                       S_MIS_QUIZ, S_MIS_CAPSULE, S_QK_SHOP, S_QK_TICKETS, S_QK_STEPS, S_MIS_FEED_FAV };
-  // Pikachu, Meowth, Chansey, Jigglypuff, Bulbasaur, Psyduck, Snorlax, Eevee, Squirtle, Magikarp, Clefairy, Abra
-  static const int16_t WHO[QUEST_COUNT] = { 25, 52, 113, 39, 1, 54, 143, 133, 7, 129, 35, 63 };
+  // who gives each quest (placeholder cast until the Life thread themes the quests)
+  static const int16_t WHO[QUEST_COUNT] = { DEX_PORG, DEX_LOTH_CAT, DEX_MED_MK_I, DEX_PORGLET, DEX_DEWLET, DEX_KAADU,
+                                            DEX_TAUNTAUN, DEX_GONK_DROID, DEX_ASTRO_MK_I, DEX_OPEE_FRY, DEX_SHAAK, DEX_PROTO_MK_I };
   uint8_t q = pet.questToday();
   const UiFont *rf = &UIF_SMALL;                 // one size for all four rows: small if they all fit
   for (uint8_t i = 0; i < QUEST_STEPS; i++)

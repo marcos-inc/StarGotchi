@@ -82,12 +82,10 @@ struct PmdMon {
   uint8_t *blob = nullptr;
   PmdAct acts[PMD_NACTS];
 
-  // mega: the Mega form (/mons/mNNN.bin, mega.h); it has no shiny version and no fallback to the normal form
-  bool load(int16_t dexNum, bool shiny = false, bool mega = false);
+  bool load(int16_t dexNum, bool shiny = false);
   void unload();
   bool has(uint8_t a) const { return loaded && a < PMD_NACTS && acts[a].frames > 0; }
 };
-bool megaArtOnCard(int16_t dex);   // is /mons/mNNN.bin there (a stone is only spent when it is)
 
 
 // The photo album: up to ALBUM_MAX photos at half size (ALBUM_W x ALBUM_W RGB565)
