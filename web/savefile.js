@@ -39,7 +39,7 @@
 
     const b = new Uint8Array(bytes);
     for (let i = 0; i < bytes; i++) b[i] = parseInt(hex.substr(i * 2, 2), 16);
-    if (b[0] !== 0x54 || b[1] !== 0x4B || b[2] !== 0x50 || b[3] !== 0x53) return fail('it is not a StarGotchi save');
+    if (b[0] !== 0x53 || b[1] !== 0x47 || b[2] !== 0x54 || b[3] !== 0x53) return fail('it is not a StarGotchi save');
     if (crc16(b, bytes - 2) !== (b[bytes - 2] | (b[bytes - 1] << 8))) return fail('its checksum is wrong, so the data is damaged');
     return { ok: true, bytes, lines };
   }

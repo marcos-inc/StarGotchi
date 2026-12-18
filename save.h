@@ -17,12 +17,20 @@
 // keys actually present after a save, so forgetting to add one fails a test
 // rather than silently dropping it from everyone's backup.
 
-#define SAVE_MAGIC0 'T'
-#define SAVE_MAGIC1 'K'
-#define SAVE_MAGIC2 'P'
+// "SGTS": StarGotchi's own. TamaPoke's backups start "TKPS" and are refused, because
+// their dex numbers mean other species (and most are past the end of this roster).
+#define SAVE_MAGIC0 'S'
+#define SAVE_MAGIC1 'G'
+#define SAVE_MAGIC2 'T'
 #define SAVE_MAGIC3 'S'
 #define SAVE_VERSION 1
 #define SAVE_HDR 8
+
+// StarGotchi's save schema, NVS "sgv" in the "stargotchi" namespace. 1 = the fresh start;
+// from here on the append-only rules in CLAUDE.md apply to every key. A backup or a
+// safety copy whose "sgv" is missing or different is refused.
+#define SAVE_SCHEMA 1
+#define SAVE_SCHEMA_KEY "sgv"
 
 enum SaveKind : uint8_t {
   SK_U8 = 1, SK_I8, SK_BOOL, SK_U16, SK_I16, SK_U32, SK_BYTES, SK_STR,

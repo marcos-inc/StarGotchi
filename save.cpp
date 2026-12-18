@@ -244,6 +244,7 @@ static const SaveField *fieldFor(const char *key, uint8_t kind) {
 
 // PASS ONE of a restore, and all of what checking a copy needs: proves the whole
 // blob parses without touching anything.
+static const uint8_t *blobFind(const uint8_t *in, size_t n, const char *key, uint16_t *vlen);
 static bool blobValid(const uint8_t *in, size_t n) {
   if (n < SAVE_HDR + 2) return false;
   if (in[0] != SAVE_MAGIC0 || in[1] != SAVE_MAGIC1 ||
@@ -272,7 +273,11 @@ static bool blobValid(const uint8_t *in, size_t n) {
     at = vat + 3 + vlen;
     seen++;
   }
-  return at == n - 2 && seen == count;
+  if (at != n - 2 || seen != count) return false;
+  // It parses; now it must be a save of THIS schema. One without "sgv" predates it.
+  uint16_t sl = 0;
+  const uint8_t *sv = blobFind(in, n, SAVE_SCHEMA_KEY, &sl);
+  return sv && sl == 1 && sv[0] == SAVE_SCHEMA;
 }
 
 // Finds a key in a blob already proved valid. Null if it is not there.

@@ -197,7 +197,7 @@ bool sdBegin() {
 // ---------- the safety copies of the save (phase 39) ----------
 
 static void copyPath(char *out, size_t n, uint8_t slot) {
-  snprintf(out, n, "/save/safe%u.tps", (unsigned)(slot & 1));
+  snprintf(out, n, "/save/sg%u.sgs", (unsigned)(slot & 1));   // TamaPoke's safe*.tps are never read
 }
 
 bool sdCopyWrite(uint8_t slot, const uint8_t *data, size_t n) {

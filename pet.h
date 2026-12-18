@@ -448,9 +448,7 @@ enum : uint8_t { SIDE_LIGHT = 0, SIDE_DARK = 1 };
 #define ALIGN_START 10     // where it starts, towards the side picked
 #define PART_NONE 0xFF     // no droid part fitted
 #define BRANCH_MAX 4       // most branches one fork can have
-// StarGotchi's save schema, NVS "sgv" in the "stargotchi" namespace. 1 = the fresh start;
-// from here on the append-only rules in CLAUDE.md apply to every key.
-#define SAVE_SCHEMA 1
+#include "save.h"   // SAVE_SCHEMA, the "sgv" key
 
 enum PetMood : uint8_t { MOOD_HAPPY, MOOD_SAD, MOOD_EATING, MOOD_SLEEPING };
 

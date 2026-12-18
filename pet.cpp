@@ -3776,7 +3776,7 @@ void Pet::save() {
   prefs.putUChar("side", playerSide);
   prefs.putChar("algn", playerAlign);
   prefs.putUChar("dprt", fittedPart);
-  prefs.putUChar("sgv", SAVE_SCHEMA);
+  prefs.putUChar(SAVE_SCHEMA_KEY, SAVE_SCHEMA);
   prefs.putUChar("cpc", carePace);
   prefs.putUChar("pgam", parentGames);
   prefs.putUChar("gmtd", gamesToday);
@@ -4171,6 +4171,25 @@ void Pet::load() {
     const char *k[3] = { "acF", "acN", "acB" };
     for (int s = 0; s < 3; s++) { int8_t v = prefs.getChar(k[s], -1); accOn[s] = (v >= 0 && v < ACC_COUNT && accSlot(v) == s && ownsAcc(v)) ? v : -1; }
   }
+  // A dex number this roster does not have (a corrupt save) would index past the end of
+  // DEX_TBL on the first draw. That companion cannot be rebuilt, so the game goes back to
+  // the first-boot picks; an egg whose species is out of range is simply rolled again.
+  if (speciesId < -1 || speciesId == 0 || speciesId > DEX_COUNT) {
+    speciesId = -1;
+    newEgg();
+    starterPick = true;
+    save();
+  }
+  for (int i = 0; i < REGION_COUNT; i++)
+    if (eggByRegion[i] < 0 || eggByRegion[i] > DEX_COUNT) eggByRegion[i] = 0;
+  if (isEgg() && (eggTarget < 1 || eggTarget > DEX_COUNT)) {
+    eggTarget = pickEggSpecies();
+    eggByRegion[region % REGION_COUNT] = eggTarget;
+  }
+  // Whatever is in this namespace is this game's (an import of anything else is refused),
+  // so a save that has not been written since it was loaded still gets the schema key,
+  // or it could not be backed up and restored.
+  if (!prefs.isKey(SAVE_SCHEMA_KEY)) prefs.putUChar(SAVE_SCHEMA_KEY, SAVE_SCHEMA);
   // seeding: the current pet counts as raised (old saves)
   if (speciesId >= 1) registerSpecies(speciesId);
 }

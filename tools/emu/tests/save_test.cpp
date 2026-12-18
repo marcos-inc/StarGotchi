@@ -191,6 +191,36 @@ int main(){
        "overwrites it rather than merging with it");
   }
 
+  // --- a backup without StarGotchi's schema key (TamaPoke's, or one from before it)
+  // is refused, however well it parses. Built by the firmware itself, minus "sgv",
+  // so the checksum is right and only the schema can be what refuses it.
+  {
+    { Preferences w; w.begin("stargotchi", false); w.remove(SAVE_SCHEMA_KEY); w.end(); }
+    static uint8_t old[sizeof(buf)];
+    size_t on = saveExport(old, sizeof(old));
+    ck(on > 0, "a save with no schema key still exports");
+    ck(!saveImport(old, on), "but a backup with no schema key is refused");
+    { Preferences w; w.begin("stargotchi", false); w.putUChar(SAVE_SCHEMA_KEY, SAVE_SCHEMA + 1); w.end(); }
+    on = saveExport(old, sizeof(old));
+    ck(!saveImport(old, on), "and so is one from another schema");
+    ck(saveImport(buf, n), "while the real backup still imports (the refusals are not blanket)");
+  }
+
+  // --- a species number past the roster (a corrupt save) must not be drawn from:
+  // it would index past DEX_TBL. The game goes back to the first-boot picks.
+  {
+    { Preferences w; w.begin("stargotchi", false); w.putShort("dexn", 500); w.putShort("eggT2", 900); w.end(); }
+    Pet q; q.begin();
+    ck(q.isEgg() && q.awaitingStarter(), "a companion past the roster restarts at the first-boot picks");
+    ck(q.eggPeek() >= 1 && q.eggPeek() <= DEX_COUNT, "and its egg is one of the roster");
+    { Preferences w; w.begin("stargotchi", false); w.putShort("dexn", -1); w.putShort("eggT2", 900); w.end(); }
+    Pet e; e.begin();
+    ck(e.isEgg() && e.eggPeek() >= 1 && e.eggPeek() <= DEX_COUNT, "an egg whose species is past the roster is rolled again");
+    { Preferences w; w.begin("stargotchi", false); w.putShort("dexn", DEX_KRAYT_DRAGON); w.end(); }
+    Pet k; k.begin();
+    ck(k.speciesId == DEX_KRAYT_DRAGON, "and a good one loads as it was (the check is not blanket)");
+  }
+
   printf("%s\n", bad?"FAILURES":"all good");
   return bad?1:0;
 }

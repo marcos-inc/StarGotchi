@@ -11,9 +11,9 @@ const { checkSave, crc16 } = require(path.join(here, '..', 'web', 'savefile.js')
 
 const hexOf = (b) => [...b].map((v) => v.toString(16).padStart(2, '0').toUpperCase()).join('');
 
-function makeSave(size = 400, chunk = 48) {
+function makeSave(size = 400, chunk = 48, magic = [0x53, 0x47, 0x54, 0x53]) {
   const b = new Uint8Array(size);
-  b.set([0x54, 0x4B, 0x50, 0x53, 1, 0, 0, 0]);          // "TKPS", version, no keys
+  b.set([...magic, 1, 0, 0, 0]);                         // "SGTS", version, no keys
   for (let i = 8; i < size - 2; i++) b[i] = (i * 37) & 0xFF;
   const c = crc16(b, size - 2);
   b[size - 2] = c & 0xFF; b[size - 1] = c >> 8;
@@ -64,6 +64,7 @@ ck(!checkSave('hello', true).ok && !checkSave('', true).ok, 'a file that is not 
 {
   const b = makeSave(); b[1] = 'IMPORT 00000000' + b[1].slice('IMPORT 00000000'.length);
   ck(!passes(b), 'the wrong first bytes are refused');
+  ck(!passes(makeSave(400, 48, [0x54, 0x4B, 0x50, 0x53])), 'a TamaPoke backup ("TKPS") is refused');
 }
 
 if (bad) { console.log(`FAILURES: ${bad}`); process.exit(1); }
