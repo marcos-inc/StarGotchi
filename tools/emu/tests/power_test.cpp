@@ -81,6 +81,34 @@ int main() {
     ck(imuSampleTime(1000, 10, 0, 950) > 950, "a timestamp never goes back past the previous sample");
   }
 
+  // ---- the sensor's rate and low-pass filter (imu.cpp writes these to CTRL2/CTRL5)
+  {
+    // CTRL2 rate codes: 3 = 1000 Hz, halving each step. 0x08 (31.25 Hz) shipped in funpack.91/.92.
+    const float odr = 1000.0f / (float)(1 << (QMI_ACC_ODR - 3));
+    ck(fabsf(odr - QMI_ACC_ODR_HZ) < 0.01f, "the CTRL2 rate code is the 62.5 Hz the code claims");
+    ck(fabsf(1000.0f / odr - IMU_SAMPLE_MS) < 0.5f, "and matches the spacing the FIFO timestamps assume");
+    const float corner = imuLpfCornerHz(QMI_ACC_LPF_MODE, QMI_ACC_ODR_HZ);
+    ck(corner > 5.0f, "the low-pass corner sits above a walk and its first harmonics (> 5 Hz)");
+    // A walk as the detector sees it after the sensor's filter (a one-pole low-pass at the corner):
+    // heel strikes, 0.25 g impulses ~60 ms wide, 1.8 a second, plus slow sway.
+    auto walk = [](float odrHz, float cornerHz) {
+      StepDetector d; int n = 0; float y = 1.0f;
+      const float dt = 1000.0f / odrHz, a = 1.0f - expf(-2.0f * 3.14159265f * cornerHz * dt / 1000.0f);
+      for (int k = 0; k < (int)(20.0f * odrHz); k++) {
+        float t = k * dt, ph = fmodf(t, 1000.0f / 1.8f);
+        float x = 1.0f + 0.05f * sinf(2.0f * 3.14159265f * 0.9f * t / 1000.0f) + (ph < 60.0f ? 0.25f * sinf(3.14159265f * ph / 60.0f) : 0.0f);
+        y += (x - y) * a;
+        n += d.feed(0, 0, y, 5000 + (uint32_t)t);
+      }
+      return n;
+    };
+    int now = walk(QMI_ACC_ODR_HZ, corner);
+    int old = walk(31.25f, imuLpfCornerHz(0, 31.25f));
+    printf("  20 s walk at 1.8 steps/s: %d steps as configured, %d with the old 31.25 Hz / mode 0\n", now, old);
+    ck(now >= 32 && now <= 38, "a 20 s walk counts ~36 steps through the sensor's filter as configured");
+    ck(old < now / 2, "and the old setting (0.8 Hz corner) loses most of them: this test can fail");
+  }
+
   // ---- the light-sleep rule
   SleepCtx c = { true, true, true, true, false, false, false, false };
   ck(lightSleepAllowed(c), "screen off, saver on, on battery, FIFO on and nothing busy: it may sleep");
