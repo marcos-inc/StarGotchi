@@ -155,7 +155,7 @@ variant (a palette swap, standing in for shiny).
 | 21 | SEA KILLER | creature | cold/beast | - | 3 | OPEE |
 | 22 | SHAAK | creature | beast | common | 1 | - |
 | 23 | NUNA | creature | beast/toxic | common | 1 | - |
-| 24 | PROTO MK I | droid | tech | common | 1 | - |
+| 24 | PROTO MK I (starter) | droid | tech | common | 1 | - |
 | 25 | PROTO MK II | droid | tech/light | - | 2 | PROTO MK I |
 | 26 | AMBASSADOR | droid | tech/light | - | 3 | PROTO MK II |
 | 27 | INFILTRATOR | droid | tech/dark | - | 3 | PROTO MK II |
@@ -190,8 +190,8 @@ variant (a palette swap, standing in for shiny).
 | 46 | PORG | creature | beast/cold | - | 2 | PORGLET |
 | 47 | PORG ELDER | creature | beast/light | - | 3 | PORG |
 | 48 | GORAX | creature | beast/blade | legendary | 1 | - |
-| 49 | GONK DROID | droid | tech/ion | common | 1 | - |
-| 50 | SCOUT CADET | recruit | blaster | common | 1 | - |
+| 49 | GONK DROID (starter) | droid | tech/ion | common | 1 | - |
+| 50 | SCOUT CADET (starter) | recruit | blaster | common | 1 | - |
 | 51 | FOREST SCOUT | recruit | blaster/beast | - | 2 | SCOUT CADET |
 | 52 | PATHFINDER | recruit | blaster/light | - | 3 | FOREST SCOUT |
 | 53 | BIKER SCOUT | recruit | blaster/dark | - | 3 | FOREST SCOUT |
@@ -207,7 +207,7 @@ variant (a palette swap, standing in for shiny).
 | 58 | BATTLE MK II | droid | tech/blaster | - | 2 | BATTLE MK I |
 | 59 | DROIDEKA | droid | tech/ion | - | 3 | BATTLE MK II |
 | 60 | MAGNAGUARD | droid | tech/blade | - | 3 | BATTLE MK II |
-| 61 | FORCE WAIF | recruit | dark | rare | 1 | - |
+| 61 | FORCE WAIF (starter) | recruit | dark | rare | 1 | - |
 | 62 | APPRENTICE | recruit | dark/blade | - | 2 | FORCE WAIF |
 | 63 | DEFECTOR | recruit | light/blade | - | 3 | APPRENTICE |
 | 64 | WANDERER | recruit | light/blade | - | 4 | DEFECTOR |
@@ -221,7 +221,7 @@ variant (a palette swap, standing in for shiny).
 | 67 | LOTH-KIT (starter) | creature | beast | common | 1 | - |
 | 68 | LOTH-CAT | creature | beast/light | - | 2 | LOTH-KIT |
 | 69 | MYNOCK | creature | beast/ion | common | 1 | - |
-| 70 | MED MK I | droid | tech | common | 1 | - |
+| 70 | MED MK I (starter) | droid | tech | common | 1 | - |
 | 71 | MED MK II | droid | tech/light | - | 2 | MED MK I |
 | 72 | SURGEON | droid | tech/blade | - | 3 | MED MK II |
 | 73 | BACTA UNIT | droid | tech/cold | - | 3 | MED MK II |
@@ -239,7 +239,7 @@ variant (a palette swap, standing in for shiny).
 | 80 | TUK'ATA PUP (starter) | creature | dark/beast | common | 1 | - |
 | 81 | TUK'ATA | creature | dark/beast | - | 2 | TUK'ATA PUP |
 | 82 | TERENTATEK | creature | dark/beast | legendary | 1 | - |
-| 83 | HUNTER MK I | droid | tech/blaster | rare | 1 | - |
+| 83 | HUNTER MK I (starter) | droid | tech/blaster | rare | 1 | - |
 | 84 | HUNTER MK II | droid | tech/blaster | - | 2 | HUNTER MK I |
 | 85 | ASSASSIN | droid | tech/dark | - | 3 | HUNTER MK II |
 | 86 | BOUNTY DROID | droid | tech/blaster | - | 3 | HUNTER MK II |

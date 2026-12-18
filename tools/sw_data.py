@@ -105,7 +105,9 @@ PROFILES = {
 #     stage AFTER stage_index forks: kind 'align' (tag 'light'/'dark') or
 #     'part' (tag = the droid part that leads there). A recruit's fork then
 #     continues: 'cont' maps a branch name to the names that follow it.
-#   starter: True if it is offered at first boot (one per class per sector at most)
+#   starter: True if it is a sector starter (a sector's first eggs come from these).
+#     Every class that has a non-legendary line in a sector has exactly one;
+#     theme_check() fails otherwise. (First boot's picks are FIRST_BOOT, below.)
 #
 # Recruits have TWO kinds of line: Force lines (youngling -> padawan -> knight
 # -> master, 4 stages, alignment fork at knight) and military lines (cadet ->
@@ -139,7 +141,7 @@ LINES = [
          stages=[('SHAAK', 'beast', None)], levels=[]),
     dict(sector='naboo', cls=CREATURE, rarity=COMMON, profile='fast', shape='bird',
          stages=[('NUNA', 'beast', 'toxic')], levels=[]),
-    dict(sector='naboo', cls=DROID, rarity=COMMON, profile='spec', shape='humanoid',
+    dict(sector='naboo', cls=DROID, rarity=COMMON, profile='spec', shape='humanoid', starter=True,
          stages=[('PROTO MK I', 'tech', None), ('PROTO MK II', 'tech', 'light')], levels=[18, 36],
          branch=(1, 'part', [('AMBASSADOR', 'tech', 'light', 'vocabulator'),
                              ('INFILTRATOR', 'tech', 'dark', 'cloak module')])),
@@ -167,9 +169,9 @@ LINES = [
          levels=[14, 32]),
     dict(sector='endor', cls=CREATURE, rarity=LEGENDARY, profile='tank', shape='ape',
          stages=[('GORAX', 'beast', 'blade')], levels=[]),
-    dict(sector='endor', cls=DROID, rarity=COMMON, profile='wall', shape='box',
+    dict(sector='endor', cls=DROID, rarity=COMMON, profile='wall', shape='box', starter=True,
          stages=[('GONK DROID', 'tech', 'ion')], levels=[]),
-    dict(sector='endor', cls=RECRUIT, rarity=COMMON, profile='fast', shape='helmet',
+    dict(sector='endor', cls=RECRUIT, rarity=COMMON, profile='fast', shape='helmet', starter=True,
          stages=[('SCOUT CADET', 'blaster', None), ('FOREST SCOUT', 'blaster', 'beast')], levels=[18, 36],
          branch=(1, 'align', [('PATHFINDER', 'blaster', 'light', 'light'),
                               ('BIKER SCOUT', 'blaster', 'dark', 'dark')])),
@@ -181,7 +183,7 @@ LINES = [
          stages=[('BATTLE MK I', 'tech', 'blaster'), ('BATTLE MK II', 'tech', 'blaster')], levels=[18, 36],
          branch=(1, 'part', [('DROIDEKA', 'tech', 'ion', 'shield generator'),
                              ('MAGNAGUARD', 'tech', 'blade', 'electrostaff')])),
-    dict(sector='mustafar', cls=RECRUIT, rarity=RARE, profile='spec', shape='robe',
+    dict(sector='mustafar', cls=RECRUIT, rarity=RARE, profile='spec', shape='robe', starter=True,
          stages=[('FORCE WAIF', 'dark', None), ('APPRENTICE', 'dark', 'blade')], levels=[15, 30, 48],
          branch=(1, 'align', [('DEFECTOR', 'light', 'blade', 'light'),
                               ('INQUISITOR', 'dark', 'blade', 'dark')]),
@@ -192,7 +194,7 @@ LINES = [
          stages=[('LOTH-KIT', 'beast', None), ('LOTH-CAT', 'beast', 'light')], levels=[16]),
     dict(sector='coruscant', cls=CREATURE, rarity=COMMON, profile='fast', shape='bat',
          stages=[('MYNOCK', 'beast', 'ion')], levels=[]),
-    dict(sector='coruscant', cls=DROID, rarity=COMMON, profile='wall', shape='humanoid',
+    dict(sector='coruscant', cls=DROID, rarity=COMMON, profile='wall', shape='humanoid', starter=True,
          stages=[('MED MK I', 'tech', None), ('MED MK II', 'tech', 'light')], levels=[18, 36],
          branch=(1, 'part', [('SURGEON', 'tech', 'blade', 'scalpel arm'),
                              ('BACTA UNIT', 'tech', 'cold', 'bacta pump')])),
@@ -207,7 +209,7 @@ LINES = [
          stages=[("TUK'ATA PUP", 'dark', 'beast'), ("TUK'ATA", 'dark', 'beast')], levels=[20]),
     dict(sector='korriban', cls=CREATURE, rarity=LEGENDARY, profile='tank', shape='ape',
          stages=[('TERENTATEK', 'dark', 'beast')], levels=[]),
-    dict(sector='korriban', cls=DROID, rarity=RARE, profile='atk', shape='humanoid',
+    dict(sector='korriban', cls=DROID, rarity=RARE, profile='atk', shape='humanoid', starter=True,
          stages=[('HUNTER MK I', 'tech', 'blaster'), ('HUNTER MK II', 'tech', 'blaster')], levels=[18, 36],
          branch=(1, 'part', [('ASSASSIN', 'tech', 'dark', 'stealth field'),
                              ('BOUNTY DROID', 'tech', 'blaster', 'tracking fob')])),
@@ -485,6 +487,13 @@ def theme_check():
         assert d['a1'] in AFF_NAMES and (d['a2'] is None or d['a2'] in AFF_NAMES), d
     for k, v in CHART.items():
         assert k in AFF_NAMES and all(x in AFF_NAMES for x in v), k
+    # a starter per class per sector, wherever that class has a line to start from
+    for key, _name, _scene in SECTORS:
+        for c in (CREATURE, DROID, RECRUIT):
+            bases = [d for d in DEX if d['sector'] == key and d['cls'] == c and d['stage'] == 0
+                     and d['rarity'] != LEGENDARY]
+            st = [d for d in DEX if d['sector'] == key and d['cls'] == c and d['starter']]
+            assert len(st) == (1 if bases else 0), (key, c, [d['name'] for d in st])
     return True
 
 

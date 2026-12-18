@@ -304,22 +304,22 @@ struct RegionInfo {
   uint8_t starterCount;
 };
 static const int16_t REGION_START_TATOOINE[] = { 1, 7, 11 };
-static const int16_t REGION_START_NABOO[] = { 15 };
+static const int16_t REGION_START_NABOO[] = { 15, 24 };
 static const int16_t REGION_START_HOTH[] = { 28, 33, 37 };
-static const int16_t REGION_START_ENDOR[] = { 41 };
-static const int16_t REGION_START_MUSTAFAR[] = { 54, 57 };
-static const int16_t REGION_START_CORUSCANT[] = { 67, 74 };
-static const int16_t REGION_START_KORRIBAN[] = { 80, 87 };
-static const int16_t REGION_START_ALL[] = { 1, 7, 11, 15, 28, 33, 37, 41, 54, 57, 67, 74, 80, 87 };
+static const int16_t REGION_START_ENDOR[] = { 41, 49, 50 };
+static const int16_t REGION_START_MUSTAFAR[] = { 54, 57, 61 };
+static const int16_t REGION_START_CORUSCANT[] = { 67, 70, 74 };
+static const int16_t REGION_START_KORRIBAN[] = { 80, 83, 87 };
+static const int16_t REGION_START_ALL[] = { 1, 7, 11, 15, 24, 28, 33, 37, 41, 49, 50, 54, 57, 61, 67, 70, 74, 80, 83, 87 };
 #define REGION_COUNT 8
 #define REGION_ALL 7
 static const RegionInfo REGIONS[REGION_COUNT] = {
   { "TATOOINE", 1, 14, REGION_START_TATOOINE, 3 },
-  { "NABOO", 15, 27, REGION_START_NABOO, 1 },
+  { "NABOO", 15, 27, REGION_START_NABOO, 2 },
   { "HOTH", 28, 40, REGION_START_HOTH, 3 },
-  { "ENDOR", 41, 53, REGION_START_ENDOR, 1 },
-  { "MUSTAFAR", 54, 66, REGION_START_MUSTAFAR, 2 },
-  { "CORUSCANT", 67, 79, REGION_START_CORUSCANT, 2 },
-  { "KORRIBAN", 80, 92, REGION_START_KORRIBAN, 2 },
-  { "ALL", 1, 92, REGION_START_ALL, 14 },
+  { "ENDOR", 41, 53, REGION_START_ENDOR, 3 },
+  { "MUSTAFAR", 54, 66, REGION_START_MUSTAFAR, 3 },
+  { "CORUSCANT", 67, 79, REGION_START_CORUSCANT, 3 },
+  { "KORRIBAN", 80, 92, REGION_START_KORRIBAN, 3 },
+  { "ALL", 1, 92, REGION_START_ALL, 20 },
 };
