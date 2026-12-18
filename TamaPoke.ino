@@ -11914,6 +11914,94 @@ bool drawMainMock(const char *name, uint16_t nameCol) {
     }
     return true;
   }
+  // ---- round 2: the Ring, refined ----
+  if (L >= 6 && L <= 10) {
+    // the title from the watch face: a big clock, the name under it, the mood under that. No battery.
+    char tb[16]; const char *ts = headerTimeText(tb, sizeof(tb));
+    if (ts) mkNameRim(UIF_BIG, CX, 30 + 21, ts, inkColor(), 200);
+    mkNameRim(UIF_SMALL, CX, 72 + 14, name, nameCol, 220);
+    mkNameRim(UIF_TINY, CX, 98 + 12, statusMsg(), inkColor(), 220);
+    mkPet(name);
+    const bool rail = (L == 8 || L == 9 || L == 10);
+    const bool open = (L == 7 || L == 9);
+    if (!rail) {
+      const float A[4][2] = { {142, 170}, {110, 138}, {42, 70}, {10, 38} };
+      for (int i = 0; i < 4; i++) {
+        mkGauge(CX, CY, 212, 226, A[i][0], A[i][1], need[i], false);
+        float m = (A[i][0] + A[i][1]) / 2 * 3.14159265f / 180.0f;
+        mkRoundBtn(CX + (int)(176 * cosf(m)), CY + (int)(176 * sinf(m)), 25, MK_ICON[i], MK_TINT[i], 2);
+      }
+    } else {
+      // everything on the right: four gauges down the right bezel, each button just inside it
+      const float A[4][2] = { {-48, -24}, {-19, 5}, {10, 34}, {39, 63} };
+      const int order[4] = { 0, 1, 2, 3 };
+      for (int k = 0; k < 4; k++) {
+        int i = order[k];
+        mkGauge(CX, CY, 212, 226, A[k][0], A[k][1], need[i], true);
+        float m = (A[k][0] + A[k][1]) / 2 * 3.14159265f / 180.0f;
+        mkRoundBtn(CX + (int)(176 * cosf(m)), CY + (int)(176 * sinf(m)), 25, MK_ICON[i], MK_TINT[i], 2);
+      }
+    }
+    // the drawer handle: bottom centre (ring) or the left edge (rail)
+    int alert = 0; for (uint8_t i = 0; i < MISSIONS_PER_DAY; i++) if (!pet.missionComplete(i)) alert++;
+    if (!open) {
+      if (!rail || L == 8) {
+        int hx = CX, hy = 428;
+        gfx->fillRoundRect(hx - 34, hy - 13, 68, 26, 13, UI_WHITE);
+        gfx->drawRoundRect(hx - 34, hy - 13, 68, 26, 13, UI_INK);
+        gfx->drawRoundRect(hx - 33, hy - 12, 66, 24, 12, UI_INK);
+        for (int k = 0; k < 2; k++) { gfx->drawLine(hx - 10, hy + 4 + k, hx, hy - 4 + k, UI_INK); gfx->drawLine(hx, hy - 4 + k, hx + 10, hy + 4 + k, UI_INK); }
+        if (alert) { gfx->fillCircle(hx + 30, hy - 12, 9, UI_BAR_BAD); char n[2] = { (char)('0' + alert), 0 }; uiText(UIF_TINY, hx + 30, hy - 6, n, UI_WHITE, 1); }
+      } else {   // L10: a tab on the left edge
+        int hx = 22, hy = CY;
+        gfx->fillRoundRect(hx - 30, hy - 38, 52, 76, 16, UI_WHITE);
+        gfx->drawRoundRect(hx - 30, hy - 38, 52, 76, 16, UI_INK);
+        gfx->drawRoundRect(hx - 29, hy - 37, 50, 74, 15, UI_INK);
+        for (int k = 0; k < 2; k++) { gfx->drawLine(hx - 4 + k, hy - 10, hx + 6 + k, hy, UI_INK); gfx->drawLine(hx + 6 + k, hy, hx - 4 + k, hy + 10, UI_INK); }
+        if (alert) { gfx->fillCircle(hx + 16, hy - 36, 9, UI_BAR_BAD); char n[2] = { (char)('0' + alert), 0 }; uiText(UIF_TINY, hx + 16, hy - 30, n, UI_WHITE, 1); }
+      }
+    } else {
+      // the drawer: six tiles in two rows -- map, missions, coins / steps, team, gyms
+      const uint16_t base = gNight ? UI_BG_NIGHT : UI_BG_DAY;
+      gfx->fillRoundRect(0, 206, 466, 300, 30, base);
+      gfx->drawRoundRect(0, 206, 466, 300, 30, UI_INK);
+      gfx->drawRoundRect(0, 207, 466, 298, 30, UI_INK);
+      gfx->fillRoundRect(CX - 26, 218, 52, 6, 3, UI_TRACK_TEXT);
+      const int TW = 92, TH = 74, GX = 12;
+      const int x0 = CX - (3 * TW + 2 * GX) / 2;
+      const char *lbl[6] = { "Map", "Missions", coins, steps, "Team", "Gyms" };
+      for (int t = 0; t < 6; t++) {
+        int col = t % 3, row = t / 3;
+        int x = x0 + col * (TW + GX), y = 236 + row * (TH + 14);
+        gfx->fillRoundRect(x + 1, y + 4, TW, TH, 16, gNight ? C565(8, 10, 20) : C565(150, 144, 128));
+        gfx->fillRoundRect(x, y, TW, TH, 16, UI_WHITE);
+        gfx->drawRoundRect(x, y, TW, TH, 16, UI_INK);
+        int ix = x + TW / 2, iy = y + 26;
+        if (t == 0) drawMap(SPR_PLACE_MAP, 16, ix - 16, iy - 16, 2, false);
+        else if (t == 1) { drawMap(SPR_ICON_MISSION, 16, ix - 16, iy - 16, 2, false);
+          if (alert) { gfx->fillCircle(x + TW - 12, y + 12, 9, UI_BAR_BAD); char n[2] = { (char)('0' + alert), 0 }; uiText(UIF_TINY, x + TW - 12, y + 18, n, UI_WHITE, 1); } }
+        else if (t == 2) drawMap(SPR_ICON_COIN, 16, ix - 16, iy - 16, 2, false);
+        else if (t == 3) { drawFootprint(ix - 7, iy - 2, UI_INK); drawFootprint(ix + 7, iy + 4, UI_INK); }
+        else if (t == 4) {   // a ball
+          const int r = 15;
+          for (int dy = -r; dy <= r; dy++) { int hw = (int)sqrtf((float)(r * r - dy * dy)); gfx->drawFastHLine(ix - hw, iy + dy, 2 * hw + 1, dy < 0 ? UI_BAR_BAD : UI_WHITE); }
+          gfx->fillRect(ix - r, iy - 1, 2 * r + 1, 3, UI_INK); gfx->fillCircle(ix, iy, 5, UI_WHITE); gfx->drawCircle(ix, iy, 5, UI_INK); gfx->drawCircle(ix, iy, r, UI_INK);
+        } else {            // a badge
+          gfx->fillTriangle(ix, iy - 15, ix - 13, iy, ix + 13, iy, UI_BAR_WARN);
+          gfx->fillTriangle(ix, iy + 15, ix - 13, iy, ix + 13, iy, UI_BAR_WARN);
+          gfx->drawLine(ix, iy - 15, ix + 13, iy, UI_INK); gfx->drawLine(ix + 13, iy, ix, iy + 15, UI_INK);
+          gfx->drawLine(ix, iy + 15, ix - 13, iy, UI_INK); gfx->drawLine(ix - 13, iy, ix, iy - 15, UI_INK);
+        }
+        uiTextFit(UIF_TINY, ix, y + TH - 12, lbl[t], UI_INK, 1, TW - 8);
+        if (t == 3) {
+          uint32_t st = pet.stepsToday(), cap = st > STEP_GOAL ? STEP_GOAL : st;
+          gfx->fillRoundRect(x + 14, y + TH - 8, TW - 28, 4, 2, UI_TRACK_TEXT);
+          if (cap) gfx->fillRoundRect(x + 14, y + TH - 8, (int)((TW - 28) * cap / STEP_GOAL), 4, 2, UI_BAR_OK);
+        }
+      }
+    }
+    return true;
+  }
   if (L == 5) {            // WATCH FACE: big clock, four corner dials, a button arc with no panel
     char tb[16]; const char *ts = headerTimeText(tb, sizeof(tb));
     if (ts) mkNameRim(UIF_BIG, CX, 34 + 21, ts, inkColor(), 200);
