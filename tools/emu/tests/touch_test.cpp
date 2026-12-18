@@ -115,7 +115,7 @@ void uiButtonAt(int i, int *cx, int *cy, int *half);
 
 // The ball's home keeps the missions, the purse, the steps, the team and the gyms in a drawer:
 // pull it open by its line, then tap the tile. The tile's centre is asked of the firmware.
-enum { T_MAP, T_MISSIONS, T_COINS, T_STEPS, T_TEAM, T_GYMS };
+enum { T_MAP, T_MISSIONS, T_COINS, T_STEPS, T_TEAM, T_GYMS, T_STATS, T_DEX, T_SETTINGS };
 int drawerTileAt(int16_t x, int16_t y);
 static void drawerTo(int t) {
   click(233, 440);
@@ -941,15 +941,16 @@ int main(int argc, char **argv) {
     g_seed = seedBefore;
   }
 
-  click(233, 60);                        // name/status band opens the menu
-  if (!menuOpen) { printf("FAIL: name band did not open the menu\n"); return 1; }
-  click(233, 104 + 16 + 22);             // menu row 0 == STATS == MENU_ROW_Y(0)+22
+  click(233, 60);                        // the cog beside the clock: Settings (the ring home has no menu)
+  if (!clockOpen || menuOpen) { printf("FAIL: the clock band did not open Settings (clock=%d menu=%d)\n", (int)clockOpen, (int)menuOpen); return 1; }
+  clockOpen = false;
+  drawerTo(T_STATS);                     // the old menu's STATS row is a drawer tile now
   if (!cardOpen || cardPage != 1) {
-    printf("FAIL: STATS row -> cardOpen=%d cardPage=%d (want 1,1)\n",
+    printf("FAIL: STATS tile -> cardOpen=%d cardPage=%d (want 1,1)\n",
            (int)cardOpen, (int)cardPage);
     return 1;
   }
-  printf("PASS: menu STATS row opens the stats card page\n");
+  printf("PASS: the cog opens Settings, and the STATS tile the stats card page\n");
 
   // ---- moves card page -> picker -> slot actually changes, with no duplicates
   cardPage = 2;
