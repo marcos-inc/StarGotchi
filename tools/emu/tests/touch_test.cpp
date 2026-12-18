@@ -113,6 +113,20 @@ static void click(int x, int y) {
 
 void uiButtonAt(int i, int *cx, int *cy, int *half);
 
+// The ball's home keeps the missions, the purse, the steps, the team and the gyms in a drawer:
+// pull it open by its line, then tap the tile. The tile's centre is asked of the firmware.
+enum { T_MAP, T_MISSIONS, T_COINS, T_STEPS, T_TEAM, T_GYMS };
+int drawerTileAt(int16_t x, int16_t y);
+static void drawerTo(int t) {
+  click(233, 440);
+  long sx = 0, sy = 0, n = 0;
+  for (int y = 0; y < 466; y += 2)
+    for (int x = 0; x < 466; x += 2)
+      if (drawerTileAt(x, y) == t) { sx += x; sy += y; n++; }
+  if (!n) { printf("FAIL: the drawer has no tile %d\n", t); exit(1); }
+  click((int)(sx / n), (int)(sy / n));
+}
+
 int main(int argc, char **argv) {
   if (argc > 1) emuSetTimeScale((uint32_t)atoi(argv[1]));
   printf("--- time scale x%u ---\n", emuTimeScale());
@@ -249,16 +263,16 @@ int main(int argc, char **argv) {
     printf("PASS: Arcade -> PRIZES wins the cap, no tickets refuses; RECORDS turns a page\n");
   }
 
-  // phase 38: the team button at the left edge
+  // phase 38: the team, now a tile in the home drawer
   { extern bool partyOpen;
-    click(40, 224);
-    if (!partyOpen) { printf("FAIL: the team button did not open the team\n"); return 1; }
+    drawerTo(T_TEAM);
+    if (!partyOpen) { printf("FAIL: the team tile did not open the team\n"); return 1; }
     partyOpen = false; pump(4);
-    printf("PASS: the team button opens the team\n"); }
+    printf("PASS: the team tile opens the team\n"); }
 
-  // the two top buttons: missions on the left, the purse on the right
-  click(100, 72);
-  if (!missionsOpen) { printf("FAIL: the left top button did not open the missions\n"); return 1; }
+  // the missions and the purse: drawer tiles on the ball (they were the two top buttons)
+  drawerTo(T_MISSIONS);
+  if (!missionsOpen) { printf("FAIL: the missions tile did not open the missions\n"); return 1; }
   {
     extern bool questView;
     click(312, 105);                       // the AVENTURA tab
@@ -269,15 +283,15 @@ int main(int argc, char **argv) {
   }
   click(233, 233);
   if (missionsOpen) { printf("FAIL: a tap did not close the missions\n"); return 1; }
-  click(366, 72);
-  if (!hubOpen) { printf("FAIL: the right top button did not open the shop hub\n"); return 1; }
+  drawerTo(T_COINS);
+  if (!hubOpen) { printf("FAIL: the coins tile did not open the shop hub\n"); return 1; }
   click(20, 233);                        // outside the panel closes it
   if (hubOpen || menuOpen) { printf("FAIL: a tap outside did not close the hub cleanly\n"); return 1; }
-  printf("PASS: the top buttons open the missions and the shop hub\n");
+  printf("PASS: the drawer opens the missions and the shop hub\n");
 
   // hub -> shop -> buy the cap -> it goes straight on
   pet.coins = 1000; pet.hatsOwned = 0; pet.hatOn = -1;
-  click(366, 72);
+  drawerTo(T_COINS);
   click(155, 176);                       // hub tile 0: SHOP (2x4 grid, rows 150 + 58 r)
   if (!shopOpen) { printf("FAIL: SHOP row did not open the shop\n"); return 1; }
   // shop and bag rows sit at SHOP_ROW_Y(i) = 146 + 54 i, so +24 is mid-row
@@ -344,7 +358,7 @@ int main(int argc, char **argv) {
   if (shopOpen) { printf("FAIL: tapping outside the categories did not close the shop\n"); return 1; }
 
   // hub -> bag -> move the hat with the pad
-  click(366, 72);
+  drawerTo(T_COINS);
   click(311, 176);                       // hub tile 1: BAG
   if (!bagOpen) { printf("FAIL: BAG row did not open the bag\n"); return 1; }
   click(233, 138 + 25);                  // category 0: HATS (4 a page, rows CATL_ROW_Y = 138 + 56 r)
@@ -448,8 +462,8 @@ int main(int argc, char **argv) {
     uint32_t seedBefore = g_seed;
     click(394, 154);                       // phase 28: the old floating map spot does nothing now
     if (mapOpen) { printf("FAIL: the old map spot still opens the map\n"); return 1; }
-    click(349, 388);                       // the map button, now the fifth in the bottom row
-    if (!mapOpen) { printf("FAIL: the map button did not open GO OUT\n"); return 1; }
+    drawerTo(T_MAP);                       // the map: a tile in the home drawer on the ball
+    if (!mapOpen) { printf("FAIL: the map tile did not open GO OUT\n"); return 1; }
     click(155, 214);                     // map tile 2: the Pokemon Center (rows 128 + 60 r)
     if (placeScene != 3) { printf("FAIL: the center row did not open the center\n"); return 1; }
     pet.sickness = SICK_COLD; pet.centerDay = 0;
@@ -469,14 +483,14 @@ int main(int argc, char **argv) {
     printf("PASS: map -> Pokemon Center -> heal -> back\n");
 
     pet.seedCount = 1; pet.plantEpoch = 0;
-    click(349, 388);
+    drawerTo(T_MAP);
     click(311, 214);                     // map tile 3: the garden
     click(110 + 58, 380 + 22);             // PLANT
     if (!pet.plantEpoch || pet.seedCount) { printf("FAIL: PLANT did not plant the seed\n"); return 1; }
     click(240 + 58, 380 + 22);
     printf("PASS: map -> garden -> a seed is planted\n");
 
-    click(349, 388);
+    drawerTo(T_MAP);
     click(311, 154);                     // map tile 1: the store
     click(110 + 58, 380 + 22);             // GO IN: the shop opens over the store
     if (!shopOpen || placeScene != 2) { printf("FAIL: the store did not open the shop\n"); return 1; }
@@ -488,7 +502,7 @@ int main(int argc, char **argv) {
     // the capsule machine, left in the store
     pet.coins = 100; pet.capDay = 0; pet.capSpins = 0;
     uint16_t capsBefore = pet.tally[TALLY_CAPSULE];
-    click(349, 388);
+    drawerTo(T_MAP);
     click(311, 154);                     // the store
     click(80, 250);                        // the machine
     if (pet.tally[TALLY_CAPSULE] != capsBefore + 1 || pet.capSpins != 1) { printf("FAIL: tapping the machine did not turn a capsule\n"); return 1; }
@@ -497,7 +511,7 @@ int main(int argc, char **argv) {
 
     // the school: a full math quiz, all right; then 10 minutes of homework
     pet.sleeping = false; pet.parentBed = 0; pet.parentGames = 0;
-    click(349, 388);
+    drawerTo(T_MAP);
     click(155, 274);                     // map tile 4: the school
     if (placeScene != 5) { printf("FAIL: the school row did not open the school\n"); return 1; }
     click(233, 380 + 22);                  // MATH (middle button)
@@ -535,13 +549,13 @@ int main(int argc, char **argv) {
     printf("PASS: bath -> brush teeth -> counted\n");
 
     // trophies from the purse; a backdrop from the shop
-    click(366, 72);
+    drawerTo(T_COINS);
     click(155, 292);                     // hub tile 4: TROPHIES
     if (!trophyOpen) { printf("FAIL: TROPHIES did not open the list\n"); return 1; }
     click(20, 233);
     if (trophyOpen) { printf("FAIL: tapping outside did not close the trophies\n"); return 1; }
     pet.coins = 1000; pet.sceneryOwned = 0; pet.sceneryPick = -1;
-    click(366, 72);
+    drawerTo(T_COINS);
     click(155, 176);                     // SHOP
     click(357, 376);                       // the category list's next page
     click(233, 138 + 2 * 56 + 25);         // page 2, row 2: category 6, SCENERY
@@ -552,7 +566,7 @@ int main(int argc, char **argv) {
     click(20, 233); click(20, 233);
     printf("PASS: purse -> trophies; shop -> scenery -> the beach\n");
     pet.coins = 100; pet.seedCount = 0;
-    click(366, 72);
+    drawerTo(T_COINS);
     click(155, 176);                       // SHOP
     click(357, 376);                       // the next page
     click(233, 138 + 56 + 25);             // page 2, row 1: category 5, HUERTO
@@ -565,7 +579,7 @@ int main(int argc, char **argv) {
 
     // furniture: bought in the shop, it goes up in the room
     pet.coins = 1000; pet.furnOwned = 0; pet.furnWallL = pet.furnWallR = -1; pet.sceneryPick = -1;
-    click(366, 72);
+    drawerTo(T_COINS);
     click(155, 176);                       // SHOP
     click(357, 376);                       // the next page
     click(233, 138 + 3 * 56 + 25);         // page 2, row 3: category 7, FURNITURE
@@ -625,7 +639,7 @@ int main(int argc, char **argv) {
     // the lake: cast, wait for the bite, strike
     pet.sleeping = false;
     uint16_t fishBefore = pet.tally[TALLY_FISH];
-    click(349, 388);
+    drawerTo(T_MAP);
     click(311, 274);                       // map tile 5: the lake
     if (placeScene != 7) { printf("FAIL: the lake tile did not open the lake (%u)\n", placeScene); return 1; }
     click(110 + 58, 380 + 22);             // FISH: cast
@@ -640,7 +654,7 @@ int main(int argc, char **argv) {
 
     // an adventure stop reached by walking
     pet.advRoute = 0; pet.advStop = 0; pet.advSteps = 400;
-    click(349, 388);
+    drawerTo(T_MAP);
     click(155, 334);                       // map tile 6: adventure
     if (placeScene != 8) { printf("FAIL: the adventure tile did not open the route\n"); return 1; }
     click(110 + 58, 380 + 22);             // OPEN
@@ -650,7 +664,7 @@ int main(int argc, char **argv) {
 
     // the kitchen: a cookie and a juice, stirred into a pie
     pet.foodCount[FOOD_COOKIE] = 1; pet.foodCount[FOOD_JUICE] = 1; pet.foodCount[FOOD_PIE] = 0;
-    click(349, 388);
+    drawerTo(T_MAP);
     click(311, 334);                       // map tile 7: the kitchen
     if (placeScene != 9) { printf("FAIL: the kitchen tile did not open the kitchen\n"); return 1; }
     click(233, 110 + 28);                  // recipe 0: the pie
@@ -663,7 +677,7 @@ int main(int argc, char **argv) {
     // the purse: chores, the piggy bank, the diary
     pet.choreDay = 0; pet.choresDone = 0;
     uint32_t c0 = pet.coins;
-    click(366, 72);
+    drawerTo(T_COINS);
     click(155, 234);                       // hub tile 2: CHORES
     if (!choresOpen) { printf("FAIL: CHORES did not open\n"); return 1; }
     click(233, 136 + 24);                  // phase 37: 4 rows a page at 136 + 54 i; chore 0
@@ -681,13 +695,13 @@ int main(int argc, char **argv) {
     printf("PASS: big arrows: a near miss turns the page, a far tap still closes\n");
     click(20, 233);
     pet.coins = 100; pet.piggy = 0;
-    click(366, 72);
+    drawerTo(T_COINS);
     click(311, 234);                       // hub tile 3: PIGGY BANK
     if (!piggyOpen) { printf("FAIL: PIGGY BANK did not open\n"); return 1; }
     click(133, 76 + 232 + 23);             // +10
     if (pet.piggy != 10 || pet.coins != 90) { printf("FAIL: +10 did not save ten coins\n"); return 1; }
     click(20, 233);
-    click(366, 72);
+    drawerTo(T_COINS);
     click(311, 292);                       // hub tile 5: DIARY
     if (!diaryOpen) { printf("FAIL: DIARY did not open\n"); return 1; }
     click(20, 233);
@@ -812,7 +826,7 @@ int main(int argc, char **argv) {
       extern uint8_t mapPage; extern bool mailOpen;
       uint32_t today = pet.lastSeenEpoch / 86400;
       pet.castleDay = 0; pet.contestWeek = 0; pet.jobDay = 0; pet.jobKind = 0;
-      click(349, 388);                       // the map
+      drawerTo(T_MAP);                       // the map
       click(357, 376);                       // next page
       if (mapPage != 1) { printf("FAIL: the arrow did not turn the map page\n"); return 1; }
       click(155, 154);                       // page 2, tile 0: the beach
@@ -820,13 +834,13 @@ int main(int argc, char **argv) {
       click(110 + 58, 380 + 22);             // CASTLE
       if (pet.castleDay != today) { printf("FAIL: CASTLE did not build one\n"); return 1; }
       click(240 + 58, 380 + 22);             // BACK
-      click(349, 388);
+      drawerTo(T_MAP);
       click(311, 212);                       // tile 3: the contest
       if (placeScene != 13) { printf("FAIL: the contest tile did not open the contest\n"); return 1; }
       click(110 + 58, 380 + 22);             // ENTER
       if (!pet.contestDoneThisWeek()) { printf("FAIL: ENTER did not enter the contest\n"); return 1; }
       click(240 + 58, 380 + 22);
-      click(349, 388);
+      drawerTo(T_MAP);
       click(311, 270);                       // tile 5: jobs
       click(233, 118 + 28);                  // the cafe
       if (!pet.atWork()) { printf("FAIL: picking the cafe did not send it to work\n"); return 1; }
@@ -839,7 +853,7 @@ int main(int argc, char **argv) {
         party.slots[0] = PartyMon(); party.slots[0].dex = 3; party.slots[0].ivAtk = 30;
         party.box[0] = PartyMon(); party.box[0].dex = 26;
         pet.nursery = NurseryState(); pet.eggBred = false; pet.coins = 100;
-        click(349, 388);
+        drawerTo(T_MAP);
         click(155, 154 + 3 * 58);
         if (placeScene != 16) { printf("FAIL: tile 6 did not open the Nursery (%u)\n", placeScene); return 1; }
         click(110 + 58, 380 + 22);           // LEAVE TWO
@@ -864,7 +878,7 @@ int main(int argc, char **argv) {
       mapPage = 0;
       printf("PASS: map page 2 -> beach castle, contest, a job\n");
       pet.mailDay = today; pet.mailKind = 2; pet.mailRead = false;
-      click(366, 72);
+      drawerTo(T_COINS);
       click(311, 150 + 3 * 58 + 26);         // hub tile 7: MAIL
       if (!mailOpen || pet.hasMail()) { printf("FAIL: MAIL did not open and read the letter\n"); return 1; }
       click(233, 233);
@@ -875,7 +889,7 @@ int main(int argc, char **argv) {
       extern bool albumOpen, diaryOpen, photoPending;
       uint8_t albumCount(); uint8_t audioMusicNow();
       uint8_t photos = albumCount();
-      click(366, 72);
+      drawerTo(T_COINS);
       click(311, 292);                       // DIARY
       click(343, 107);                       // ALBUM
       if (!albumOpen) { printf("FAIL: ALBUM did not open the album\n"); return 1; }
@@ -892,7 +906,7 @@ int main(int argc, char **argv) {
         bool albumIsFav(uint8_t);
         for (int k = 0; k < 3; k++) { photoPending = true; pump(6); }   // a few more photos
         uint8_t have = albumCount();
-        click(366, 72); click(311, 292); click(343, 107);              // DIARY -> ALBUM
+        drawerTo(T_COINS); click(311, 292); click(343, 107);              // DIARY -> ALBUM
         if (!albumOpen || albumIdx != 0) { printf("FAIL: the album did not open on the newest\n"); return 1; }
         click(133, 70);                                                // the star
         if (!albumIsFav(0)) { printf("FAIL: the star did not make it a favourite\n"); return 1; }
@@ -915,7 +929,7 @@ int main(int argc, char **argv) {
       }
 
       // each place has its tune; leaving it goes quiet
-      click(349, 388);
+      drawerTo(T_MAP);
       click(155, 154);                       // the park
       pump(2);
       if (audioMusicNow() != MUS_TWINKLE) { printf("FAIL: the park did not play its tune (%u)\n", audioMusicNow()); return 1; }
@@ -1138,40 +1152,39 @@ int main(int argc, char **argv) {
     battleOpen = false; pickOpen = false; gymOpen = false; cardOpen = false;   // back to the pet
     pet.badges = 0; pet.region = 0; pet.gymSteps = 0; pet.gymLastWinDay = 0;
     pump(4);
-    if (gymButtonHit(424, 233)) { printf("FAIL: the gym button showed before any walking\n"); return 1; }
+    drawerTo(T_GYMS);                   // not walked yet: the gyms tile is the ladder, not a challenge
+    if (gymCardOpen || !gymOpen) { printf("FAIL: the gyms tile offered a challenge before any walking\n"); return 1; }
+    gymOpen = false; gymPick = false; pump(4);
     gymOpen = true; gymHard = false; gymPage = 0; gymPick = false; gymRegion = 0;
     click(233, 110 + 0 * 50 + 20);      // BROCK, not walked to yet
     if (pickOpen || !gymOpen) { printf("FAIL: a leader not walked to was enterable\n"); return 1; }
     gymOpen = false; gymPick = false; pump(4);   // straight back to the pet
     { extern uint32_t lastInteract; extern uint8_t dimStage; lastInteract = millis(); dimStage = 0; pump(4); }   // awake: a dim screen only wakes on a tap
-    {                                   // phase 35: the dial and the plate open the steps panel
+    {                                   // phase 35: the steps tile opens the steps panel
       extern bool stepsOpen;
-      click(424, 233);
-      if (!stepsOpen || gymCardOpen) { printf("FAIL: the gym dial did not open the steps panel\n"); return 1; }
+      drawerTo(T_STEPS);
+      if (!stepsOpen || gymCardOpen) { printf("FAIL: the steps tile did not open the steps panel\n"); return 1; }
       click(20, 233);
       if (stepsOpen) { printf("FAIL: a tap outside did not close the steps panel\n"); return 1; }
-      click(50, 150);
-      if (!stepsOpen) { printf("FAIL: the step plate did not open the steps panel\n"); return 1; }
-      click(20, 233);
-      printf("PASS: steps panel: from the gym dial and the step plate, closed by a tap outside\n");
+      printf("PASS: steps panel: from the steps tile, closed by a tap outside\n");
     }
     pet.addSteps(Pet::gymStepsNeed(0));
     pump(4);
-    if (!gymButtonHit(424, 233)) { printf("FAIL: 1000 steps did not bring the gym button\n"); return 1; }
-    click(424, 233);
-    if (!gymCardOpen) { printf("FAIL: the gym button did not open the challenge card\n"); return 1; }
+    if (!pet.gymChallengeReady()) { printf("FAIL: 1000 steps did not make the leader ready\n"); return 1; }
+    drawerTo(T_GYMS);
+    if (!gymCardOpen) { printf("FAIL: the gyms tile did not open the challenge card\n"); return 1; }
     click(303, 327);                    // LATER
     if (gymCardOpen || pickOpen) { printf("FAIL: LATER did not just close the card\n"); return 1; }
     pump(4);
-    click(424, 233); click(163, 327);   // the card again, then FIGHT
+    drawerTo(T_GYMS); click(163, 327);  // the card again, then FIGHT
     if (gymCardOpen || !pickOpen || pickTrainer != 0 || pickHard) { printf("FAIL: FIGHT did not open the team picker for Brock\n"); return 1; }
     pickOpen = false;
-    printf("PASS: road to the gym: no button before walking, then button -> card -> LATER / FIGHT -> Brock's team picker\n");
+    printf("PASS: road to the gym: no challenge before walking, then gyms tile -> card -> LATER / FIGHT -> Brock's team picker\n");
     {                                   // ready: the panel's own FIGHT row leads to the card
       extern bool stepsOpen;
       pump(4);
-      click(50, 150);
-      if (!stepsOpen) { printf("FAIL: the plate did not open the panel when ready\n"); return 1; }
+      drawerTo(T_STEPS);
+      if (!stepsOpen) { printf("FAIL: the steps tile did not open the panel when ready\n"); return 1; }
       click(233, 76 + 214 + 15);
       if (stepsOpen || !gymCardOpen) { printf("FAIL: the panel's FIGHT row did not open the challenge card\n"); return 1; }
       click(303, 327);                  // LATER
@@ -1181,12 +1194,11 @@ int main(int argc, char **argv) {
       extern bool stepsOpen;
       pet.gymLastWinDay = pet.lastSeenEpoch / 86400;
       pump(4);
-      if (gymButtonHit(424, 233)) { printf("FAIL: the challenge button showed during the waiting week\n"); return 1; }
-      click(424, 233);
-      if (!stepsOpen || gymCardOpen) { printf("FAIL: the dial during the week did not open the steps panel\n"); return 1; }
-      click(20, 233);
+      drawerTo(T_GYMS);
+      if (gymCardOpen || !gymOpen) { printf("FAIL: the gyms tile offered a challenge during the waiting week\n"); return 1; }
+      gymOpen = false; gymPick = false; pump(4);
       pet.gymLastWinDay = 0;
-      printf("PASS: steps done but the week running: no challenge button, the dial opens the panel\n");
+      printf("PASS: steps done but the week running: the gyms tile is the ladder, not a challenge\n");
     }
   }
   // ---- the gym ladder is sequential: only the next one may be entered

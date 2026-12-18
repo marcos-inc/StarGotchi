@@ -20,6 +20,11 @@
 #if defined(TP_BOARD_206) || defined(TP_LAYOUT_206)
 #define TP_WATCH_LAYOUT
 #endif
+// The ball's home is the "ring": needs as gauges round the bezel, the rest in a drawer. The watch
+// keeps its own layout (a rectangular glass has corners where a ring has none).
+#ifndef TP_WATCH_LAYOUT
+#define RING_HOME
+#endif
 #include "species.h"
 #include "dex.h"
 #include "types.h"
@@ -65,7 +70,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.95"
+#define FW_VERSION "3.14-funpack.96"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -456,6 +461,7 @@ uint8_t movePickPage = 0;
 // has to fit both creatures, both HP bars and the menu, and four full-width
 // rows do not leave room for the sprites.
 bool battleOpen = false;
+bool drawerOpen = false;   // the ball's home drawer: map, missions, coins, steps, team, gyms
 
 enum : uint8_t {
   SCR_STARTER = 0, SCR_REGION, SCR_GALLERY, SCR_DEXPICK, SCR_MOVEPICK, SCR_BOX,
@@ -472,6 +478,15 @@ extern const char *const SCREEN_NAME[SCR_COUNT];   // const is internal linkage 
 // builds; only arduino-cli is.
 void bootReport();
 uint8_t uiCurrentScreen();
+#ifdef RING_HOME   // the ball's home screen, defined far below render() and onTap()
+void drawRingHeader(const char *name, uint16_t nameColor, const char *msg);
+void drawRingButtons();
+void drawDrawerHandle();
+void drawDrawer();
+bool drawerHandleHit(int16_t x, int16_t y);
+int drawerTileAt(int16_t x, int16_t y);
+void drawerTap(int16_t x, int16_t y);
+#endif
 // Declared here because renderMonSheet() and the sheet's tap handlers use both
 // ~4000 lines above where they are defined. The emulator generates a proto.h and
 // would compile it either way; arduino-cli would not, and that has shipped once.
@@ -882,6 +897,7 @@ static uint8_t eatItem = 0;
 #define BTN_MAP   4   // phase 28: the map left its floating spot on the right for the row
 // Five on the panel's curve (y = 406 - dx^2/729), 58 px apart: 52 px buttons fit
 // the round screen where five 60 px ones would clip at the ends.
+#ifdef TP_WATCH_LAYOUT
 Btn buttons[BTN_COUNT] = {
   { 117, 388, SPR_ICON_FOOD },   // eat
   { 175, 401, SPR_ICON_LIGHT },  // light
@@ -889,6 +905,20 @@ Btn buttons[BTN_COUNT] = {
   { 291, 401, SPR_ICON_TRAIN },  // train
   { 349, 388, SPR_PLACE_MAP },   // the map: places to go
 };
+#else
+// The ball's "ring" home: no lower panel. Each care button sits 176 px from the centre on the
+// gauge of the need it fixes (RING_ARC), so FOOD at 156 deg, LIGHT 124, BATH 56, TRAIN 24
+// (clockwise from 3 o'clock). The map has no spot on the ring: it lives in the drawer with the
+// missions, coins, steps, team and gyms. A negative cx means "not on this screen" (uiButtonShown).
+Btn buttons[BTN_COUNT] = {
+  { 72, 305, SPR_ICON_FOOD },    // eat       -- the FOOD gauge
+  { 135, 379, SPR_ICON_LIGHT },  // light     -- ENERGY
+  { 331, 379, SPR_ICON_CLEAN },  // bath      -- HYGIENE
+  { 394, 305, SPR_ICON_TRAIN },  // train     -- JOY
+  { -200, -200, SPR_PLACE_MAP }, // the map: in the drawer
+};
+#endif
+static inline bool uiButtonShown(int i) { return buttons[i].cx >= 0; }
 #define BTN_HALF 26  // 52x52 button
 #define BTN_HIT 30   // touch radius: about half the spacing, so neighbours never share a tap
 
@@ -2322,6 +2352,15 @@ void openClock();  // prototype
 
 void onSwipeV(int dir) {
   if (pet.awaitingStarter()) return;  // blocked during the starter choice
+#ifdef RING_HOME
+  if (drawerOpen) { drawerOpen = false; return; }   // any swipe folds the drawer away
+  if (dir < 0 && uiCurrentScreen() == SCR_MAIN && !pet.isEgg() && !pet.ceremony && !confirmUntil &&
+      drawerHandleHit(tX0, tY0)) {                  // pulled up by its handle
+    drawerOpen = true;
+    sfxPlay(SFX_TAP);
+    return;
+  }
+#endif
   if (uiCurrentScreen() == SCR_DEXPICK || uiCurrentScreen() == SCR_GYMPICK)
     return;                 // on the chooser, vertical does nothing: pick a row
   if (menuOpen) { menuOpen = false; return; }   // any swipe closes the menu
@@ -2692,6 +2731,7 @@ void onSwipe(int dir) {
   if (visitOpen) return;
   if (tourOpen) { tourSwipe(dir); return; }
   if (menuOpen) { menuOpen = false; return; }   // any swipe closes the menu
+  if (drawerOpen) { drawerOpen = false; return; }
   if (shopSwipe(dir)) return;
   if (missionsOpen || walletOpen || hubOpen || shopOpen || bagOpen || hatAdjust || foodOpen || bathOpen || sleepOpen || mapOpen || placeScene || trophyOpen || choresOpen || piggyOpen || diaryOpen || mailOpen) {
     mailOpen = false;
@@ -2794,6 +2834,9 @@ void onSwipe(int dir) {
 
 void onTap(int16_t x, int16_t y) {
   if (alarmRinging) { alarmRinging = false; audioMusic(MUS_NONE); sfxPlay(SFX_TAP); return; }
+#ifdef RING_HOME
+  if (drawerOpen) { drawerTap(x, y); return; }
+#endif
   // mid-shower, a finger pops the bubbles
   if (bathUntil && !pet.awaitingStarter() && uiCurrentScreen() == SCR_MAIN && bathTap(x, y)) return;
   if (sweepUntil && uiCurrentScreen() == SCR_MAIN) return;   // the broom is busy
@@ -2808,11 +2851,13 @@ void onTap(int16_t x, int16_t y) {
     tripCallAsk = true;
     return;
   }
+#ifndef RING_HOME   // on the ball these all live in the drawer
   if (uiCurrentScreen() == SCR_MAIN && !pet.awaitingStarter() && !pet.ceremony) {
     if (gymButtonHit(x, y)) { sfxPlay(SFX_TAP); gymCardOpen = true; return; }   // phase 34: the next leader is waiting
     if (gymDialHit(x, y) || stepPlateHit(x, y)) { sfxPlay(SFX_TAP); stepsOpen = true; return; }   // phase 35: how far
     if (!confirmUntil && teamButtonHit(x, y)) { sfxPlay(SFX_TAP); partyOpen = true; return; }      // phase 38: the team
   }
+#endif
   if (pet.awaitingStarter()) {  // first game: region, then starter
     if (!starterRegionDone) {
       int r = regionPickTap(x, y, RPICK_FOR_START);
@@ -3105,12 +3150,20 @@ void onTap(int16_t x, int16_t y) {
     feedMenuUntil = 0;
     return;
   }
+#ifdef RING_HOME
+  if (!pet.isEgg() && !pet.ceremony && !confirmUntil && drawerHandleHit(x, y)) {
+    drawerOpen = true;
+    sfxPlay(SFX_TAP);
+    return;
+  }
+#else
   if (int tb = topBarHit(x, y)) {
     sfxPlay(SFX_TAP);
     if (tb == 1) { missionsOpen = true; questView = false; }
     else hubOpen = true;
     return;
   }
+#endif
   if (pet.isEgg()) {
     // the region pill first, or choosing a region would also crack the egg --
     // and a near miss is swallowed rather than counted, since three taps hatch
@@ -3133,6 +3186,7 @@ void onTap(int16_t x, int16_t y) {
     if (pet.wantFarewellButton()) { choiceKind = 2; choiceUntil = millis() + 12000; return; }
   }
   for (int i = 0; i < BTN_COUNT; i++) {
+    if (!uiButtonShown(i)) continue;
     int dx = x - buttons[i].cx, dy = y - buttons[i].cy;
     if (dx * dx + dy * dy <= BTN_HIT * BTN_HIT) {
       if (uiButtonDisabled(i)) { sfxPlay(SFX_DENY); return; }
@@ -5115,7 +5169,7 @@ uint8_t uiCurrentScreen() {
   if (shopOpen) return SCR_MENU;               // the shop can open over the store
   if (placeScene) return SCR_GAME;
   if (trainOpen || fpMenuCat || arcadeView) return SCR_TRAIN;
-  if (menuOpen || missionsOpen || walletOpen || hubOpen || shopOpen || bagOpen || foodOpen || bathOpen || sleepOpen || mapOpen || trophyOpen || choresOpen || piggyOpen || diaryOpen || mailOpen || albumOpen || gymCardOpen || stepsOpen) return SCR_MENU;
+  if (menuOpen || drawerOpen || missionsOpen || walletOpen || hubOpen || shopOpen || bagOpen || foodOpen || bathOpen || sleepOpen || mapOpen || trophyOpen || choresOpen || piggyOpen || diaryOpen || mailOpen || albumOpen || gymCardOpen || stepsOpen) return SCR_MENU;
   return SCR_MAIN;
 }
 
@@ -5405,7 +5459,9 @@ void render() {
       }
     }
     if (painted) {
-      if (mockLayout() <= 0) gfx->fillRect(0, SCN_OUT_H, 466, 466 - SCN_OUT_H, gNight ? UI_BG_NIGHT : UI_BG_DAY);
+#ifndef RING_HOME   // the ring home has no lower panel: the painting runs to the rim
+      gfx->fillRect(0, SCN_OUT_H, 466, 466 - SCN_OUT_H, gNight ? UI_BG_NIGHT : UI_BG_DAY);
+#endif
       drawSkyWeather(millis());
     } else if (land) {
       gfx->draw16bitRGBBitmap(0, 0, (uint16_t *)land, SCN_OUT_W, SCN_OUT_H);
@@ -5461,10 +5517,27 @@ void render() {
     char name[28];
     const char *base = pet.nick[0] ? pet.nick : d.name;
     snprintf(name, sizeof(name), T(S_NAME_FMT), pet.shiny ? "*" : "", base, pet.level());
-    if (getenv("TP_LAYOUT")) { pet.fullness = 72; pet.energy = 46; pet.hygiene = 18; pet.joy = 88; }
-    if (drawMainMock(name, gNight || gDarkBg ? UI_INK_NIGHT : nameOnSky(d.accent))) {
-      drawSickGerm(); if (pet.sleeping) drawSnore(); gfx->flush(); return;
-    }
+#ifdef RING_HOME
+    drawRingHeader(name, gNight || gDarkBg ? UI_INK_NIGHT : nameOnSky(d.accent), statusMsg());
+    drawDecor();
+    drawPet();
+    drawEatFood();
+    drawBath();
+    drawBathDuck();
+    drawShine();
+    drawWeather();
+    drawEvents();
+    drawSeasonDecor();
+    drawPoops();
+    drawSweep();
+    drawLightsOff();
+    gDarkBg = false;
+    drawRingButtons();
+    drawDrawerHandle();
+    drawCelebration();
+    if (pet.canRunawayNow()) drawRunawayButton();
+    else if (pet.wantFarewellButton()) drawFarewellButton();
+#else
     drawHeader(name, gNight || gDarkBg ? UI_INK_NIGHT : nameOnSky(d.accent), statusMsg());
     { WView v(WTOP_DY); drawStreakBadge(); }
     drawTopBar();
@@ -5499,6 +5572,7 @@ void render() {
       if (pet.canRunawayNow()) drawRunawayButton();     // gloomy CTA: runaway (neglect)
       else if (pet.wantFarewellButton()) drawFarewellButton();  // golden CTA: farewell
     }
+#endif
   }
 
   drawSickGerm();
@@ -5567,6 +5641,12 @@ void render() {
     photoPending = false;
     if (albumSave(gfx->getFramebuffer())) { sfxPlay(SFX_TAP); fpShowToast(S_PHOTO_SAVED, UI_BAR_OK); }
   }
+#ifdef RING_HOME
+  if (drawerOpen) {
+    if (pet.isEgg() || pet.ceremony) drawerOpen = false;   // nothing to open it over
+    else drawDrawer();
+  }
+#endif
   drawFpToast();
   drawHatPad();
   if (menuOpen) drawMenu();
@@ -11903,296 +11983,275 @@ int topBarHit(int16_t x, int16_t y) {
   return 0;
 }
 
+#ifdef RING_HOME
+// ---------- the ring home (the ball) ----------
+// The four needs are gauges around the bottom of the bezel, and each care button sits on the gauge of
+// the need it fixes, so "what is low" and "what do I press" are the same place. Everything else that
+// used to ring the screen -- missions, coins, steps, the team ball, the gym dial, the map -- folds into
+// a drawer pulled up from the line at the bottom. RING_ARC is per BTN_* index, degrees clockwise from
+// 3 o'clock; buttons[] puts each button at the middle of its arc, 176 px out.
+static const float RING_ARC[4][2] = { {142, 170}, {110, 138}, {42, 70}, {10, 38} };
+#define RING_R0 212
+#define RING_R1 226
+#define RING_BTN_R 25
+#define DRW_Y 206          // the drawer's top edge
+#define DRW_HANDLE_Y 438   // the line at the bottom of the home screen
+#define DRW_TILE_W 92
+#define DRW_TILE_H 74
+#define DRW_TILE_GAP 12
+#define DRW_TILE_Y0 236
+enum : uint8_t { DRW_MAP, DRW_MISSIONS, DRW_COINS, DRW_STEPS, DRW_TEAM, DRW_GYMS, DRW_TILES };
 
-// ======== UI LAYOUT EXPERIMENTS (emulator only, TP_LAYOUT=n) ========
-// Throwaway mockups of alternative main screens, rendered headlessly to compare.
-int gMockLayout = -1;
-int mockLayout() {
-  if (gMockLayout < 0) { const char *e = getenv("TP_LAYOUT"); gMockLayout = e ? atoi(e) : 0; }
-  return gMockLayout;
+static uint8_t ringNeed(int i) {
+  switch (i) {
+    case BTN_FOOD:  return pet.fullness;
+    case BTN_LIGHT: return pet.energy;
+    case BTN_BATH:  return pet.hygiene;
+    default:        return pet.joy;
+  }
 }
-static uint16_t mkNeedCol(uint8_t v) { return v >= 50 ? UI_BAR_OK : v >= 25 ? UI_BAR_WARN : UI_BAR_BAD; }
-// a band between r0 and r1, angles in degrees clockwise from 3 o'clock
-static void mkArc(int cx, int cy, int r0, int r1, float a0, float a1, uint16_t col) {
-  const float RAD = 3.14159265f / 180.0f;
-  for (float a = a0; a < a1; a += 1.5f) {
-    float b = a + 1.5f < a1 ? a + 1.5f : a1;
+
+// a band between radii r0 and r1 around (cx, cy), a0..a1 degrees clockwise from 3 o'clock
+static void ringBand(int cx, int cy, int r0, int r1, float a0, float a1, uint16_t col) {
+  const float RAD = 3.14159265f / 180.0f, STEP = 3.0f;
+  for (float a = a0; a < a1; a += STEP) {
+    float b = a + STEP < a1 ? a + STEP : a1;
     float ca = cosf(a * RAD), sa = sinf(a * RAD), cb = cosf(b * RAD), sb = sinf(b * RAD);
-    int ox0 = cx + (int)lroundf(r1 * ca), oy0 = cy + (int)lroundf(r1 * sa), ix0 = cx + (int)lroundf(r0 * ca), iy0 = cy + (int)lroundf(r0 * sa);
-    int ox1 = cx + (int)lroundf(r1 * cb), oy1 = cy + (int)lroundf(r1 * sb), ix1 = cx + (int)lroundf(r0 * cb), iy1 = cy + (int)lroundf(r0 * sb);
+    int ox0 = cx + (int)lroundf(r1 * ca), oy0 = cy + (int)lroundf(r1 * sa);
+    int ix0 = cx + (int)lroundf(r0 * ca), iy0 = cy + (int)lroundf(r0 * sa);
+    int ox1 = cx + (int)lroundf(r1 * cb), oy1 = cy + (int)lroundf(r1 * sb);
+    int ix1 = cx + (int)lroundf(r0 * cb), iy1 = cy + (int)lroundf(r0 * sb);
     gfx->fillTriangle(ox0, oy0, ix0, iy0, ox1, oy1, col);
     gfx->fillTriangle(ix0, iy0, ix1, iy1, ox1, oy1, col);
   }
 }
-// a rounded gauge on an arc: dark rim, pale track, coloured fill
-static void mkGauge(int cx, int cy, int r0, int r1, float a0, float a1, uint8_t v, bool reverse) {
+
+// a rounded arc with round ends, drawn over a dark rim so it reads on any picture
+static void ringStroke(float a0, float a1, int grow, uint16_t col) {
   const float RAD = 3.14159265f / 180.0f;
-  const int rm = (r0 + r1) / 2, cap = (r1 - r0) / 2;
-  auto capAt = [&](float a, int rr, uint16_t c) { gfx->fillCircle(cx + (int)lroundf(rm * cosf(a * RAD)), cy + (int)lroundf(rm * sinf(a * RAD)), rr, c); };
-  mkArc(cx, cy, r0 - 2, r1 + 2, a0, a1, UI_INK); capAt(a0, cap + 2, UI_INK); capAt(a1, cap + 2, UI_INK);
-  const uint16_t track = C565(0xee, 0xea, 0xe0);
-  mkArc(cx, cy, r0, r1, a0, a1, track); capAt(a0, cap, track); capAt(a1, cap, track);
-  float span = (a1 - a0) * v / 100.0f;
-  if (v > 0) {
-    float s0 = reverse ? a1 - span : a0, s1 = reverse ? a1 : a0 + span;
-    uint16_t c = mkNeedCol(v);
-    mkArc(cx, cy, r0, r1, s0, s1, c); capAt(s0, cap, c); capAt(s1, cap, c);
+  const int rm = (RING_R0 + RING_R1) / 2, cap = (RING_R1 - RING_R0) / 2 + grow;
+  ringBand(CX, CY, RING_R0 - grow, RING_R1 + grow, a0, a1, col);
+  gfx->fillCircle(CX + (int)lroundf(rm * cosf(a0 * RAD)), CY + (int)lroundf(rm * sinf(a0 * RAD)), cap, col);
+  gfx->fillCircle(CX + (int)lroundf(rm * cosf(a1 * RAD)), CY + (int)lroundf(rm * sinf(a1 * RAD)), cap, col);
+}
+
+void drawRingButtons() {
+  const uint16_t tint[4] = { C565(255, 230, 224), C565(255, 244, 204), C565(220, 238, 255), C565(226, 232, 248) };
+  for (int i = 0; i < 4; i++) {
+    const float a0 = RING_ARC[i][0], a1 = RING_ARC[i][1];
+    const uint8_t v = ringNeed(i);
+    ringStroke(a0, a1, 2, UI_INK);
+    ringStroke(a0, a1, 0, C565(0xee, 0xea, 0xe0));
+    if (v) ringStroke(a0, a0 + (a1 - a0) * v / 100.0f, 0, v >= 50 ? UI_BAR_OK : v >= 25 ? UI_BAR_WARN : UI_BAR_BAD);
+    // the button on its gauge: greyed (no icon) when it cannot be used, as before
+    const int bx = buttons[i].cx, by = buttons[i].cy;
+    const bool off = uiButtonDisabled(i);
+    gfx->fillCircle(bx + 1, by + 3, RING_BTN_R, gNight ? C565(8, 10, 20) : C565(70, 66, 60));
+    gfx->fillCircle(bx, by, RING_BTN_R, off ? UI_TRACK_TEXT : tint[i]);
+    gfx->drawCircle(bx, by, RING_BTN_R, UI_INK);
+    gfx->drawCircle(bx, by, RING_BTN_R - 1, UI_INK);
+    if (!off) drawMap(buttons[i].icon, 16, bx - 16, by - 16, 2, false);
   }
 }
-static void mkRingAround(int cx, int cy, int r, int w, uint8_t v) {
-  mkArc(cx, cy, r - 1, r + w + 1, 0, 360, UI_INK);
-  mkArc(cx, cy, r, r + w, 0, 360, C565(0xee, 0xea, 0xe0));
-  if (v) mkArc(cx, cy, r, r + w, -90, -90 + 360.0f * v / 100.0f, mkNeedCol(v));
-}
-// a round glass button with an icon
-static void mkRoundBtn(int cx, int cy, int r, const char *const *icon, uint16_t tint, int iconScale) {
-  gfx->fillCircle(cx + 1, cy + 3, r, C565(70, 66, 60));
-  gfx->fillCircle(cx, cy, r, tint);
-  gfx->drawCircle(cx, cy, r, UI_INK);
-  gfx->drawCircle(cx, cy, r - 1, UI_INK);
-  int s = 16 * iconScale;
-  drawMap(icon, 16, cx - s / 2, cy - s / 2, iconScale, false);
-}
-static void mkNameRim(const UiFont &f, int x, int y, const char *s, uint16_t col, int maxW) {
+
+// the title: a big clock, the menu to its left (the weather under it), the battery to its right,
+// then the name and the mood. Every line has a rim so it reads over the painting.
+static void ringText(const UiFont &f, int x, int y, const char *s, uint16_t col, int maxW) {
   const uint16_t rim = gNight || gDarkBg ? UI_BG_NIGHT : UI_WHITE;
   for (int dy = -2; dy <= 2; dy += 2)
-    for (int dx = -2; dx <= 2; dx += 2) if (dx || dy) uiTextFit(f, x + dx, y + dy, s, rim, 1, maxW);
+    for (int dx = -2; dx <= 2; dx += 2)
+      if (dx || dy) uiTextFit(f, x + dx, y + dy, s, rim, 1, maxW);
   uiTextFit(f, x, y, s, col, 1, maxW);
 }
-static void mkChip(int cx, int cy, const char *const *icon, const char *txt) {
-  int tw = uiTextWidth(UIF_TINY, txt), w = 22 + tw + 12, x = cx - w / 2;
-  gfx->fillRoundRect(x, cy - 12, w, 24, 12, UI_WHITE);
-  gfx->drawRoundRect(x, cy - 12, w, 24, 12, UI_INK);
-  drawMap(icon, 16, x + 5, cy - 8, 1, false);
-  uiText(UIF_TINY, x + 24, cy + 6, txt, UI_INK, 0);
-}
-static void mkPet(const char *name) {
-  drawDecor(); drawPet(); drawShine(); drawWeather(); drawEvents(); drawSeasonDecor(); drawPoops();
-}
-static const char *const *MK_ICON[5] = { SPR_ICON_FOOD, SPR_ICON_LIGHT, SPR_ICON_CLEAN, SPR_ICON_TRAIN, SPR_PLACE_MAP };
-static const uint16_t MK_TINT[5] = { C565(255, 230, 224), C565(255, 244, 204), C565(220, 238, 255), C565(226, 232, 248), C565(222, 244, 222) };
 
-// returns true when it drew the creature screen's chrome
-bool drawMainMock(const char *name, uint16_t nameCol) {
-  int L = mockLayout();
-  if (L <= 0) return false;
-  const uint8_t need[4] = { pet.fullness, pet.energy, pet.hygiene, pet.joy };   // food, light, bath, train(joy)
-  char coins[8]; snprintf(coins, sizeof(coins), "%lu", (unsigned long)pet.coins);
-  char steps[8]; snprintf(steps, sizeof(steps), "%lu", (unsigned long)pet.stepsToday());
-  if (L == 1) {            // RING: full-bleed scene, needs as bezel gauges, each action sits on its gauge
-    drawBattery(); drawMenuHint();
-    mkNameRim(UIF_BIG, CX, 48 + 21, name, nameCol, 220);
-    mkNameRim(UIF_SMALL, CX, 84 + 14, statusMsg(), inkColor(), 220);
-    drawTopBar();
-    mkPet(name);
-    drawStepPlate();
-    const float A[4][2] = { {142, 170}, {110, 138}, {42, 70}, {10, 38} };   // left to right: food, energy, hygiene, joy
-    for (int i = 0; i < 4; i++) {
-      mkGauge(CX, CY, 212, 226, A[i][0], A[i][1], need[i], false);
-      float m = (A[i][0] + A[i][1]) / 2 * 3.14159265f / 180.0f;
-      mkRoundBtn(CX + (int)(176 * cosf(m)), CY + (int)(176 * sinf(m)), 25, MK_ICON[i], MK_TINT[i], 2);
+void drawRingHeader(const char *name, uint16_t nameColor, const char *msg) {
+  const uint16_t ink = inkColor(), rim = gNight || gDarkBg ? UI_BG_NIGHT : UI_WHITE;
+  char tb[16];
+  const char *ts = headerTimeText(tb, sizeof(tb));
+  const int tw = ts ? uiTextWidth(UIF_BIG, ts) : 40;
+  if (ts) ringText(UIF_BIG, CX, 51, ts, ink, 200);
+  if (!pet.ceremony && !confirmUntil) {   // the menu (and settings): the whole band above y 94 opens it
+    const int mx = CX - tw / 2 - 40, my = 36;
+    for (int i = 0; i < 3; i++) {
+      gfx->fillRoundRect(mx - 1, my + i * 7 - 1, 22, 5, 2, rim);
+      gfx->fillRoundRect(mx, my + i * 7, 20, 3, 1, ink);
     }
-    mkRoundBtn(CX, 412, 25, MK_ICON[4], MK_TINT[4], 2);
-    return true;
+    if (weatherShown(millis()) != WX_NONE) {
+      char tc[8];
+      snprintf(tc, sizeof(tc), gTempF ? "%dF" : "%dC", tempInUnit(weatherLast().tempC, gTempF != 0));
+      ringText(UIF_TINY, mx + 10, my + 37, tc, ink, 50);
+    }
   }
-  if (L == 2) {            // PAIRED: no bars; each button wears its need as a ring. A slimmer curved panel.
-    drawHeader(name, nameCol, statusMsg());
-    drawTopBar();
-    mkPet(name);
-    drawStepPlate();
-    const uint16_t base = gNight ? UI_BG_NIGHT : UI_BG_DAY;
-    gfx->fillCircle(CX, 640, 296, base);       // a gentle curved top edge, from y 344
-    for (int k = 0; k < 2; k++) gfx->drawCircle(CX, 640, 296 + k, UI_INK);
-    const int bx[5] = { 103, 168, 233, 298, 363 }, by[5] = { 392, 405, 410, 405, 392 };
-    for (int i = 0; i < 5; i++) {
-      if (i < 4) mkRingAround(bx[i], by[i], 25, 5, need[i]);
-      mkRoundBtn(bx[i], by[i], 24, MK_ICON[i], MK_TINT[i], 2);
-    }
-    return true;
-  }
-  if (L == 3 || L == 4) {  // GLANCE: the creature alone; one chip says what it needs. Tap = an action sheet.
-    drawBattery();
-    mkNameRim(UIF_BIG, CX, 48 + 21, name, nameCol, 220);
-    mkPet(name);
-    // the most urgent need, or a heart when all is well
-    int w = 0; for (int i = 1; i < 4; i++) if (need[i] < need[w]) w = i;
-    static const char *const WORD[4] = { "Hungry", "Sleepy", "Dirty", "Bored" };
-    const char *txt = need[w] < 50 ? WORD[w] : "All good";
-    const char *const *ic = need[w] < 50 ? MK_ICON[w] : SPR_ICON_PLAY;
-    int tw = uiTextWidth(UIF_SMALL, txt), cw = 32 + tw + 22, cx0 = CX - cw / 2, cy0 = 330;
-    gfx->fillRoundRect(cx0, cy0, cw, 36, 18, need[w] < 50 ? mkNeedCol(need[w]) : UI_WHITE);
-    gfx->drawRoundRect(cx0, cy0, cw, 36, 18, UI_INK);
-    gfx->drawRoundRect(cx0 + 1, cy0 + 1, cw - 2, 34, 17, UI_INK);
-    drawMap(ic, 16, cx0 + 10, cy0 + 2, 2, false);
-    uiText(UIF_SMALL, cx0 + 46, cy0 + 26, txt, UI_INK, 0);
-    // four dots: the needs at a glance, a ring around the bottom
-    for (int i = 0; i < 4; i++) {
-      int dx = CX - 66 + i * 44, dy = 392;
-      const char *const *ni = i == 3 ? SPR_ICON_PLAY : MK_ICON[i];
-      gfx->fillCircle(dx, dy, 16, UI_INK); gfx->fillCircle(dx, dy, 14, mkNeedCol(need[i]));
-      gfx->fillCircle(dx, dy, 11, UI_WHITE);
-      drawMap(ni, 16, dx - 8, dy - 8, 1, false);
-    }
-    // the handle
-    gfx->fillRoundRect(CX - 26, 436, 52, 6, 3, UI_WHITE); gfx->drawRoundRect(CX - 26, 436, 52, 6, 3, UI_INK);
-    if (L == 4) {          // the sheet, pulled up
-      const uint16_t base = gNight ? UI_BG_NIGHT : UI_BG_DAY;
-      gfx->fillRoundRect(0, 236, 466, 260, 30, base);
-      gfx->drawRoundRect(0, 236, 466, 260, 30, UI_INK);
-      gfx->fillRoundRect(CX - 26, 246, 52, 6, 3, UI_TRACK_TEXT);
-      mkChip(150, 278, SPR_ICON_COIN, coins);
-      mkChip(CX, 278, SPR_ICON_MISSION, "6 left");
-      { int tw2 = uiTextWidth(UIF_TINY, steps), w2 = 30 + tw2, x2 = 316 - w2 / 2;
-        gfx->fillRoundRect(x2, 266, w2, 24, 12, UI_WHITE); gfx->drawRoundRect(x2, 266, w2, 24, 12, UI_INK);
-        drawFootprint(x2 + 13, 278, UI_INK); uiText(UIF_TINY, x2 + 24, 284, steps, UI_INK, 0); }
-      drawBar(78, 304, T(S_BAR_FOOD), pet.fullness);
-      drawBar(244, 304, T(S_BAR_JOY), pet.joy);
-      drawBar(78, 328, T(S_BAR_ENE), pet.energy);
-      drawBar(244, 328, T(S_BAR_HYG), pet.hygiene);
-      drawButtons();
-    }
-    return true;
-  }
-  // ---- round 2: the Ring, refined ----
-  if (L >= 6 && L <= 12) {
-    const bool v3 = L >= 11;              // round 3: battery + menu beside the clock, a thin line for the handle
-    const int L0 = L;
-    if (L0 == 11) { L = 6; } else if (L0 == 12) { L = 7; }
-    // the title from the watch face: a big clock, the name under it, the mood under that.
-    char tb[16]; const char *ts = headerTimeText(tb, sizeof(tb));
-    if (ts) mkNameRim(UIF_BIG, CX, 30 + 21, ts, inkColor(), 200);
-    if (v3 && ts) {
-      const int tw = uiTextWidth(UIF_BIG, ts), ty = 30;
-      // the menu (settings) on the left of the clock
-      const int mx = CX - tw / 2 - 40, my = ty + 6;
-      for (int i = 0; i < 3; i++) {
-        gfx->fillRoundRect(mx - 1, my + i * 7 - 1, 22, 5, 2, gNight || gDarkBg ? UI_BG_NIGHT : UI_WHITE);
-        gfx->fillRoundRect(mx, my + i * 7, 20, 3, 1, inkColor());
-      }
-      // the battery on the right: icon over its percentage
-      int pc = batPercent(); if (pc < 0) pc = 87;
-      const int bx = CX + tw / 2 + 16, by = ty + 4, bw = 26, bh = 13;
-      const uint16_t col = pc >= 40 ? inkColor() : pc >= 15 ? UI_BAR_WARN : UI_BAR_BAD;
-      const uint16_t rim = gNight || gDarkBg ? UI_BG_NIGHT : UI_WHITE;
-      gfx->fillRoundRect(bx - 2, by - 2, bw + 7, bh + 4, 3, rim);
-      gfx->drawRoundRect(bx, by, bw, bh, 2, col);
-      gfx->fillRect(bx + bw, by + 4, 3, 5, col);
-      int fw = (bw - 4) * pc / 100; if (fw > 0) gfx->fillRect(bx + 2, by + 2, fw, bh - 4, col);
-      char pcs[8]; snprintf(pcs, sizeof(pcs), "%d%%", pc);
-      mkNameRim(UIF_TINY, bx + bw / 2 + 1, by + bh + 16, pcs, inkColor(), 60);
-    }
-    mkNameRim(UIF_SMALL, CX, 72 + 14, name, nameCol, 220);
-    mkNameRim(UIF_TINY, CX, 98 + 12, statusMsg(), inkColor(), 220);
-    mkPet(name);
-    const bool rail = (L == 8 || L == 9 || L == 10);
-    const bool open = (L == 7 || L == 9);
-    if (!rail) {
-      const float A[4][2] = { {142, 170}, {110, 138}, {42, 70}, {10, 38} };
-      for (int i = 0; i < 4; i++) {
-        mkGauge(CX, CY, 212, 226, A[i][0], A[i][1], need[i], false);
-        float m = (A[i][0] + A[i][1]) / 2 * 3.14159265f / 180.0f;
-        mkRoundBtn(CX + (int)(176 * cosf(m)), CY + (int)(176 * sinf(m)), 25, MK_ICON[i], MK_TINT[i], 2);
-      }
+  const int pc = batPercent();
+  if (pc >= 0) {                          // no battery connected: nothing, as before
+    const bool chg = batCharging();
+    const int bx = CX + tw / 2 + 16, by = 34, bw = 26, bh = 13;
+    const uint16_t col = chg ? UI_BAR_OK : pc >= 40 ? ink : pc >= 15 ? UI_BAR_WARN : UI_BAR_BAD;
+    gfx->fillRoundRect(bx - 2, by - 2, bw + 7, bh + 4, 3, rim);
+    gfx->drawRoundRect(bx, by, bw, bh, 2, col);
+    gfx->fillRect(bx + bw, by + 4, 3, 5, col);
+    if (chg) {
+      const uint16_t bolt = C565(0xff, 0xd9, 0x4a);
+      const int cx = bx + bw / 2;
+      gfx->fillTriangle(cx + 3, by + 1, cx - 4, by + 7, cx + 1, by + 7, bolt);
+      gfx->fillTriangle(cx - 1, by + 6, cx + 4, by + 6, cx - 3, by + 12, bolt);
     } else {
-      // everything on the right: four gauges down the right bezel, each button just inside it
-      const float A[4][2] = { {-48, -24}, {-19, 5}, {10, 34}, {39, 63} };
-      const int order[4] = { 0, 1, 2, 3 };
-      for (int k = 0; k < 4; k++) {
-        int i = order[k];
-        mkGauge(CX, CY, 212, 226, A[k][0], A[k][1], need[i], true);
-        float m = (A[k][0] + A[k][1]) / 2 * 3.14159265f / 180.0f;
-        mkRoundBtn(CX + (int)(176 * cosf(m)), CY + (int)(176 * sinf(m)), 25, MK_ICON[i], MK_TINT[i], 2);
-      }
+      const int fw = (bw - 4) * pc / 100;
+      if (fw > 0) gfx->fillRect(bx + 2, by + 2, fw, bh - 4, col);
     }
-    // the drawer handle: bottom centre (ring) or the left edge (rail)
-    int alert = 0; for (uint8_t i = 0; i < MISSIONS_PER_DAY; i++) if (!pet.missionComplete(i)) alert++;
-    if (!open) {
-      if (v3) {   // a thin line, like the Glance sheet's handle
-        int hx = CX, hy = 438;
-        gfx->fillRoundRect(hx - 30, hy - 4, 60, 8, 4, UI_INK);
-        gfx->fillRoundRect(hx - 28, hy - 2, 56, 4, 2, UI_WHITE);
-        if (alert) { gfx->fillCircle(hx + 42, hy, 9, UI_BAR_BAD); char n[2] = { (char)('0' + alert), 0 }; uiText(UIF_TINY, hx + 42, hy + 6, n, UI_WHITE, 1); }
-      } else if (!rail || L == 8) {
-        int hx = CX, hy = 428;
-        gfx->fillRoundRect(hx - 34, hy - 13, 68, 26, 13, UI_WHITE);
-        gfx->drawRoundRect(hx - 34, hy - 13, 68, 26, 13, UI_INK);
-        gfx->drawRoundRect(hx - 33, hy - 12, 66, 24, 12, UI_INK);
-        for (int k = 0; k < 2; k++) { gfx->drawLine(hx - 10, hy + 4 + k, hx, hy - 4 + k, UI_INK); gfx->drawLine(hx, hy - 4 + k, hx + 10, hy + 4 + k, UI_INK); }
-        if (alert) { gfx->fillCircle(hx + 30, hy - 12, 9, UI_BAR_BAD); char n[2] = { (char)('0' + alert), 0 }; uiText(UIF_TINY, hx + 30, hy - 6, n, UI_WHITE, 1); }
-      } else {   // L10: a tab on the left edge
-        int hx = 22, hy = CY;
-        gfx->fillRoundRect(hx - 30, hy - 38, 52, 76, 16, UI_WHITE);
-        gfx->drawRoundRect(hx - 30, hy - 38, 52, 76, 16, UI_INK);
-        gfx->drawRoundRect(hx - 29, hy - 37, 50, 74, 15, UI_INK);
-        for (int k = 0; k < 2; k++) { gfx->drawLine(hx - 4 + k, hy - 10, hx + 6 + k, hy, UI_INK); gfx->drawLine(hx + 6 + k, hy, hx - 4 + k, hy + 10, UI_INK); }
-        if (alert) { gfx->fillCircle(hx + 16, hy - 36, 9, UI_BAR_BAD); char n[2] = { (char)('0' + alert), 0 }; uiText(UIF_TINY, hx + 16, hy - 30, n, UI_WHITE, 1); }
-      }
-    } else {
-      // the drawer: six tiles in two rows -- map, missions, coins / steps, team, gyms
-      const uint16_t base = gNight ? UI_BG_NIGHT : UI_BG_DAY;
-      gfx->fillRoundRect(0, 206, 466, 300, 30, base);
-      gfx->drawRoundRect(0, 206, 466, 300, 30, UI_INK);
-      gfx->drawRoundRect(0, 207, 466, 298, 30, UI_INK);
-      gfx->fillRoundRect(CX - 26, 218, 52, 6, 3, UI_TRACK_TEXT);
-      const int TW = 92, TH = 74, GX = 12;
-      const int x0 = CX - (3 * TW + 2 * GX) / 2;
-      const char *lbl[6] = { "Map", "Missions", coins, steps, "Team", "Gyms" };
-      for (int t = 0; t < 6; t++) {
-        int col = t % 3, row = t / 3;
-        int x = x0 + col * (TW + GX), y = 236 + row * (TH + 14);
-        gfx->fillRoundRect(x + 1, y + 4, TW, TH, 16, gNight ? C565(8, 10, 20) : C565(150, 144, 128));
-        gfx->fillRoundRect(x, y, TW, TH, 16, UI_WHITE);
-        gfx->drawRoundRect(x, y, TW, TH, 16, UI_INK);
-        int ix = x + TW / 2, iy = y + 26;
-        if (t == 0) drawMap(SPR_PLACE_MAP, 16, ix - 16, iy - 16, 2, false);
-        else if (t == 1) { drawMap(SPR_ICON_MISSION, 16, ix - 16, iy - 16, 2, false);
-          if (alert) { gfx->fillCircle(x + TW - 12, y + 12, 9, UI_BAR_BAD); char n[2] = { (char)('0' + alert), 0 }; uiText(UIF_TINY, x + TW - 12, y + 18, n, UI_WHITE, 1); } }
-        else if (t == 2) drawMap(SPR_ICON_COIN, 16, ix - 16, iy - 16, 2, false);
-        else if (t == 3) { drawFootprint(ix - 7, iy - 2, UI_INK); drawFootprint(ix + 7, iy + 4, UI_INK); }
-        else if (t == 4) {   // a ball
-          const int r = 15;
-          for (int dy = -r; dy <= r; dy++) { int hw = (int)sqrtf((float)(r * r - dy * dy)); gfx->drawFastHLine(ix - hw, iy + dy, 2 * hw + 1, dy < 0 ? UI_BAR_BAD : UI_WHITE); }
-          gfx->fillRect(ix - r, iy - 1, 2 * r + 1, 3, UI_INK); gfx->fillCircle(ix, iy, 5, UI_WHITE); gfx->drawCircle(ix, iy, 5, UI_INK); gfx->drawCircle(ix, iy, r, UI_INK);
-        } else {            // a badge
-          gfx->fillTriangle(ix, iy - 15, ix - 13, iy, ix + 13, iy, UI_BAR_WARN);
-          gfx->fillTriangle(ix, iy + 15, ix - 13, iy, ix + 13, iy, UI_BAR_WARN);
-          gfx->drawLine(ix, iy - 15, ix + 13, iy, UI_INK); gfx->drawLine(ix + 13, iy, ix, iy + 15, UI_INK);
-          gfx->drawLine(ix, iy + 15, ix - 13, iy, UI_INK); gfx->drawLine(ix - 13, iy, ix, iy - 15, UI_INK);
-        }
-        uiTextFit(UIF_TINY, ix, y + TH - 12, lbl[t], UI_INK, 1, TW - 8);
-        if (t == 3) {
-          uint32_t st = pet.stepsToday(), cap = st > STEP_GOAL ? STEP_GOAL : st;
-          gfx->fillRoundRect(x + 14, y + TH - 8, TW - 28, 4, 2, UI_TRACK_TEXT);
-          if (cap) gfx->fillRoundRect(x + 14, y + TH - 8, (int)((TW - 28) * cap / STEP_GOAL), 4, 2, UI_BAR_OK);
-        }
-      }
-    }
-    return true;
+    char pcs[8];
+    snprintf(pcs, sizeof(pcs), "%d%%", pc);
+    ringText(UIF_TINY, bx + bw / 2 + 1, by + bh + 16, pcs, ink, 60);
   }
-  if (L == 5) {            // WATCH FACE: big clock, four corner dials, a button arc with no panel
-    char tb[16]; const char *ts = headerTimeText(tb, sizeof(tb));
-    if (ts) mkNameRim(UIF_BIG, CX, 34 + 21, ts, inkColor(), 200);
-    mkNameRim(UIF_SMALL, CX, 76 + 14, name, nameCol, 200);
-    mkPet(name);
-    const int dx[4] = { 92, 92, 374, 374 }, dy[4] = { 150, 262, 150, 262 };
-    static const char *const LBL[4] = { "FOOD", "ENE", "HYG", "JOY" };
-    const char *const *ic[4] = { SPR_ICON_FOOD, SPR_ICON_LIGHT, SPR_ICON_CLEAN, SPR_ICON_PLAY };
-    for (int i = 0; i < 4; i++) {
-      gfx->fillCircle(dx[i], dy[i], 33, gNight ? UI_BG_NIGHT : UI_WHITE);
-      mkArc(dx[i], dy[i], 26, 34, 0, 360, UI_INK);
-      mkArc(dx[i], dy[i], 27, 33, 0, 360, C565(0xee, 0xea, 0xe0));
-      if (need[i]) mkArc(dx[i], dy[i], 27, 33, -90, -90 + 360.0f * need[i] / 100.0f, mkNeedCol(need[i]));
-      drawMap(ic[i], 16, dx[i] - 16, dy[i] - 16, 2, false);
-      (void)LBL;
-    }
-    mkChip(150, 112, SPR_ICON_COIN, coins);
-    mkChip(316, 112, SPR_ICON_MISSION, "6");
-    const int bx[5] = { 113, 173, 233, 293, 353 }, by[5] = { 378, 400, 408, 400, 378 };
-    for (int i = 0; i < 5; i++) mkRoundBtn(bx[i], by[i], 25, MK_ICON[i], MK_TINT[i], 2);
-    return true;
-  }
-  return false;
+  ringText(UIF_SMALL, CX, 86, name, nameColor, 220);
+  ringText(UIF_TINY, CX, 110, msg, ink, 220);
 }
+
+static uint8_t openMissions() {
+  uint8_t left = 0;
+  for (uint8_t i = 0; i < MISSIONS_PER_DAY; i++) if (!pet.missionComplete(i)) left++;
+  return left;
+}
+
+static void drawCountDot(int x, int y, uint8_t n) {
+  gfx->fillCircle(x, y, 9, UI_BAR_BAD);
+  char s[4];
+  snprintf(s, sizeof(s), "%u", n);
+  uiText(UIF_TINY, x, y + 6, s, UI_WHITE, 1);
+}
+
+// the next leader is waiting: a gold "!" -- it outranks the missions count
+static void drawGymDot(int x, int y) {
+  gfx->fillCircle(x, y, 10, C565(0xff, 0xcb, 0x05));
+  gfx->drawCircle(x, y, 10, UI_INK);
+  gfx->fillRect(x - 1, y - 6, 3, 8, UI_INK);
+  gfx->fillRect(x - 1, y + 4, 3, 2, UI_INK);
+}
+
+void drawDrawerHandle() {
+  if (pet.ceremony || confirmUntil || feedMenuUntil) return;
+  gfx->fillRoundRect(CX - 30, DRW_HANDLE_Y - 4, 60, 8, 4, UI_INK);
+  gfx->fillRoundRect(CX - 28, DRW_HANDLE_Y - 2, 56, 4, 2, UI_WHITE);
+  if (pet.gymChallengeReady()) drawGymDot(CX + 44, DRW_HANDLE_Y);
+  else if (uint8_t n = openMissions()) drawCountDot(CX + 44, DRW_HANDLE_Y, n);
+}
+
+// Generous: a strip 120 px wide from y 404 down, clear of the LIGHT and BATH buttons' tap circles
+// (they end at x 165 and start at x 301).
+bool drawerHandleHit(int16_t x, int16_t y) { return y >= 404 && x >= CX - 60 && x <= CX + 60; }
+
+static void drawerTileRect(int t, int *x, int *y) {
+  const int x0 = CX - (3 * DRW_TILE_W + 2 * DRW_TILE_GAP) / 2;
+  *x = x0 + (t % 3) * (DRW_TILE_W + DRW_TILE_GAP);
+  *y = DRW_TILE_Y0 + (t / 3) * (DRW_TILE_H + 14);
+}
+
+int drawerTileAt(int16_t x, int16_t y) {
+  for (int t = 0; t < DRW_TILES; t++) {
+    int tx, ty;
+    drawerTileRect(t, &tx, &ty);
+    if (x >= tx - 5 && x <= tx + DRW_TILE_W + 5 && y >= ty - 6 && y <= ty + DRW_TILE_H + 6) return t;
+  }
+  return -1;
+}
+
+void drawDrawer() {
+  const uint16_t base = gNight ? UI_BG_NIGHT : UI_BG_DAY, ink = gNight ? UI_INK_NIGHT : UI_INK;
+  gfx->fillRoundRect(0, DRW_Y, 466, 466 - DRW_Y + 40, 30, base);
+  gfx->drawRoundRect(0, DRW_Y, 466, 466 - DRW_Y + 40, 30, ink);
+  gfx->drawRoundRect(0, DRW_Y + 1, 466, 466 - DRW_Y + 38, 30, ink);
+  gfx->fillRoundRect(CX - 26, DRW_Y + 12, 52, 6, 3, UI_TRACK_TEXT);
+  const bool gymReady = pet.gymChallengeReady();
+  for (int t = 0; t < DRW_TILES; t++) {
+    int x, y;
+    drawerTileRect(t, &x, &y);
+    const bool hot = t == DRW_GYMS && gymReady;
+    gfx->fillRoundRect(x + 1, y + 4, DRW_TILE_W, DRW_TILE_H, 16, gNight ? C565(8, 10, 20) : C565(150, 144, 128));
+    gfx->fillRoundRect(x, y, DRW_TILE_W, DRW_TILE_H, 16, hot ? C565(0xff, 0xe8, 0x8a) : UI_WHITE);
+    gfx->drawRoundRect(x, y, DRW_TILE_W, DRW_TILE_H, 16, UI_INK);
+    const int ix = x + DRW_TILE_W / 2, iy = y + 26;
+    char lbl[24];
+    lbl[0] = 0;
+    switch (t) {
+      case DRW_MAP:
+        drawMap(SPR_PLACE_MAP, 16, ix - 16, iy - 16, 2, false);
+        snprintf(lbl, sizeof(lbl), "%s", T(S_MAP_TITLE));
+        break;
+      case DRW_MISSIONS: {
+        const uint8_t left = openMissions();
+        drawMap(SPR_ICON_MISSION, 16, ix - 16, iy - 16, 2, false);
+        snprintf(lbl, sizeof(lbl), "%u/%u", (unsigned)(MISSIONS_PER_DAY - left), (unsigned)MISSIONS_PER_DAY);
+        if (left) drawCountDot(x + DRW_TILE_W - 12, y + 12, left);
+        break;
+      }
+      case DRW_COINS:
+        drawMap(SPR_ICON_COIN, 16, ix - 16, iy - 16, 2, false);
+        snprintf(lbl, sizeof(lbl), "%lu", (unsigned long)pet.coins);
+        break;
+      case DRW_STEPS: {
+        const uint32_t st = pet.stepsToday(), cap = st > STEP_GOAL ? STEP_GOAL : st;
+        drawFootprint(ix - 7, iy - 2, UI_INK);
+        drawFootprint(ix + 7, iy + 4, UI_INK);
+        snprintf(lbl, sizeof(lbl), "%lu", (unsigned long)st);
+        gfx->fillRoundRect(x + 14, y + DRW_TILE_H - 8, DRW_TILE_W - 28, 4, 2, UI_TRACK_TEXT);
+        if (cap) gfx->fillRoundRect(x + 14, y + DRW_TILE_H - 8, (int)((DRW_TILE_W - 28) * cap / STEP_GOAL), 4, 2,
+                                    st >= STEP_GOAL ? UI_BAR_WARN : UI_BAR_OK);
+        break;
+      }
+      case DRW_TEAM: {
+        const int r = 15;
+        for (int dy = -r; dy <= r; dy++) {
+          int hw = (int)sqrtf((float)(r * r - dy * dy));
+          gfx->drawFastHLine(ix - hw, iy + dy, 2 * hw + 1, dy < 0 ? UI_BAR_BAD : UI_WHITE);
+        }
+        gfx->fillRect(ix - r, iy - 1, 2 * r + 1, 3, UI_INK);
+        gfx->fillCircle(ix, iy, 5, UI_WHITE);
+        gfx->drawCircle(ix, iy, 5, UI_INK);
+        gfx->drawCircle(ix, iy, r, UI_INK);
+        snprintf(lbl, sizeof(lbl), T(S_PARTY_FMT), party.count());
+        break;
+      }
+      default:   // DRW_GYMS: a badge, gold-tiled with a "!" while a leader is waiting
+        gfx->fillTriangle(ix, iy - 15, ix - 13, iy, ix + 13, iy, UI_BAR_WARN);
+        gfx->fillTriangle(ix, iy + 15, ix - 13, iy, ix + 13, iy, UI_BAR_WARN);
+        gfx->drawLine(ix, iy - 15, ix + 13, iy, UI_INK);
+        gfx->drawLine(ix + 13, iy, ix, iy + 15, UI_INK);
+        gfx->drawLine(ix, iy + 15, ix - 13, iy, UI_INK);
+        gfx->drawLine(ix - 13, iy, ix, iy - 15, UI_INK);
+        snprintf(lbl, sizeof(lbl), "%s", T(S_GYMS));
+        if (hot) drawGymDot(x + DRW_TILE_W - 12, y + 12);
+        else if (pet.gymChallengeIdx() >= 0) {   // the road to the next leader, as the old dial showed it
+          gfx->fillRoundRect(x + 14, y + DRW_TILE_H - 8, DRW_TILE_W - 28, 4, 2, UI_TRACK_TEXT);
+          const int w = (DRW_TILE_W - 28) * gymWalkPermille() / 1000;
+          if (w > 0) gfx->fillRoundRect(x + 14, y + DRW_TILE_H - 8, w, 4, 2, C565(0xff, 0xcb, 0x05));
+        }
+        break;
+    }
+    uiTextFit(UIF_TINY, ix, y + DRW_TILE_H - 12, lbl, UI_INK, 1, DRW_TILE_W - 8);
+  }
+}
+
+// A tile opens its screen and folds the drawer, so leaving that screen lands on home. Above the
+// drawer folds it; a miss inside it does nothing.
+void drawerTap(int16_t x, int16_t y) {
+  if (y < DRW_Y) { drawerOpen = false; return; }
+  const int t = drawerTileAt(x, y);
+  if (t < 0) return;
+  drawerOpen = false;
+  sfxPlay(SFX_TAP);
+  switch (t) {
+    case DRW_MAP:      mapOpen = true; break;
+    case DRW_MISSIONS: missionsOpen = true; questView = false; break;
+    case DRW_COINS:    hubOpen = true; break;
+    case DRW_STEPS:    stepsOpen = true; break;
+    case DRW_TEAM:     partyOpen = true; break;
+    default:
+      if (pet.gymChallengeReady()) gymCardOpen = true;          // the next leader is waiting
+      else { gymOpen = true; gymPick = true; gymPage = 0; rpickPage = 0; }   // as a swipe left does
+      break;
+  }
+}
+#endif   // RING_HOME
 
 static void drawPanelBase() {
   for (int y = 0; y < 466; y += 2)
