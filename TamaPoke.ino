@@ -5275,7 +5275,7 @@ void render() {
       }
     }
     if (painted) {
-      gfx->fillRect(0, SCN_OUT_H, 466, 466 - SCN_OUT_H, gNight ? UI_BG_NIGHT : UI_BG_DAY);
+      if (mockLayout() <= 0) gfx->fillRect(0, SCN_OUT_H, 466, 466 - SCN_OUT_H, gNight ? UI_BG_NIGHT : UI_BG_DAY);
       drawSkyWeather(millis());
     } else if (land) {
       gfx->draw16bitRGBBitmap(0, 0, (uint16_t *)land, SCN_OUT_W, SCN_OUT_H);
@@ -5331,6 +5331,10 @@ void render() {
     char name[28];
     const char *base = pet.nick[0] ? pet.nick : d.name;
     snprintf(name, sizeof(name), T(S_NAME_FMT), pet.shiny ? "*" : "", base, pet.level());
+    if (getenv("TP_LAYOUT")) { pet.fullness = 72; pet.energy = 46; pet.hygiene = 18; pet.joy = 88; }
+    if (drawMainMock(name, gNight || gDarkBg ? UI_INK_NIGHT : nameOnSky(d.accent))) {
+      drawSickGerm(); if (pet.sleeping) drawSnore(); gfx->flush(); return;
+    }
     drawHeader(name, gNight || gDarkBg ? UI_INK_NIGHT : nameOnSky(d.accent), statusMsg());
     { WView v(WTOP_DY); drawStreakBadge(); }
     drawTopBar();
@@ -11758,6 +11762,181 @@ int topBarHit(int16_t x, int16_t y) {
   if (dl * dl + dy * dy <= r2) return 1;
   if (dr * dr + dy * dy <= r2) return 2;
   return 0;
+}
+
+
+// ======== UI LAYOUT EXPERIMENTS (emulator only, TP_LAYOUT=n) ========
+// Throwaway mockups of alternative main screens, rendered headlessly to compare.
+int gMockLayout = -1;
+int mockLayout() {
+  if (gMockLayout < 0) { const char *e = getenv("TP_LAYOUT"); gMockLayout = e ? atoi(e) : 0; }
+  return gMockLayout;
+}
+static uint16_t mkNeedCol(uint8_t v) { return v >= 50 ? UI_BAR_OK : v >= 25 ? UI_BAR_WARN : UI_BAR_BAD; }
+// a band between r0 and r1, angles in degrees clockwise from 3 o'clock
+static void mkArc(int cx, int cy, int r0, int r1, float a0, float a1, uint16_t col) {
+  const float RAD = 3.14159265f / 180.0f;
+  for (float a = a0; a < a1; a += 1.5f) {
+    float b = a + 1.5f < a1 ? a + 1.5f : a1;
+    float ca = cosf(a * RAD), sa = sinf(a * RAD), cb = cosf(b * RAD), sb = sinf(b * RAD);
+    int ox0 = cx + (int)lroundf(r1 * ca), oy0 = cy + (int)lroundf(r1 * sa), ix0 = cx + (int)lroundf(r0 * ca), iy0 = cy + (int)lroundf(r0 * sa);
+    int ox1 = cx + (int)lroundf(r1 * cb), oy1 = cy + (int)lroundf(r1 * sb), ix1 = cx + (int)lroundf(r0 * cb), iy1 = cy + (int)lroundf(r0 * sb);
+    gfx->fillTriangle(ox0, oy0, ix0, iy0, ox1, oy1, col);
+    gfx->fillTriangle(ix0, iy0, ix1, iy1, ox1, oy1, col);
+  }
+}
+// a rounded gauge on an arc: dark rim, pale track, coloured fill
+static void mkGauge(int cx, int cy, int r0, int r1, float a0, float a1, uint8_t v, bool reverse) {
+  const float RAD = 3.14159265f / 180.0f;
+  const int rm = (r0 + r1) / 2, cap = (r1 - r0) / 2;
+  auto capAt = [&](float a, int rr, uint16_t c) { gfx->fillCircle(cx + (int)lroundf(rm * cosf(a * RAD)), cy + (int)lroundf(rm * sinf(a * RAD)), rr, c); };
+  mkArc(cx, cy, r0 - 2, r1 + 2, a0, a1, UI_INK); capAt(a0, cap + 2, UI_INK); capAt(a1, cap + 2, UI_INK);
+  const uint16_t track = C565(0xee, 0xea, 0xe0);
+  mkArc(cx, cy, r0, r1, a0, a1, track); capAt(a0, cap, track); capAt(a1, cap, track);
+  float span = (a1 - a0) * v / 100.0f;
+  if (v > 0) {
+    float s0 = reverse ? a1 - span : a0, s1 = reverse ? a1 : a0 + span;
+    uint16_t c = mkNeedCol(v);
+    mkArc(cx, cy, r0, r1, s0, s1, c); capAt(s0, cap, c); capAt(s1, cap, c);
+  }
+}
+static void mkRingAround(int cx, int cy, int r, int w, uint8_t v) {
+  mkArc(cx, cy, r - 1, r + w + 1, 0, 360, UI_INK);
+  mkArc(cx, cy, r, r + w, 0, 360, C565(0xee, 0xea, 0xe0));
+  if (v) mkArc(cx, cy, r, r + w, -90, -90 + 360.0f * v / 100.0f, mkNeedCol(v));
+}
+// a round glass button with an icon
+static void mkRoundBtn(int cx, int cy, int r, const char *const *icon, uint16_t tint, int iconScale) {
+  gfx->fillCircle(cx + 1, cy + 3, r, C565(70, 66, 60));
+  gfx->fillCircle(cx, cy, r, tint);
+  gfx->drawCircle(cx, cy, r, UI_INK);
+  gfx->drawCircle(cx, cy, r - 1, UI_INK);
+  int s = 16 * iconScale;
+  drawMap(icon, 16, cx - s / 2, cy - s / 2, iconScale, false);
+}
+static void mkNameRim(const UiFont &f, int x, int y, const char *s, uint16_t col, int maxW) {
+  const uint16_t rim = gNight || gDarkBg ? UI_BG_NIGHT : UI_WHITE;
+  for (int dy = -2; dy <= 2; dy += 2)
+    for (int dx = -2; dx <= 2; dx += 2) if (dx || dy) uiTextFit(f, x + dx, y + dy, s, rim, 1, maxW);
+  uiTextFit(f, x, y, s, col, 1, maxW);
+}
+static void mkChip(int cx, int cy, const char *const *icon, const char *txt) {
+  int tw = uiTextWidth(UIF_TINY, txt), w = 22 + tw + 12, x = cx - w / 2;
+  gfx->fillRoundRect(x, cy - 12, w, 24, 12, UI_WHITE);
+  gfx->drawRoundRect(x, cy - 12, w, 24, 12, UI_INK);
+  drawMap(icon, 16, x + 5, cy - 8, 1, false);
+  uiText(UIF_TINY, x + 24, cy + 6, txt, UI_INK, 0);
+}
+static void mkPet(const char *name) {
+  drawDecor(); drawPet(); drawShine(); drawWeather(); drawEvents(); drawSeasonDecor(); drawPoops();
+}
+static const char *const *MK_ICON[5] = { SPR_ICON_FOOD, SPR_ICON_LIGHT, SPR_ICON_CLEAN, SPR_ICON_TRAIN, SPR_PLACE_MAP };
+static const uint16_t MK_TINT[5] = { C565(255, 230, 224), C565(255, 244, 204), C565(220, 238, 255), C565(226, 232, 248), C565(222, 244, 222) };
+
+// returns true when it drew the creature screen's chrome
+bool drawMainMock(const char *name, uint16_t nameCol) {
+  const int L = mockLayout();
+  if (L <= 0) return false;
+  const uint8_t need[4] = { pet.fullness, pet.energy, pet.hygiene, pet.joy };   // food, light, bath, train(joy)
+  char coins[8]; snprintf(coins, sizeof(coins), "%lu", (unsigned long)pet.coins);
+  char steps[8]; snprintf(steps, sizeof(steps), "%lu", (unsigned long)pet.stepsToday());
+  if (L == 1) {            // RING: full-bleed scene, needs as bezel gauges, each action sits on its gauge
+    drawBattery(); drawMenuHint();
+    mkNameRim(UIF_BIG, CX, 48 + 21, name, nameCol, 220);
+    mkNameRim(UIF_SMALL, CX, 84 + 14, statusMsg(), inkColor(), 220);
+    drawTopBar();
+    mkPet(name);
+    drawStepPlate();
+    const float A[4][2] = { {142, 170}, {110, 138}, {42, 70}, {10, 38} };   // left to right: food, energy, hygiene, joy
+    for (int i = 0; i < 4; i++) {
+      mkGauge(CX, CY, 212, 226, A[i][0], A[i][1], need[i], false);
+      float m = (A[i][0] + A[i][1]) / 2 * 3.14159265f / 180.0f;
+      mkRoundBtn(CX + (int)(176 * cosf(m)), CY + (int)(176 * sinf(m)), 25, MK_ICON[i], MK_TINT[i], 2);
+    }
+    mkRoundBtn(CX, 412, 25, MK_ICON[4], MK_TINT[4], 2);
+    return true;
+  }
+  if (L == 2) {            // PAIRED: no bars; each button wears its need as a ring. A slimmer curved panel.
+    drawHeader(name, nameCol, statusMsg());
+    drawTopBar();
+    mkPet(name);
+    drawStepPlate();
+    const uint16_t base = gNight ? UI_BG_NIGHT : UI_BG_DAY;
+    gfx->fillCircle(CX, 640, 296, base);       // a gentle curved top edge, from y 344
+    for (int k = 0; k < 2; k++) gfx->drawCircle(CX, 640, 296 + k, UI_INK);
+    const int bx[5] = { 103, 168, 233, 298, 363 }, by[5] = { 392, 405, 410, 405, 392 };
+    for (int i = 0; i < 5; i++) {
+      if (i < 4) mkRingAround(bx[i], by[i], 25, 5, need[i]);
+      mkRoundBtn(bx[i], by[i], 24, MK_ICON[i], MK_TINT[i], 2);
+    }
+    return true;
+  }
+  if (L == 3 || L == 4) {  // GLANCE: the creature alone; one chip says what it needs. Tap = an action sheet.
+    drawBattery();
+    mkNameRim(UIF_BIG, CX, 48 + 21, name, nameCol, 220);
+    mkPet(name);
+    // the most urgent need, or a heart when all is well
+    int w = 0; for (int i = 1; i < 4; i++) if (need[i] < need[w]) w = i;
+    static const char *const WORD[4] = { "Hungry", "Sleepy", "Dirty", "Bored" };
+    const char *txt = need[w] < 50 ? WORD[w] : "All good";
+    const char *const *ic = need[w] < 50 ? MK_ICON[w] : SPR_ICON_PLAY;
+    int tw = uiTextWidth(UIF_SMALL, txt), cw = 32 + tw + 22, cx0 = CX - cw / 2, cy0 = 330;
+    gfx->fillRoundRect(cx0, cy0, cw, 36, 18, need[w] < 50 ? mkNeedCol(need[w]) : UI_WHITE);
+    gfx->drawRoundRect(cx0, cy0, cw, 36, 18, UI_INK);
+    gfx->drawRoundRect(cx0 + 1, cy0 + 1, cw - 2, 34, 17, UI_INK);
+    drawMap(ic, 16, cx0 + 10, cy0 + 2, 2, false);
+    uiText(UIF_SMALL, cx0 + 46, cy0 + 26, txt, UI_INK, 0);
+    // four dots: the needs at a glance, a ring around the bottom
+    for (int i = 0; i < 4; i++) {
+      int dx = CX - 66 + i * 44, dy = 392;
+      const char *const *ni = i == 3 ? SPR_ICON_PLAY : MK_ICON[i];
+      gfx->fillCircle(dx, dy, 16, UI_INK); gfx->fillCircle(dx, dy, 14, mkNeedCol(need[i]));
+      gfx->fillCircle(dx, dy, 11, UI_WHITE);
+      drawMap(ni, 16, dx - 8, dy - 8, 1, false);
+    }
+    // the handle
+    gfx->fillRoundRect(CX - 26, 436, 52, 6, 3, UI_WHITE); gfx->drawRoundRect(CX - 26, 436, 52, 6, 3, UI_INK);
+    if (L == 4) {          // the sheet, pulled up
+      const uint16_t base = gNight ? UI_BG_NIGHT : UI_BG_DAY;
+      gfx->fillRoundRect(0, 236, 466, 260, 30, base);
+      gfx->drawRoundRect(0, 236, 466, 260, 30, UI_INK);
+      gfx->fillRoundRect(CX - 26, 246, 52, 6, 3, UI_TRACK_TEXT);
+      mkChip(150, 278, SPR_ICON_COIN, coins);
+      mkChip(CX, 278, SPR_ICON_MISSION, "6 left");
+      { int tw2 = uiTextWidth(UIF_TINY, steps), w2 = 30 + tw2, x2 = 316 - w2 / 2;
+        gfx->fillRoundRect(x2, 266, w2, 24, 12, UI_WHITE); gfx->drawRoundRect(x2, 266, w2, 24, 12, UI_INK);
+        drawFootprint(x2 + 13, 278, UI_INK); uiText(UIF_TINY, x2 + 24, 284, steps, UI_INK, 0); }
+      drawBar(78, 304, T(S_BAR_FOOD), pet.fullness);
+      drawBar(244, 304, T(S_BAR_JOY), pet.joy);
+      drawBar(78, 328, T(S_BAR_ENE), pet.energy);
+      drawBar(244, 328, T(S_BAR_HYG), pet.hygiene);
+      drawButtons();
+    }
+    return true;
+  }
+  if (L == 5) {            // WATCH FACE: big clock, four corner dials, a button arc with no panel
+    char tb[16]; const char *ts = headerTimeText(tb, sizeof(tb));
+    if (ts) mkNameRim(UIF_BIG, CX, 34 + 21, ts, inkColor(), 200);
+    mkNameRim(UIF_SMALL, CX, 76 + 14, name, nameCol, 200);
+    mkPet(name);
+    const int dx[4] = { 92, 92, 374, 374 }, dy[4] = { 150, 262, 150, 262 };
+    static const char *const LBL[4] = { "FOOD", "ENE", "HYG", "JOY" };
+    const char *const *ic[4] = { SPR_ICON_FOOD, SPR_ICON_LIGHT, SPR_ICON_CLEAN, SPR_ICON_PLAY };
+    for (int i = 0; i < 4; i++) {
+      gfx->fillCircle(dx[i], dy[i], 33, gNight ? UI_BG_NIGHT : UI_WHITE);
+      mkArc(dx[i], dy[i], 26, 34, 0, 360, UI_INK);
+      mkArc(dx[i], dy[i], 27, 33, 0, 360, C565(0xee, 0xea, 0xe0));
+      if (need[i]) mkArc(dx[i], dy[i], 27, 33, -90, -90 + 360.0f * need[i] / 100.0f, mkNeedCol(need[i]));
+      drawMap(ic[i], 16, dx[i] - 16, dy[i] - 16, 2, false);
+      (void)LBL;
+    }
+    mkChip(150, 112, SPR_ICON_COIN, coins);
+    mkChip(316, 112, SPR_ICON_MISSION, "6");
+    const int bx[5] = { 113, 173, 233, 293, 353 }, by[5] = { 378, 400, 408, 400, 378 };
+    for (int i = 0; i < 5; i++) mkRoundBtn(bx[i], by[i], 25, MK_ICON[i], MK_TINT[i], 2);
+    return true;
+  }
+  return false;
 }
 
 static void drawPanelBase() {
