@@ -72,6 +72,7 @@ int main(){
     int missing = 0;
     for (auto &kv : nvs()) {
       if (inTable.count(kv.first)) continue;
+      if (kv.first.find('/') != std::string::npos) continue;   // another namespace (wifi, album, tptouch): not the game save
       printf("      key '%s' is stored but NOT backed up\n", kv.first.c_str());
       missing++;
     }

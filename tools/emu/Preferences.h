@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdio>
+#include <iterator>
 #include <map>
 #include <set>
 #include <string>
@@ -44,25 +45,39 @@ public:
   Preferences(const Preferences &) = default;      // shares h, like the real one
   Preferences &operator=(const Preferences &) = default;
   ~Preferences() { end(); }
-  bool begin(const char *, bool = false) {
+  // MATCHES THE HARDWARE: each namespace is its own set of keys, so clear() on
+  // "tamapoke" (New game, WIPE) leaves "wifi", "album" and "tptouch" alone. The
+  // store stays one flat map: "tamapoke" keys are stored bare, as they always were,
+  // and any other namespace's under "<ns>/<key>".
+  std::string ns;
+  bool begin(const char *name, bool = false) {
+    ns = (name && strcmp(name, "tamapoke")) ? name : "";
     h = ++nextHandle(); started = true; return true;
   }
+  std::string K(const char *k) const { return ns.empty() ? std::string(k) : ns + "/" + k; }
   void end() { if (started) { closedSet().insert(h); started = false; } }
-  void clear() { kv.clear(); }
-  bool isKey(const char *k) { return kv.count(k) != 0; }
-  bool remove(const char *k) { if (dead() || !spend()) return false; return kv.erase(k) != 0; }
+  void clear() {
+    for (auto it = kv.begin(); it != kv.end();) {
+      const size_t slash = it->first.find('/');
+      const bool mine = ns.empty() ? slash == std::string::npos
+                                   : (slash == ns.size() && it->first.compare(0, slash, ns) == 0);
+      it = mine ? kv.erase(it) : std::next(it);
+    }
+  }
+  bool isKey(const char *k) { return kv.count(K(k)) != 0; }
+  bool remove(const char *k) { if (dead() || !spend()) return false; return kv.erase(K(k)) != 0; }
 
   // Like Arduino's, the puts return the bytes written: 0 when the write was lost.
   template <typename T> size_t putT(const char *k, T v) {
     if (dead() || !spend()) return 0;
     std::vector<uint8_t> b(sizeof(T));
     memcpy(b.data(), &v, sizeof(T));
-    kv[k] = b;
+    kv[K(k)] = b;
     return sizeof(T);
   }
   template <typename T> T getT(const char *k, T d) {
     if (dead()) return d;
-    auto it = kv.find(k);
+    auto it = kv.find(K(k));
     if (it == kv.end() || it->second.size() != sizeof(T)) return d;
     T v; memcpy(&v, it->second.data(), sizeof(T)); return v;
   }
@@ -81,13 +96,13 @@ public:
   size_t putBytes(const char *k, const void *p, size_t n) {
     if (dead() || !spend()) return 0;
     const uint8_t *b = (const uint8_t *)p;
-    kv[k] = std::vector<uint8_t>(b, b + n);
+    kv[K(k)] = std::vector<uint8_t>(b, b + n);
     return n;
   }
   // Size of a stored blob, 0 if absent. The firmware uses it to tell an
   // old, shorter record layout from the current one (see Party::begin).
   size_t getBytesLength(const char *k) {
-    auto it = kv.find(k);
+    auto it = kv.find(K(k));
     return it == kv.end() ? 0 : it->second.size();
   }
   // MATCHES THE HARDWARE, which is not the obvious behaviour. Arduino's
@@ -102,7 +117,7 @@ public:
   // the badge arrays and eggByRegion at their zero initialiser on a real board,
   // while every test on this stub happily read a sane prefix and passed.
   size_t getBytes(const char *k, void *p, size_t n) {
-    auto it = kv.find(k);
+    auto it = kv.find(K(k));
     if (it == kv.end()) return 0;
     if (it->second.size() > n) return 0;      // hardware copies nothing here
     memcpy(p, it->second.data(), it->second.size());
@@ -110,11 +125,11 @@ public:
   }
   size_t putString(const char *k, const char *v) {
     if (dead() || !spend()) return 0;
-    kv[k] = std::vector<uint8_t>(v, v + strlen(v) + 1);
+    kv[K(k)] = std::vector<uint8_t>(v, v + strlen(v) + 1);
     return strlen(v);
   }
   size_t getString(const char *k, char *out, size_t n) {
-    auto it = kv.find(k);
+    auto it = kv.find(K(k));
     if (it == kv.end()) { if (n) out[0] = 0; return 0; }
     size_t c = it->second.size() < n ? it->second.size() : n - 1;
     memcpy(out, it->second.data(), c);
