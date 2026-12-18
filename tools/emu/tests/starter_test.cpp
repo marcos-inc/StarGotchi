@@ -23,6 +23,7 @@ uint8_t starterCountShown();
 uint8_t uiCurrentScreen();
 extern Pet pet;
 extern uint8_t gBootStep;
+void wipeGame(bool keepSettings);
 
 static int bad=0;
 static void ck(bool ok,const char*w){printf("%s  %s\n",ok?"PASS":"FAIL",w); if(!ok)bad++;}
@@ -86,6 +87,24 @@ int main(){
     pet.factoryReset();
     Pet fresh; fresh.begin();
     ck(fresh.awaitingStarter(), "a wiped save asks again");
+  }
+
+  // --- a wipe in the middle of first boot starts it over at the SIDE, never at the
+  // class or starter step with a side nobody picked
+  {
+    wipeGame(false);
+    pet.begin();
+    render();
+    ck(pet.awaitingStarter() && uiCurrentScreen() == SCR_SIDE, "a fresh first boot opens on the side");
+    onTap(233, rowY(1));                        // DARK
+    onTap(233, rowY(CLS_RECRUIT));              // RECRUIT
+    render();
+    ck(uiCurrentScreen() == SCR_STARTER, "(on the starter step now)");
+    wipeGame(false);                            // WIPE, or RESTART from settings, right here
+    pet.begin();
+    render();
+    ck(uiCurrentScreen() == SCR_SIDE, "a wipe on the starter step goes back to the side");
+    ck(pet.alignment() == 0, "with no side standing until one is picked");
   }
 
   printf("%s\n", bad?"FAILURES":"all good");

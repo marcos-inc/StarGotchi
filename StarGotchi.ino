@@ -1727,6 +1727,10 @@ void wipeGame(bool keepSettings) {
     kp.end();
   }
   pet.factoryReset();     // wipes NVS
+  // The first-boot step lives here, not in the save: a wipe on the class or starter
+  // screen must land back on the SIDE, or a side nobody chose would stand.
+  gBootStep = 0;
+  gBootClass = CLS_CREATURE;
   boxStoreClear();        // the box is a file, not part of NVS
   sdCopyClear();          // or a cut in the new game could bring the old pet back
   if (keepSettings) {
@@ -15072,7 +15076,7 @@ void restartConfirmTap(int16_t x, int16_t y) {
     restartConfirmUntil = 0;
     wipeGame(true);
     delay(100);
-    ESP.restart();    // the next boot finds no save: region, then starter
+    ESP.restart();    // the next boot finds no save: side, class, then starter
     return;
   }
   restartConfirmUntil = 0;                          // KEEP, or anywhere else
