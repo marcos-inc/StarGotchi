@@ -80,6 +80,7 @@ Arduino_CO5300 *panel = new Arduino_CO5300(
 // Framebuffer completo en PSRAM: dibujamos todo y hacemos flush() (sin parpadeo)
 // Canvas that also draws UTF-8 text (zh/ko): ASCII still goes through the stock
 // 5x7 font, everything else from the generated 12x12 table in cjkfont.h.
+void uiPreFlush();      // the common close X, drawn over every finished frame (see closeXShown)
 #ifndef TP_EMU_CANVAS   // the emulator's stub canvas does this in print() itself
 class TpCanvas : public Arduino_Canvas {
 public:
@@ -143,6 +144,7 @@ public:
   void flush(bool force_flush = false) override {
     if (!_output || !base) return;
     viewEnd();
+    uiPreFlush();
     if (!glass) {
       glass = (uint16_t *)heap_caps_calloc((size_t)PANEL_W * PANEL_H, 2, MALLOC_CAP_SPIRAM);
       if (!glass) return;
@@ -152,6 +154,11 @@ public:
     const int x0 = winX0(WIDTH, PANEL_W);
     for (int y = 0; y < PANEL_H; y++) memcpy(glass + (size_t)y * PANEL_W, base + (size_t)y * WIDTH + x0, (size_t)PANEL_W * 2);
     _output->draw16bitRGBBitmap(0, 0, glass, PANEL_W, PANEL_H);
+  }
+#else
+  void flush(bool force_flush = false) override {
+    uiPreFlush();
+    Arduino_Canvas::flush(force_flush);
   }
 #endif
 private:
@@ -1218,6 +1225,9 @@ void nvsWarn() {
 }
 
 void setup() {
+#ifdef TP_EMU_CANVAS
+  gPreFlush = uiPreFlush;
+#endif
   Serial.setRxBufferSize(8192);  // the SD transfer arrives in 2 KB blocks
   Serial.begin(115200);
   // CRITICAL: without this, Serial.print BLOCKS the game when no serial
@@ -2834,6 +2844,7 @@ void onSwipe(int dir) {
 
 void onTap(int16_t x, int16_t y) {
   if (alarmRinging) { alarmRinging = false; audioMusic(MUS_NONE); sfxPlay(SFX_TAP); return; }
+  if (closeXShown() && exitHit(x, y)) { uiBack(); return; }   // the same X on every screen
 #ifdef RING_HOME
   if (drawerOpen) { drawerTap(x, y); return; }
 #endif
@@ -5171,6 +5182,65 @@ uint8_t uiCurrentScreen() {
   if (trainOpen || fpMenuCat || arcadeView) return SCR_TRAIN;
   if (menuOpen || drawerOpen || missionsOpen || walletOpen || hubOpen || shopOpen || bagOpen || foodOpen || bathOpen || sleepOpen || mapOpen || trophyOpen || choresOpen || piggyOpen || diaryOpen || mailOpen || albumOpen || gymCardOpen || stepsOpen) return SCR_MENU;
   return SCR_MAIN;
+}
+
+
+// ---------- the common close X ----------
+// Leaving a screen used to work five ways: "tap: back" text, a CLOSE button, the games' red X, a
+// BACK button, or nothing on screen at all. Every screen that is a step away from home now shows
+// the games' red X in the same place (top centre, EXIT_BTN_Y), and a tap there is uiBack(). It is
+// drawn once, over the finished frame (uiPreFlush, called from the canvas's flush), so no render
+// path can forget it. The list says where it is ALLOWED, never where it is not: a screen added
+// later gets no X until somebody decides it should (CLAUDE.md, trap 1).
+bool closeXShown() {
+  if (confirmUntil || choiceKind || pet.ceremony || shopConfirm >= 0 || hatAdjust) return false;   // a dialog owns the taps
+  switch (uiCurrentScreen()) {
+    case SCR_MENU: case SCR_CARD: case SCR_PLAYER: case SCR_CLOCK: case SCR_GYM: case SCR_GYMPICK:
+    case SCR_LAN: case SCR_PICK: case SCR_BOX: case SCR_MOVEPICK: case SCR_TRAIN:
+      return true;
+    case SCR_PARTY:
+      return !partyPick;                // choosing who to replace must be answered, not escaped
+    default:                            // home, the starter, a battle, a game (it has its own X), the
+      return false;                     // keyboard, a move to learn, the Pokedex (its own X)
+  }
+}
+
+void uiPreFlush() {
+  static bool busy = false;             // drawExitBtn() draws; nothing it calls may flush, but be sure
+  if (busy || gStandbyOn || alarmRinging || !closeXShown()) return;
+  busy = true;
+  drawExitBtn();
+  busy = false;
+}
+
+// One step back from whatever closeXShown() put the X on: the screen under it, or home.
+void uiBack() {
+  sfxPlay(SFX_TAP);
+  switch (uiCurrentScreen()) {
+    case SCR_MOVEPICK: movePickOpen = false; return;
+    case SCR_BOX:      if (boxDetail) boxDetail = 0; else boxOpen = false; return;
+    case SCR_PARTY:    if (partyDetail) partyDetail = 0; else partyOpen = false; return;
+    case SCR_CARD:     cardOpen = false; return;
+    case SCR_PLAYER:   playerOpen = false; return;
+    case SCR_CLOCK:    clockOpen = false; return;
+    case SCR_PICK:     pickOpen = false; return;
+    case SCR_LAN:      lanLeave(); lanOpen = false; return;
+    case SCR_GYM:      gymPick = true; rpickPage = 0; return;   // the ladder -> its region chooser
+    case SCR_GYMPICK:  gymOpen = false; gymPick = false; return;
+    case SCR_TRAIN:
+      if (arcadeView) arcadeView = 0;
+      else if (fpMenuCat) fpMenuCat = 0;  // a game list -> the categories
+      else trainOpen = false;
+      return;
+    default:   // SCR_MENU: the menus, the drawer, the purse and everything opened from it
+      if (shopOpen && mirrorItem >= 0) { mirrorItem = -1; return; }   // the mirror -> its shop
+      menuOpen = drawerOpen = false;
+      mailOpen = false;
+      missionsOpen = walletOpen = hubOpen = shopOpen = bagOpen = foodOpen = bathOpen = sleepOpen = mapOpen = trophyOpen = false;
+      choresOpen = piggyOpen = diaryOpen = albumOpen = gymCardOpen = stepsOpen = false;
+      placeScene = 0;
+      return;
+  }
 }
 
 static void crumbDrop() {

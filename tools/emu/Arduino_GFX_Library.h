@@ -27,6 +27,10 @@ public:
   uint8_t brightness = 255;
 };
 
+// What the firmware draws over every finished frame (the common close X), as its own
+// canvas does in flush(). A pointer, so test binaries that never link the sketch still build.
+inline void (*gPreFlush)() = nullptr;
+
 class Arduino_Canvas {
 public:
   int16_t _w, _h;
@@ -77,7 +81,7 @@ public:
   }
 
   bool begin(uint32_t = 0) { return true; }
-  void flush() { frameReady = true; if (frameDone) { topPrep = botPrep = false; frameDone = false; } viewEnd(); bandPrep(); frameDone = true; }
+  void flush() { if (gPreFlush) gPreFlush(); frameReady = true; if (frameDone) { topPrep = botPrep = false; frameDone = false; } viewEnd(); bandPrep(); frameDone = true; }
   const uint16_t *buffer() const { return fb.data() + (size_t)BAND * _w; }
   uint16_t *getFramebuffer() { return fb.data() + (size_t)BAND * _w; }   // as on the real Arduino_Canvas
   void drawPixel(int x, int y, uint16_t c) { px(x, y, c); }
