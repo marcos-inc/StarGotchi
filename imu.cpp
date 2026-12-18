@@ -23,7 +23,8 @@
 #define QMI_RST_RESULT 0x4D      // reads 0x80 once a soft reset has finished
 #define QMI_RESET 0x60           // write 0xB0 to soft-reset
 #define QMI_ACC_4G (1 << 4)
-#define QMI_ACC_ODR_62_5HZ 0x08  // 62.5 Hz with the gyroscope off (it stays off)
+// The output rate and the low-pass filter are in imu_fifo.h (QMI_ACC_ODR, QMI_ACC_LPF_MODE), where
+// power_test checks them against the walking band.
 
 static bool imuOk = false;
 
@@ -95,8 +96,11 @@ static bool qmiStart() {
   if (!rawReg(QMI_WHOAMI, &v, 1) || v != 0x05) return false;
   if (!rawPut(QMI_CTRL8, 0x80)) return false;
   // 62.5 Hz is plenty for a walking gait (~2 Hz). 4 g covers a heavy footfall.
-  if (!rawReg(QMI_CTRL2, &v, 1) || !rawPut(QMI_CTRL2, (v & 0x80) | QMI_ACC_4G | QMI_ACC_ODR_62_5HZ)) return false;
-  if (!rawReg(QMI_CTRL5, &v, 1) || !rawPut(QMI_CTRL5, (v & 0xF9) | 0x01)) return false;   // LPF mode 0, on
+  if (!rawReg(QMI_CTRL2, &v, 1) || !rawPut(QMI_CTRL2, (v & 0x80) | QMI_ACC_4G | QMI_ACC_ODR)) return false;
+  // The filter's corner is a share of the output rate. Mode 0 (2.66%) at the 31.25 Hz this used to
+  // set cut off at 0.8 Hz, below walking pace: a shake on the board came through as a slow 0.07 g
+  // wave, so the step detector never fired and the tilt games lagged.
+  if (!rawReg(QMI_CTRL5, &v, 1) || !rawPut(QMI_CTRL5, (v & 0xF9) | (QMI_ACC_LPF_MODE << 1) | 0x01)) return false;
   if (!rawReg(QMI_CTRL7, &v, 1) || !rawPut(QMI_CTRL7, v | 0x01)) return false;
   return true;
 }

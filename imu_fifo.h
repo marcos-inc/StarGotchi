@@ -16,6 +16,19 @@
 #define IMU_FIFO_MAX_SAMPLES 128
 #define IMU_SAMPLE_MS 16               // 62.5 Hz
 
+// CTRL2 output-rate code: 7 is 62.5 Hz (8 is 31.25 Hz, which funpack.91/.92 set by mistake -- and
+// the FIFO timestamps above assume IMU_SAMPLE_MS between samples).
+#define QMI_ACC_ODR 0x07
+#define QMI_ACC_ODR_HZ 62.5f
+// CTRL5 accelerometer low-pass mode. The corner is a share of the output rate: mode 0 = 2.66%,
+// 1 = 3.63%, 2 = 5.39%, 3 = 13.37%. Mode 3 at 62.5 Hz is ~8.4 Hz: a footfall's impulse and a
+// tilt get through, chip noise does not.
+#define QMI_ACC_LPF_MODE 3
+static inline float imuLpfCornerHz(uint8_t mode, float odrHz) {
+  static const float pct[4] = { 2.66f, 3.63f, 5.39f, 13.37f };
+  return odrHz * pct[mode & 3] / 100.0f;
+}
+
 // Samples waiting: FIFO_SMPL_CNT (reg 0x15) and FIFO_STATUS bits 1:0 (reg 0x16) count 16-bit words.
 static inline uint16_t imuFifoSamples(uint8_t cntLsb, uint8_t statusByte) {
   uint16_t words = (uint16_t)(((statusByte & 0x03) << 8) | cntLsb);
