@@ -4,7 +4,7 @@
 // length), so what can be asserted is: every Kanto species HAS one, it makes
 // sound, it ends, the modifiers actually move the output, and nothing past
 // Kanto claims one. Whether it sounds like a Pidgey is ears-only -- that is
-// what `tamapoke-emu --wav out.wav --demo cry` is for.
+// what `stargotchi-emu --wav out.wav --demo cry` is for.
 #include "cry.h"
 #include <cstdio>
 #include <cstdlib>

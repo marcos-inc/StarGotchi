@@ -5,7 +5,6 @@
 #include "Arduino.h"
 #include <vector>
 #include <algorithm>
-#include "cjk.h"   // the real UTF-8 path, shared with the firmware
 
 #define RGB565_BLACK 0x0000
 #define RGB565_WHITE 0xFFFF
@@ -35,7 +34,7 @@ class Arduino_Canvas {
 public:
   int16_t _w, _h;
   // Watch layout: like the firmware, the frame buffer has a hidden band of rows above and below the
-  // design area, drawn only between bandBegin() and bandEnd() (see TpCanvas in TamaPoke.ino).
+  // design area, drawn only between bandBegin() and bandEnd() (see TpCanvas in StarGotchi.ino).
 #ifdef TP_LAYOUT_206
   static const int BAND = 18;
 #else
@@ -50,7 +49,6 @@ public:
   uint16_t textColor = 0xFFFF;
   uint8_t textSize = 1;
   volatile bool frameReady = false;
-  CjkState cjk;
 
   Arduino_Canvas(int16_t w, int16_t h, Arduino_CO5300 *p)
       : _w(w), _h(h), _panel(p), fb((size_t)w * (h + 2 * BAND), 0) { _hd = h; }
@@ -197,15 +195,8 @@ public:
     }
   }
   void print(char ch) {
-    // same split as the firmware's TpCanvas::write: ASCII = stock font, the
-    // rest = the generated CJK table, two columns wide and lifted to sit level
-    int r = cjkFeed(cjk, (uint8_t)ch);
-    if (r == 0) return;
-    if (r == 2) {
-      cjkDraw(*this, cx, cy - 2 * textSize, textSize, textColor, cjk.cp);
-      cx += 12 * textSize;
-      return;
-    }
+    // ASCII only, like the firmware's canvas
+    if ((uint8_t)ch >= 127) return;
     if (ch == '\n') { cy += 8 * textSize; cx = 0; return; }
     drawChar(ch, cx, cy);
     cx += 6 * textSize;

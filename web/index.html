@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TamaPoke Fun Pack · Installer</title>
+<title>StarGotchi · Installer</title>
 <style>
   :root { --bg:#f2efe1; --ink:#2a2a36; --accent:#4f93c4; --ok:#58b868; --bad:#e8503a; --track:#d8d2bd; }
   * { box-sizing: border-box; }
@@ -37,8 +37,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🐢 TamaPoke <small>Fun Pack</small> <small id="fwver"></small></h1>
-  <p class="sub">A tamagotchi with <span id="dexn">hundreds of</span> Pokémon for the Waveshare ESP32-S3-Touch-AMOLED-1.75.
+  <h1>✨ StarGotchi <small id="fwver"></small></h1>
+  <p class="sub">A galactic virtual pet with <span id="dexn">dozens of</span> creatures, droids and recruits for the Waveshare ESP32-S3-Touch-AMOLED-1.75.
      Install it from your browser — no Arduino, no drivers.</p>
 
   <p class="unsupported" id="unsupported">
@@ -53,7 +53,7 @@
     <p style="font-size:1.05em"><b>hold BOOT&nbsp;→ tap RESET&nbsp;→ let go of BOOT</b></p>
     <p class="note">The two small buttons next to the USB-C socket. Nothing on screen will
        change — that is normal. Now press install and the port will be there.
-       After TamaPoke is on it, this is never needed again.</p>
+       After StarGotchi is on it, this is never needed again.</p>
     <p class="note">Still nothing? Use a cable that carries <b>data</b> (a charge-only USB-C
        cable powers the board perfectly and carries nothing), and plug <b>straight into your
        computer</b> rather than through a hub.</p>
@@ -66,9 +66,10 @@
        board that has a pet? Press <b>Save my pet</b> in step 3, below, first. A
        new board, or one running something else, has nothing to save. If you have not
        saved on this page, tick the box below first.</p>
-    <p><b>Which board?</b>
-       <label><input type="radio" name="board" value="175" checked> Round ball (1.75")</label>
-       <label><input type="radio" name="board" value="206"> Watch (2.06")</label></p>
+    <!-- The 2.06" watch build returns once it is rebuilt as StarGotchi (it needs
+         Waveshare's DriveBus library). The board chooser code below stays for it. -->
+    <p><b>Board:</b> Round ball (1.75")
+       <input type="radio" name="board" value="175" checked hidden></p>
     <p><label><input id="nopetsave" type="checkbox"> I saved my pet (step 3), or this board has no pet to save</label></p>
     <p class="note" id="installhint" style="display:none;color:#e8503a"><b>Tick the box first.</b> Updating does not erase the pet; this is only a safety net.</p>
     <esp-web-install-button id="installer" manifest="manifest.json">
@@ -79,7 +80,7 @@
     <p class="note" style="border-left:4px solid #e8503a;padding-left:10px">
        🔄 <b>Updating? Leave "Erase device" unchecked.</b> The installer asks
        once, with the box already unchecked — click <b>Next</b> without ticking
-       it and your creature, Pokédex and badges all survive, because the
+       it and your companion, Databank and insignia all survive, because the
        firmware is written around the save rather than over it. Tick that box
        and everything is gone, with no undo. The sprites on the microSD are
        untouched either way.<br><br>
@@ -90,17 +91,16 @@
        <b>Save my pet</b> is there (it is the same as typing <code>EXPORT</code> on
        the serial console).<br><br>
        A fresh board with nothing on it can be erased safely, and on a board
-       that has never run TamaPoke it makes no difference either way.</p>
+       that has never run StarGotchi it makes no difference either way.</p>
   </div>
 
   <h2><span class="num">2</span>Load the sprites onto the microSD</h2>
   <div class="step">
     <p>Put a microSD into the board (it formats itself). Press <b>Connect board</b>,
-       then a region. Any one of them works on its own — pick Johto or Hoenn if
-       that is the game you want — and the others can be added later without
-       redoing this one. Kanto is simply the usual place to start.</p>
+       then a sector. Any one of them works on its own, and the others can be
+       added later without redoing this one.</p>
     <p class="note">⏱️ <b>This part is slow, and that is normal.</b> The sprites go over
-       the USB serial link, so Kanto's 40 MB takes roughly <b>10–15 minutes</b>. Leave the
+       the USB serial link, so a sector takes a few minutes. Leave the
        tab open and the card in. The progress bar moves the whole time.</p>
     <p class="note">Close the step-1 install tab first (only one program can use
        the port at a time).</p>
@@ -111,22 +111,15 @@
        Then <b>refresh this page</b> and try again.</p>
     <div class="row">
       <button id="connect">🔌 Connect board</button>
-      <button id="auto" data-region="kanto" disabled>⬇️ Kanto sprites (~40 MB)</button>
-      <button id="autoj" data-region="johto" disabled>⬇️ Johto (~27 MB)</button>
-      <button id="autoh" data-region="hoenn" disabled>⬇️ Hoenn (~38 MB)</button>
-      <button id="autos" data-region="sinnoh" disabled>⬇️ Sinnoh (~33 MB)</button>
-      <button id="autou" data-region="unova" disabled>⬇️ Unova (~40 MB)</button>
-      <button id="autok" data-region="kalos" disabled>⬇️ Kalos (~21 MB)</button>
-      <button id="autoa" data-region="alola" disabled>⬇️ Alola (~24 MB)</button>
-      <button id="autob" data-region="scenery" disabled>⬇️ Scenery (~0.8 MB, optional)</button>
-      <button id="autom" data-region="mega" disabled>⬇️ Mega forms (~12 MB, optional)</button>
-      <button id="autoha" data-region="habitats" disabled>⬇️ Backgrounds (~30 MB, recommended)</button>
+      <button id="auto" data-region="tatooine" disabled>⬇️ Tatooine</button>
+      <button id="auto-naboo" data-region="naboo" disabled>⬇️ Naboo</button>
+      <button id="auto-hoth" data-region="hoth" disabled>⬇️ Hoth</button>
+      <button id="auto-endor" data-region="endor" disabled>⬇️ Endor</button>
+      <button id="auto-mustafar" data-region="mustafar" disabled>⬇️ Mustafar</button>
+      <button id="auto-coruscant" data-region="coruscant" disabled>⬇️ Coruscant</button>
+      <button id="auto-korriban" data-region="korriban" disabled>⬇️ Korriban</button>
     </div>
-    <p class="note">🖼️ <b>Backgrounds</b>: a painted place for every Pokémon, the shop's spooky and Christmas sceneries, and now painted backdrops for the town places, minigames, playdate and room.</p>
-    <p class="note">🏞️ <b>Scenery</b> (optional, about a minute): a landscape behind your Pokémon for each region, in the
-       day, at sunset and at night. Without it the game keeps its drawn backgrounds.</p>
     <p class="note">Have your own <code>.bin</code> files? <label style="cursor:pointer;text-decoration:underline">pick them manually<input id="files" type="file" accept=".bin" multiple disabled hidden></label></p>
-    <p class="note">🎨 Want to make your own sprites? See <a href="https://github.com/botero50/TamaPoke#generate-and-load-the-sprites-yourself" target="_blank">how to generate &amp; load them</a> in the repo.</p>
     <p class="note">If the sending stops, press the same button again: it carries on from where it was. Changed the card since? <a href="#" id="sendover">Send everything again</a>.</p>
     <div class="bar" id="bar"><div></div></div>
     <pre id="log"></pre>
@@ -135,7 +128,7 @@
   <h2><span class="num">3</span>Restore your pet (or save it before an update)</h2>
   <div class="step" style="border-left:4px solid var(--ok)">
     <p>Use <b>Save my pet</b> before an update: it
-       downloads a small file of your creature, Pokédex,
+       downloads a small file of your companion, Databank,
        coins and items, after checking that the file is complete. If anything goes wrong,
        <b>Restore my pet</b> puts it all back. New board? Skip this.</p>
     <p>Since version 1.61 the box holds 1008 and the backup includes all of it. Such a
@@ -182,7 +175,7 @@
   <h2><span class="num">5</span>Optional: a dedication on the start screen</h2>
   <div class="step">
     <p>Giving the ball or the watch as a gift? Write a name and a short message: they show
-       around the TamaPoke title for a few seconds every time it starts. Do this
+       around the StarGotchi title for a few seconds every time it starts. Do this
        <b>after</b> installing (step 1). Plain letters, numbers and punctuation only.</p>
     <div class="row" style="flex-wrap:wrap;gap:8px">
       <input id="dname" placeholder="Name (up to 20)" maxlength="20" autocomplete="off">
@@ -199,26 +192,26 @@
 
   <h2>How to play</h2>
   <p>Care for your egg until it hatches, feed it, play, train it and complete them
-     all. Tap the creature to pet it; swipe to open the Pokédex (sideways), the
+     all. Tap the creature to pet it; swipe to open the Databank (sideways), the
      stat card (up) or set the clock (down); the physical PWR button turns the
      screen off (short press) or everything off (long press).
-     More in the <a href="https://github.com/botero50/TamaPoke" target="_blank">repository</a>.</p>
-  <p class="note">TamaPoke was created by <b>Quique Tortosa</b> —
+     </p>
+  <p class="note">StarGotchi is built on the TamaPoke engine, created by <b>Quique Tortosa</b> —
      <a href="https://github.com/socquique/TamaPoke" target="_blank">socquique/TamaPoke</a>.
      This is a fork that builds on his work, and on
      <a href="https://github.com/DylanPDao/TamaPoke" target="_blank">DylanPDao/TamaPoke</a>
      and <a href="https://github.com/crenberries428/TamaPoke" target="_blank">crenberries428/TamaPoke</a>.
      The Fun Pack (minigames, shop, coins, care menus, places) is by <b>Salchi</b>.</p>
 
-  <p class="note">Sprites from <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank">PMD SpriteCollab</a> (CC BY-NC).
-     Pokémon is a ™ of Nintendo / Game Freak. Non-commercial project.</p>
+  <p class="note">All art is original pixel art drawn in code. A personal, non-commercial fan project,
+     not affiliated with or endorsed by Lucasfilm or Disney; Star Wars is their trademark.</p>
 </div>
 
 <script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js"
         integrity="sha384-9XfyvAabgkISlB/Xb3OpshGKpZx0TOt5Mmu78SeiNU3so/p4o2s9m66vy6Utdnom" crossorigin="anonymous"></script>
 <script src="savefile.js"></script>
 <script>
-// The firmware version and Pokedex size come from the manifest the installer flashes
+// The firmware version and Databank size come from the manifest the installer flashes
 // from, so this page never carries its own copy of either number.
 function loadManifestInfo(file) {
   fetch(file).then((r) => r.json()).then((m) => {
@@ -305,7 +298,7 @@ function parsePak(buf) {
 
 // Which files already reached the card, by name and size, so a cut does not mean
 // sending 40 MB again. A bundle rebuilt with different sizes is sent afresh.
-const SENT_KEY = 'tamapoke-sent-files';
+const SENT_KEY = 'stargotchi-sent-files';
 function loadSent() {
   try { return new Set(JSON.parse(localStorage.getItem(SENT_KEY) || '[]')); } catch (e) { return new Set(); }
 }
@@ -395,7 +388,7 @@ async function withPort(job) {
 
 // Reads the save and downloads it, but only once it passes the check. USB can drop
 // a line now and then, so a read that fails is tried again before giving up.
-// Answers 'saved', 'none' (nothing answered: no TamaPoke running) or 'bad'.
+// Answers 'saved', 'none' (nothing answered: no StarGotchi running) or 'bad'.
 async function takeBackup(send, line, say) {
   say('Reading the save...');
   let reason = null;
@@ -406,7 +399,7 @@ async function takeBackup(send, line, say) {
     while (true) {
       const l = await line(5000);
       if (l === null) break;
-      if (l.startsWith('# TamaPoke save')) { started = true; out.length = 0; }
+      if (l.startsWith('# StarGotchi save')) { started = true; out.length = 0; }
       if (!started) continue;
       out.push(l);
       if (l === 'IMPORT') break;          // the empty IMPORT closes the block
@@ -419,7 +412,7 @@ async function takeBackup(send, line, say) {
     const stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes());
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    a.download = 'tamapoke-save-' + stamp + '.txt';
+    a.download = 'stargotchi-save-' + stamp + '.txt';
     a.click();
     say('Saved ' + a.download + ' (' + r.bytes + ' bytes, checked and complete). Keep it somewhere safe.');
     return 'saved';
@@ -429,7 +422,7 @@ async function takeBackup(send, line, say) {
 
 document.getElementById('petsave').onclick = () => withPort(async (send, line) => {
   const got = await takeBackup(send, line, slog);
-  if (got === 'none') slog('No save came back. Is TamaPoke running on the board? Try again.');
+  if (got === 'none') slog('No save came back. Is StarGotchi running on the board? Try again.');
   if (got === 'bad') slog('The backup never came through complete, so nothing was saved. Check the cable and try again.');
   if (got === 'saved') backupDone = true;
 });
@@ -519,7 +512,7 @@ document.getElementById('wsend').onclick = async () => {
     }
     while (await line(200) !== null) {}  // drop the boot chatter
     await send('TZ ' + (-new Date().getTimezoneOffset()));
-    if (!await answered(line)) { wlog('No answer from the board. Is TamaPoke (funpack.22 or newer) running on it?'); return; }
+    if (!await answered(line)) { wlog('No answer from the board. Is StarGotchi running on it?'); return; }
     if (geo) {
       await send('GEO ' + geo.latitude.toFixed(2) + ' ' + geo.longitude.toFixed(2));
       if (!await answered(line)) { wlog('The board did not take the location.'); return; }
@@ -559,7 +552,7 @@ async function sendDedication(name, msg, doneText) {
     while (await line(200) !== null) {}  // drop the boot chatter
     await send('DEDIC ' + name + '\t' + msg);
     if (await answered(line)) dlog(doneText);
-    else dlog('No answer from the board. Is a recent TamaPoke firmware running on it?');
+    else dlog('No answer from the board. Is a recent StarGotchi firmware running on it?');
   });
 }
 document.getElementById('dsend').onclick = async () => {

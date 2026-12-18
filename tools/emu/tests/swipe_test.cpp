@@ -114,14 +114,19 @@ int main(){
                                                   check("movepick", &movePickOpen, &movePickPage);
   clearAll(); pickTrainer=7; pickHard=false; pickDefault(squadCap(7,false)); pickOpen=true;
                                                   check("teampick", &pickOpen,     &pickPage);
-  // The Pokedex pages within ONE region and changes region on a vertical swipe.
+  // The Databank pages within ONE region and changes region on a vertical swipe.
   // Every species must be reachable: it was capped at 10 flat pages when the dex
   // was 151 long, which silently hid everything past 160 once it grew to 386.
+  // A sector's page holds GAL_PER_PAGE (16) and every StarGotchi sector is
+  // smaller, so today a swipe has nowhere to page to: it must keep the Databank
+  // open on its page. If a sector ever outgrows a page, the paging half runs.
   clearAll(); galleryOpen=true; galleryPick=false; galleryDetail=0; galleryPage=0; galleryRegion=0;
+  int galPages = (REGIONS[0].hi - REGIONS[0].lo + 1 + 15) / 16;
   onSwipe(-1);
-  if (!galleryOpen) { printf("FAIL  gallery    closed on a swipe instead of paging\n"); bad++; }
-  else if (galleryPage != 1) { printf("FAIL  gallery    did not advance (page=%d)\n", galleryPage); bad++; }
-  else printf("PASS  %-10s pages on a horizontal swipe\n", "gallery");
+  if (!galleryOpen || galleryPick) { printf("FAIL  gallery    closed on a swipe instead of paging\n"); bad++; }
+  else if (galPages > 1 && galleryPage != 1) { printf("FAIL  gallery    did not advance (page=%d)\n", galleryPage); bad++; }
+  else if (galPages == 1 && galleryPage != 0) { printf("FAIL  gallery    paged past its only page (page=%d)\n", galleryPage); bad++; }
+  else printf("PASS  %-10s a horizontal swipe pages (or stays, on a one-page sector)\n", "gallery");
   {
     // walk every region to its last page and tick off what it can show
     static bool seen[DEX_COUNT + 1] = { false };
@@ -156,7 +161,7 @@ int main(){
     } else printf("PASS  %-10s changes region on a vertical swipe\n", "gallery");
   }
   // The gym ladder changes REGION on a vertical swipe, the same gesture the
-  // Pokedex uses. Without this the Johto and Hoenn ladders exist but cannot be
+  // Databank uses. Without this the Johto and Hoenn ladders exist but cannot be
   // reached, which is a worse failure than a paging bug: nothing looks broken.
   clearAll(); gymOpen=true; gymPick=false; gymRegion=0; gymPage=0;
   {
@@ -239,7 +244,7 @@ int main(){
   // runs in a different mode with its own region count. GYM_REGIONS became 4
   // when Sinnoh got a ladder, so Sinnoh sits on PAGE 2 -- built, reachable only
   // by paging, and invisible if paging does not engage here. That is the exact
-  // shape that hid Sinnoh in the Pokedex chooser.
+  // shape that hid Sinnoh in the Databank chooser.
   {
     clearAll();
     gRegionArt = 0xFFFF;
@@ -265,9 +270,9 @@ int main(){
   // the egg pool will not draw from it, and the pill skips over it.
   {
     clearAll();
-    gRegionArt = 0x1;                          // KANTO only
-    if (!regionAvailable(0)) { printf("FAIL  gating     KANTO should be available\n"); bad++; }
-    else if (regionAvailable(1)) { printf("FAIL  gating     JOHTO has no pack and must be locked\n"); bad++; }
+    gRegionArt = 0x1;                          // TATOOINE only
+    if (!regionAvailable(0)) { printf("FAIL  gating     TATOOINE should be available\n"); bad++; }
+    else if (regionAvailable(1)) { printf("FAIL  gating     NABOO has no pack and must be locked\n"); bad++; }
     else printf("PASS  %-10s a region with no pack is locked\n", "gating");
 
     // Cycle the pill all the way round twice. The invariant is that it never
@@ -287,7 +292,7 @@ int main(){
       // BOTH halves matter. "never rests on a locked region" is vacuously true
       // when nothing is locked, so on its own it survives the gate being
       // deleted -- it did exactly that when this was negative-checked. The
-      // second half is the one with teeth: with only KANTO present the pill
+      // second half is the one with teeth: with only TATOOINE present the pill
       // must reach FEWER regions than exist.
       if (landedLocked) { printf("FAIL  gating     the pill landed on a locked region %d times\n", landedLocked); bad++; }
       else if (nvisited >= REGION_COUNT) { printf("FAIL  gating     the pill reached all %d regions with 3 packs missing\n", (int)REGION_COUNT); bad++; }
@@ -295,14 +300,14 @@ int main(){
     }
 
     uint8_t was = pet.region;
-    pet.setRegion(1);                          // JOHTO: locked, must not take
+    pet.setRegion(1);                          // NABOO: locked, must not take
     if (pet.region != was) { printf("FAIL  gating     setRegion accepted a locked region\n"); bad++; }
     else printf("PASS  %-10s a locked region cannot be chosen\n", "gating");
 
     // and no egg may hatch from a region whose art is not on the card
     int wrong = 0;
     for (int i = 0; i < 200; i++) {
-      int16_t d = pet.rollInRegion(1, 0);       // ask for JOHTO explicitly
+      int16_t d = pet.rollInRegion(1, 0);       // ask for NABOO explicitly
       if (regionOfDex(d) != 0) wrong++;
     }
     if (wrong) { printf("FAIL  gating     %d/200 eggs came from a locked region\n", wrong); bad++; }
@@ -316,14 +321,14 @@ int main(){
   // which IS the bug, so this drives the screen's own list, not the rule.
   {
     uint8_t l[64];
-    uint8_t n = learnableFor(5, 22, l, sizeof(l));    // a Charmeleon at 22
+    uint8_t n = learnableFor(DEX_SAND_KRAYT, 22, l, sizeof(l));    // learns FLAMETHROWER at 52
     bool blast = false, ember = false;
     for (uint8_t i = 0; i < n; i++) {
-      if (!strcmp(MOVE_TBL[l[i]].name, "FIRE BLAST")) blast = true;
-      if (!strcmp(MOVE_TBL[l[i]].name, "EMBER")) ember = true;
+      if (!strcmp(MOVE_TBL[l[i]].name, "FLAMETHROWER")) blast = true;
+      if (!strcmp(MOVE_TBL[l[i]].name, "EMBERS")) ember = true;
     }
-    if (blast) { printf("FAIL  picker     offers a level 22 Charmeleon FIRE BLAST\n"); bad++; }
-    else printf("PASS  picker     no FIRE BLAST for a level 22 Charmeleon\n");
+    if (blast) { printf("FAIL  picker     offers a level 22 SAND KRAYT FLAMETHROWER\n"); bad++; }
+    else printf("PASS  picker     no FLAMETHROWER for a level 22 SAND KRAYT\n");
     if (!ember) { printf("FAIL  picker     lost the moves it really knows\n"); bad++; }
     else printf("PASS  picker     still offers what it really knows\n");
     if (learnableFor(5, 40, l, sizeof(l)) <= n) {

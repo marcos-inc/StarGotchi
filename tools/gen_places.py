@@ -48,7 +48,7 @@ SKY = (150, 205, 240); SKY2 = (225, 240, 236); GRASS = (88, 170, 92); SOIL = (12
 WOOD = (176, 122, 69); DARKWOOD = (126, 85, 48)
 
 # name -> (file number on the card, size, scene words, layout: [(shape, box, colour)] in screen pixels)
-# The file number is what the firmware asks for (plcNN.bin, PLC_* in TamaPoke.ino): append only.
+# The file number is what the firmware asks for (plcNN.bin, PLC_* in StarGotchi.ino): append only.
 G = 376   # the floor line of the places and the minigames
 PICTURES = {
     "games":   (0, (466, 466), "a wide sunny meadow field, low horizon, soft blue sky with a few small clouds, "

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generates /mons/thumbs.bin: 40x40 thumbnails of the whole dex for the gallery.
 
-They are derived from the front frame (Idle, frame 0) of the already packed PMD sprites
-(tools/sdcard/mons/pNNN.bin, TPK2 format) -> legal thumbnails (CC BY-NC), same
+They are derived from the first Idle frame of the already built sprites
+(tools/sdcard/mons/pNNN.bin, TPK2 format, from tools/sprites_sw/build.py), same
 style as the main screen. TPTH format (little-endian):
 
   char[4] "TPTH"
@@ -45,6 +45,18 @@ def read_pmd_idle_frame0(path):
     raise ValueError('no Idle action (id 0)')
 
 
+def crop(w, h, data):
+    """to the drawn pixels: a sprite canvas has room to hop and lunge, which
+    would otherwise shrink the creature to a speck in a 40 px cell"""
+    xs = [i % w for i, v in enumerate(data) if v != 0xFF]
+    ys = [i // w for i, v in enumerate(data) if v != 0xFF]
+    if not xs:
+        return w, h, data
+    x0, x1, y0, y1 = min(xs), max(xs) + 1, min(ys), max(ys) + 1
+    out = bytes(data[y * w + x] for y in range(y0, y1) for x in range(x0, x1))
+    return x1 - x0, y1 - y0, out
+
+
 def shrink(w, h, pal, data):
     # scales to CELL x CELL with nearest neighbour, preserving aspect ratio
     scale = min(CELL / w, CELL / h, 1.0)
@@ -85,6 +97,7 @@ def main():
             blobs.append(struct.pack('<3B', 0, 0, 0))
             continue
         w, h, pal, data = read_pmd_idle_frame0(path)
+        w, h, data = crop(w, h, data)
         nw, nh, npal, ndata = shrink(w, h, pal, data)
         if len(npal) > 255:
             raise ValueError(f'{dex}: palette {len(npal)}')

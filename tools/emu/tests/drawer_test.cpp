@@ -90,7 +90,7 @@ int main(){
     bool *want[NT] = { &mapOpen, &missionsOpen, &hubOpen, &stepsOpen, &partyOpen, &gymOpen,
                        &cardOpen, &galleryOpen, &clockOpen };
     const char *what[NT] = { "the map", "the missions", "the purse", "the steps panel", "the team", "the gym ladder",
-                             "the stats", "the Pokedex", "Settings" };
+                             "the stats", "the Databank", "Settings" };
     ck(drawerTileAt(-1000,-1000)<0, "tile lookup misses off the panel");
     for(int t=0;t<NT;t++){
       home();
