@@ -70,7 +70,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.97"
+#define FW_VERSION "3.14-funpack.98"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -874,6 +874,13 @@ static inline void fillPageBg(uint16_t c) {
   gfx->fillCircle(CX, CY, 231, c);
 #endif
 }
+// The grey "tap: back" line under a page. The ring home draws the red X on every such page instead
+// (closeXShown), so the hint goes; a tap off the page's controls still goes back as it always did.
+#ifdef RING_HOME
+#define backHint(...) ((void)0)
+#else
+#define backHint(...) uiText(__VA_ARGS__)
+#endif
 #define PET_CY 202  // vertical centre of the sprite
 
 static const uint16_t INK_K = 0x18C4;  // spriteColor('k')
@@ -2501,7 +2508,7 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
     const char *why = fromBox ? T(S_PARTY_FULL) : swapMode ? T(S_SWAP_BUSY) : T(S_REVIVE_EGG);
     uiTextFit(UIF_TINY, CX, PDET_BTN_Y - 8, why, UI_BAR_WARN, 1, 340);
   }
-  uiText(UIF_SMALL, CX, 418, T(S_BACK), UI_TRACK_TEXT, 1);
+  backHint(UIF_SMALL, CX, 418, T(S_BACK), UI_TRACK_TEXT, 1);
 
   // Asked before it happens, because nothing gets this creature back: it is not
   // a farewell, it does not join anything, and there is no undo.
@@ -7214,7 +7221,7 @@ void renderMovePick() {
     if (i == movePickPage) gfx->fillCircle(CX - (pages - 1) * 13 + i * 26, 380, 5, UI_INK);
     else gfx->drawCircle(CX - (pages - 1) * 13 + i * 26, 380, 4, UI_INK);
   }
-  uiText(UIF_SMALL, CX, 416, T(S_BACK), UI_TRACK_TEXT, 1);
+  backHint(UIF_SMALL, CX, 416, T(S_BACK), UI_TRACK_TEXT, 1);
   gfx->flush();
 }
 
@@ -8547,7 +8554,7 @@ void renderPlayer() {
     if (i == playerPage) gfx->fillCircle(dx, 394, 5, UI_INK);
     else gfx->drawCircle(dx, 394, 4, UI_INK);
   }
-  uiText(UIF_SMALL, CX, 430, T(S_BACK), UI_TRACK_TEXT, 1);
+  backHint(UIF_SMALL, CX, 430, T(S_BACK), UI_TRACK_TEXT, 1);
   gfx->flush();
 }
 
@@ -8875,7 +8882,7 @@ void renderLan() {
     gfx->drawRoundRect(120, 220, 226, 56, 12, UI_INK);
     uiTextFit(UIF_SMALL, CX, 255, T(S_LAN_REMATCH), UI_INK, 1, 206);
   }
-  uiText(UIF_SMALL, CX, 406, T(S_BACK), UI_TRACK_TEXT, 1);
+  backHint(UIF_SMALL, CX, 406, T(S_BACK), UI_TRACK_TEXT, 1);
   gfx->flush();
 }
 
@@ -9004,7 +9011,7 @@ void renderGyms() {
     else gfx->drawCircle(dx, 394, 4, UI_INK);
   }
   // LAN battle is reached from the region chooser, not from a ladder
-  uiText(UIF_SMALL, CX, 430, T(S_BACK), UI_TRACK_TEXT, 1);   // a tap off the rows goes back
+  backHint(UIF_SMALL, CX, 430, T(S_BACK), UI_TRACK_TEXT, 1);   // a tap off the rows goes back
   gfx->flush();
 }
 
@@ -9225,7 +9232,7 @@ static void renderRegionPick(uint8_t mode) {
     }
   }
   if (mode != RPICK_FOR_START)            // first boot has nowhere to go back to
-    uiText(UIF_SMALL, CX, forGyms ? 436 : 406, T(S_BACK), UI_TRACK_TEXT, 1);
+    backHint(UIF_SMALL, CX, forGyms ? 436 : 406, T(S_BACK), UI_TRACK_TEXT, 1);
   gfx->flush();
 }
 
@@ -9471,7 +9478,7 @@ void renderBox() {
   char pg[12];
   snprintf(pg, sizeof(pg), "%u/%u", (unsigned)boxPage + 1, (unsigned)BOX_PAGES);
   uiText(UIF_SMALL, CX, BOX_NAV_Y + 7, pg, UI_INK, 1);
-  uiText(UIF_SMALL, CX, 406, T(S_BACK), UI_TRACK_TEXT, 1);
+  backHint(UIF_SMALL, CX, 406, T(S_BACK), UI_TRACK_TEXT, 1);
   gfx->flush();
 }
 
@@ -12397,10 +12404,17 @@ void drawerTap(int16_t x, int16_t y) {
 #endif   // RING_HOME
 
 static void drawPanelBase() {
+#ifdef RING_HOME
+  // A whole page, like the card and Settings: a box over a dimmed home left the clock and name
+  // peeking out, cut off, behind it. The content keeps its place inside the old panel's box.
+  gfx->fillScreen(RGB565_BLACK);
+  fillPageBg(UI_BG_DAY);
+#else
   for (int y = 0; y < 466; y += 2)
     gfx->drawFastHLine(0, y, 466, gNight ? 0x0000 : 0x2104);
   gfx->fillRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 18, UI_WHITE);
   gfx->drawRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 18, UI_INK);
+#endif
 }
 
 // ---------- phase 35: the steps panel ----------

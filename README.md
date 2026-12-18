@@ -3,7 +3,7 @@
 [![Flash in browser](https://img.shields.io/badge/flash-in%20browser-FF6B00?logo=googlechrome&logoColor=white)](https://botero50.github.io/TamaPoke/web/)
 [![MakerWorld](https://img.shields.io/badge/MakerWorld-3D%20case-00AE42?logo=bambulab&logoColor=white)](https://makerworld.com/es/models/2937822-tamapoke-a-pokemon-pokeball-tamagotchi)
 ![Board](https://img.shields.io/badge/board-ESP32--S3%20round%20AMOLED-E7352C?logo=espressif&logoColor=white)
-![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.97-8A2BE2)
+![Firmware](https://img.shields.io/badge/firmware-v3.14--funpack.98-8A2BE2)
 ![Code](https://img.shields.io/badge/code-MIT-blue)
 ![Languages](https://img.shields.io/badge/languages-8-FFCB05)
 [![Stars](https://img.shields.io/github/stars/botero50/TamaPoke?style=flat&logo=github&color=yellow)](https://github.com/botero50/TamaPoke/stargazers)
@@ -85,7 +85,7 @@ Built on crenberries428's 3.14, all in 8 languages:
 - **6 daily missions** from 36 kinds, always ones you can do today, and **12 weekly story quests**. Coins for a **shop** with food, toys, 20 hats and outfits, and a **try-on mirror**.
 - **A room of its own** with furniture and wallpapers, sceneries for the main screen, trophies, and a **photo album**: star your favourites, delete the rest, and copy the pictures from the SD card to any computer (at most 24 photos, about 2.6 MB).
 - **Places to go**: park, store, Pokémon Center, garden, school, lake, kitchen, beach, library, music hall, contest and part-time jobs, each with its own animations (the Center heals with a machine and a jingle).
-- **A ring home screen**: a big clock on top, and the four needs as gauges round the bottom of the screen, each with the button that fixes it sitting on it. Map, missions, coins, steps, team, gyms, stats, the Pokedex and Settings live in one drawer: tap or pull up the line at the bottom. The cog beside the clock opens Settings, and RETIRE sits on the creature's profile page. A red number on the line counts the missions still open, and a gold "!" says a gym leader is waiting.
+- **A ring home screen**: a big clock on top, and the four needs as gauges round the bottom of the screen, each with the button that fixes it sitting on it. Map, missions, coins, steps, team, gyms, stats, the Pokedex and Settings live in one drawer: tap or pull up the line at the bottom. The cog beside the clock opens Settings, and RETIRE sits on the creature's profile page. Every screen you open from home is a full page with the same red X at the top to go back one step. A red number on the line counts the missions still open, and a gold "!" says a gym leader is waiting.
 - **The road to the gym**: walk with the ball and the Gyms tile in the drawer fills. When you've walked far enough, the next leader challenges you, about one gym a week, across 7 regions.
 - **A steps panel**: today, your last 7 days, the road to the gym, the adventure route and every step you've ever walked.
 - **Walking prizes**: coins at 5 000, 10 000 and on up to a million steps walked in total, once each.
