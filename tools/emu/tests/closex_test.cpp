@@ -61,7 +61,6 @@ int main(){
 
   Case cases[] = {
     {"the menu", &menuOpen, nullptr, "main"},
-    {"the drawer", &drawerOpen, nullptr, "main"},
     {"the missions", &missionsOpen, nullptr, "main"},
     {"the purse", &hubOpen, nullptr, "main"},
     {"the map", &mapOpen, nullptr, "main"},
@@ -97,6 +96,8 @@ int main(){
   // the companions: no X where there must not be one
   allShut(); partyOpen = true; partyPick = true;
   ck(!closeXShown(), "choosing who to replace in the party has no X (it must be answered)");
+  allShut(); drawerOpen = true;
+  ck(!closeXShown() && !xOnPanel(), "the drawer has no X (the header stays in view; the line folds it)");
   allShut();
   startTrainerBattle(0, false);
   ck(strcmp(scr(),"battle")==0 && !closeXShown(), "a battle has no X");

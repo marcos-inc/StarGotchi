@@ -1450,7 +1450,10 @@ paging bug shipped four times before that test existed.
 four needs are gauges round the bezel with the care buttons sitting on them
 (`buttons[]` holds their centres; the map's is negative, so `uiButtonShown()` is
 false and it lives in the drawer). Missions, coins, steps, team, gyms and the map
-are tiles in a drawer (`drawerOpen`, counted as `SCR_MENU`). A tap on the line at
+are tiles in a drawer (`drawerOpen`, counted as `SCR_MENU`), and so are the old
+menu's STATS, POKEDEX and SETTINGS: the ring home has no `menuOpen` (the cog beside
+the clock opens Settings, and RETIRE moved to the card's profile page; the watch
+still uses the menu). A tap on the line at
 the bottom opens it, and so does a swipe up that STARTS on that line
 (`drawerHandleHit`); any other swipe up is still the creature's card. The watch
 keeps the old panel, top buttons and side hints.

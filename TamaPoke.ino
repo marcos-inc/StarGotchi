@@ -70,7 +70,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.96"
+#define FW_VERSION "3.14-funpack.97"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -191,6 +191,9 @@ int16_t monFor = -2;
 bool monShinyFor = false;
 bool monMegaFor = false;     // the sprite loaded is the Mega form
 static bool megaBtnHit(int16_t x, int16_t y);
+#ifdef RING_HOME
+static bool cardRetireHit(int16_t x, int16_t y);
+#endif
 static void megaBtnTap();
 
 // on-screen behaviour of the creature
@@ -3073,6 +3076,13 @@ void onTap(int16_t x, int16_t y) {
   if (cardOpen) {
     if (cardPage == 0 && y < 84) openKeyboard();  // tap the name = rename
     else if (cardPage == 0 && megaBtnHit(x, y)) megaBtnTap();
+#ifdef RING_HOME
+    else if (cardRetireHit(x, y)) {
+      sfxPlay(SFX_TAP);
+      cardOpen = false;
+      choiceKind = 3; choiceUntil = millis() + 12000;
+    }
+#endif
     else if (cardPage == 2) {
       for (int i = 0; i < MOVE_SLOTS; i++) {   // tap a slot to change it
         int ry = MOVE_ROW_Y(i);
@@ -3214,7 +3224,11 @@ void onTap(int16_t x, int16_t y) {
   // and it sits clear of inPetZone (which starts at y 95). It starts at y 12 so
   // the menu icon beside the clock (drawMenuHint) is inside it.
   if (y >= 12 && y < 94) {
+#ifdef RING_HOME
+    openClock();      // the cog beside the clock: everything else the menu held is in the drawer
+#else
     menuOpen = true;
+#endif
     sfxPlay(SFX_TAP);
     return;
   }
@@ -5194,6 +5208,7 @@ uint8_t uiCurrentScreen() {
 // later gets no X until somebody decides it should (CLAUDE.md, trap 1).
 bool closeXShown() {
   if (confirmUntil || choiceKind || pet.ceremony || shopConfirm >= 0 || hatAdjust) return false;   // a dialog owns the taps
+  if (drawerOpen) return false;         // the drawer leaves the clock and name in view; the line folds it
   switch (uiCurrentScreen()) {
     case SCR_MENU: case SCR_CARD: case SCR_PLAYER: case SCR_CLOCK: case SCR_GYM: case SCR_GYMPICK:
     case SCR_LAN: case SCR_PICK: case SCR_BOX: case SCR_MOVEPICK: case SCR_TRAIN:
@@ -6811,6 +6826,19 @@ void drawMedalBadge(int x, int y, int i) {
 }
 
 // page 0: profile (big portrait, identity, streak, bond, berry)
+#ifdef RING_HOME
+// Retiring on demand, from the profile page (the ring home has no menu). It only asks: the choice
+// dialog that follows is the same one the menu opened.
+#define RETIRE_BTN_X0 148
+#define RETIRE_BTN_X1 318
+#define RETIRE_BTN_Y0 406
+#define RETIRE_BTN_Y1 436
+static bool cardRetireShown() { return cardPage == 0 && pet.canRetireNow(); }
+static bool cardRetireHit(int16_t x, int16_t y) {
+  return cardRetireShown() && x >= RETIRE_BTN_X0 - 6 && x <= RETIRE_BTN_X1 + 6 &&
+         y >= RETIRE_BTN_Y0 - 6 && y <= RETIRE_BTN_Y1 + 8;
+}
+#endif
 // The Mega Stone button on the profile card, and the time left while it lasts. A first tap arms it (the
 // label asks to tap again), the second spends the stone; without the Mega pack on the card nothing is spent.
 #define MEGA_BTN_X0 123
@@ -9331,7 +9359,16 @@ void renderCard() {
     if (i == cardPage) gfx->fillCircle(dx, 394, 5, UI_INK);
     else gfx->drawCircle(dx, 394, 4, UI_INK);
   }
+#ifdef RING_HOME
+  // The old menu's last row lives here now, under the creature it is about. The red X is the way back.
+  if (cardRetireShown()) {
+    gfx->fillRoundRect(RETIRE_BTN_X0, RETIRE_BTN_Y0, RETIRE_BTN_X1 - RETIRE_BTN_X0, RETIRE_BTN_Y1 - RETIRE_BTN_Y0, 14, UI_BAR_BAD);
+    gfx->drawRoundRect(RETIRE_BTN_X0, RETIRE_BTN_Y0, RETIRE_BTN_X1 - RETIRE_BTN_X0, RETIRE_BTN_Y1 - RETIRE_BTN_Y0, 14, UI_INK);
+    uiTextFit(UIF_SMALL, CX, RETIRE_BTN_Y0 + 21, T(S_RETIRE), UI_WHITE, 1, RETIRE_BTN_X1 - RETIRE_BTN_X0 - 16);
+  }
+#else
   uiText(UIF_SMALL, CX, 430, T(S_BACK), UI_TRACK_TEXT, 1);
+#endif
   gfx->flush();
 }
 
@@ -12064,13 +12101,17 @@ static const float RING_ARC[4][2] = { {142, 170}, {110, 138}, {42, 70}, {10, 38}
 #define RING_R0 212
 #define RING_R1 226
 #define RING_BTN_R 25
-#define DRW_Y 206          // the drawer's top edge
+#define DRW_Y 150          // the drawer's top edge: the clock, name and status stay readable above it
 #define DRW_HANDLE_Y 438   // the line at the bottom of the home screen
-#define DRW_TILE_W 92
-#define DRW_TILE_H 74
-#define DRW_TILE_GAP 12
-#define DRW_TILE_Y0 236
-enum : uint8_t { DRW_MAP, DRW_MISSIONS, DRW_COINS, DRW_STEPS, DRW_TEAM, DRW_GYMS, DRW_TILES };
+#define DRW_TILE_W 88
+#define DRW_TILE_H 66
+#define DRW_TILE_GAP 10
+#define DRW_TILE_PITCH 76  // row to row
+#define DRW_TILE_Y0 178
+// The third row is what the old menu held: the creature's stats, the Pokedex and Settings. The menu
+// icon beside the clock opens Settings directly, so the ring home has one hub, not two.
+enum : uint8_t { DRW_MAP, DRW_MISSIONS, DRW_COINS, DRW_STEPS, DRW_TEAM, DRW_GYMS,
+                 DRW_STATS, DRW_DEX, DRW_SETTINGS, DRW_TILES };
 
 static uint8_t ringNeed(int i) {
   switch (i) {
@@ -12134,18 +12175,26 @@ static void ringText(const UiFont &f, int x, int y, const char *s, uint16_t col,
   uiTextFit(f, x, y, s, col, 1, maxW);
 }
 
+// A cog: Settings, on the home header and on its drawer tile.
+static void drawGear(int cx, int cy, int r, uint16_t ink, uint16_t fill) {
+  for (int k = 0; k < 8; k++) {
+    const float a = k * 0.785398f;
+    gfx->fillCircle(cx + (int)lroundf(cosf(a) * r), cy + (int)lroundf(sinf(a) * r), r / 3 + 1, ink);
+  }
+  gfx->fillCircle(cx, cy, r, ink);
+  gfx->fillCircle(cx, cy, r / 2, fill);
+}
+
 void drawRingHeader(const char *name, uint16_t nameColor, const char *msg) {
   const uint16_t ink = inkColor(), rim = gNight || gDarkBg ? UI_BG_NIGHT : UI_WHITE;
   char tb[16];
   const char *ts = headerTimeText(tb, sizeof(tb));
   const int tw = ts ? uiTextWidth(UIF_BIG, ts) : 40;
   if (ts) ringText(UIF_BIG, CX, 51, ts, ink, 200);
-  if (!pet.ceremony && !confirmUntil) {   // the menu (and settings): the whole band above y 94 opens it
+  if (!pet.ceremony && !confirmUntil) {   // Settings: the whole band above y 94 opens it
     const int mx = CX - tw / 2 - 40, my = 36;
-    for (int i = 0; i < 3; i++) {
-      gfx->fillRoundRect(mx - 1, my + i * 7 - 1, 22, 5, 2, rim);
-      gfx->fillRoundRect(mx, my + i * 7, 20, 3, 1, ink);
-    }
+    drawGear(mx + 10, my + 7, 10, rim, rim);  // a rim, so it reads on any sky
+    drawGear(mx + 10, my + 7, 9, ink, rim);
     if (weatherShown(millis()) != WX_NONE) {
       char tc[8];
       snprintf(tc, sizeof(tc), gTempF ? "%dF" : "%dC", tempInUnit(weatherLast().tempC, gTempF != 0));
@@ -12213,14 +12262,14 @@ bool drawerHandleHit(int16_t x, int16_t y) { return y >= 404 && x >= CX - 60 && 
 static void drawerTileRect(int t, int *x, int *y) {
   const int x0 = CX - (3 * DRW_TILE_W + 2 * DRW_TILE_GAP) / 2;
   *x = x0 + (t % 3) * (DRW_TILE_W + DRW_TILE_GAP);
-  *y = DRW_TILE_Y0 + (t / 3) * (DRW_TILE_H + 14);
+  *y = DRW_TILE_Y0 + (t / 3) * DRW_TILE_PITCH;
 }
 
 int drawerTileAt(int16_t x, int16_t y) {
   for (int t = 0; t < DRW_TILES; t++) {
     int tx, ty;
     drawerTileRect(t, &tx, &ty);
-    if (x >= tx - 5 && x <= tx + DRW_TILE_W + 5 && y >= ty - 6 && y <= ty + DRW_TILE_H + 6) return t;
+    if (x >= tx - 3 && x <= tx + DRW_TILE_W + 3 && y >= ty - 4 && y <= ty + DRW_TILE_H + 4) return t;
   }
   return -1;
 }
@@ -12281,6 +12330,27 @@ void drawDrawer() {
         snprintf(lbl, sizeof(lbl), T(S_PARTY_FMT), party.count());
         break;
       }
+      case DRW_STATS:   // a bar chart
+        for (int k = 0; k < 3; k++) {
+          const int h = 10 + k * 7;
+          gfx->fillRect(ix - 15 + k * 11, iy + 12 - h, 8, h, k == 2 ? UI_BAR_OK : UI_INK);
+        }
+        gfx->drawFastHLine(ix - 18, iy + 13, 36, UI_INK);
+        snprintf(lbl, sizeof(lbl), "%s", T(S_STATS));
+        break;
+      case DRW_DEX:     // a red Pokedex with its lens, and how many are registered
+        gfx->fillRoundRect(ix - 13, iy - 15, 26, 30, 4, UI_BAR_BAD);
+        gfx->drawRoundRect(ix - 13, iy - 15, 26, 30, 4, UI_INK);
+        gfx->fillCircle(ix - 4, iy - 6, 5, UI_WHITE);
+        gfx->drawCircle(ix - 4, iy - 6, 5, UI_INK);
+        gfx->fillCircle(ix - 4, iy - 6, 2, C565(0x3a, 0x8f, 0xd8));
+        gfx->fillRect(ix - 7, iy + 5, 14, 4, UI_WHITE);
+        snprintf(lbl, sizeof(lbl), "%u/%u", (unsigned)pet.registeredCount(), (unsigned)DEX_COUNT);
+        break;
+      case DRW_SETTINGS:
+        drawGear(ix, iy, 13, UI_INK, UI_WHITE);
+        snprintf(lbl, sizeof(lbl), "%s", T(S_SETTINGS));
+        break;
       default:   // DRW_GYMS: a badge, gold-tiled with a "!" while a leader is waiting
         gfx->fillTriangle(ix, iy - 15, ix - 13, iy, ix + 13, iy, UI_BAR_WARN);
         gfx->fillTriangle(ix, iy + 15, ix - 13, iy, ix + 13, iy, UI_BAR_WARN);
@@ -12315,7 +12385,10 @@ void drawerTap(int16_t x, int16_t y) {
     case DRW_COINS:    hubOpen = true; break;
     case DRW_STEPS:    stepsOpen = true; break;
     case DRW_TEAM:     partyOpen = true; break;
-    default:
+    case DRW_STATS:    cardOpen = true; cardPage = 1; break;   // as the old menu's STATS row did
+    case DRW_DEX:      galleryOpen = true; galleryPick = true; galleryPage = 0; rpickPage = 0; galleryDetail = 0; galleryDirty = true; break;
+    case DRW_SETTINGS: openClock(); break;
+    case DRW_GYMS:
       if (pet.gymChallengeReady()) gymCardOpen = true;          // the next leader is waiting
       else { gymOpen = true; gymPick = true; gymPage = 0; rpickPage = 0; }   // as a swipe left does
       break;
