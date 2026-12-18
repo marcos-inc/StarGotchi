@@ -19,7 +19,7 @@ can be repeated, and prompts that name no Pokemon, no characters and no places f
 It replaces the twelve route scenes of unknown provenance (CREDITS.md) and the code-drawn gym
 arenas of tools/gen_arenas.py.
 
-What the battle screen needs from a picture (drawBattleBack() / btlSide() in TamaPoke.ino):
+What the battle screen needs from a picture (drawBattleBack() / btlSide() in StarGotchi.ino):
 the scene is 240x112, drawn at twice the size from y=30, so all of it shows between the top of
 the round panel and the move grid at y=254. The FOE stands with its feet about 55 rows down and
 two thirds of the way across, the PLAYER's creature with its feet on the bottom edge, a quarter
@@ -88,7 +88,7 @@ ROUTES = [
                    "the edges, an iron fence and a ruined chapel on the horizon, purple sky", 0.65),
 ]
 
-# Gym arenas: one per leader type group (battleArena() in TamaPoke.ino), indoors, no night.
+# Gym arenas: one per leader type group (battleArena() in StarGotchi.ino), indoors, no night.
 # The arena's own words go first: CLIP reads 77 tokens per chunk and weighs the start most, and with
 # the long shared description in front, every arena came out as the same green football pitch.
 ARENA_SCENE = ("%s, 1990s anime cel animation background art, a big open-air battle stadium, a flat "
@@ -217,7 +217,7 @@ def to_back(raw_path, out_path, anchor):
     im.save(out_path, optimize=True)
 
 
-# Where the battle screen draws over the picture, in picture pixels (TamaPoke.ino, btlSide calls:
+# Where the battle screen draws over the picture, in picture pixels (StarGotchi.ino, btlSide calls:
 # screen x = picture x * 2 - 7, screen y = picture y * 2 + 30). Plates are the name/HP boxes, feet where each creature stands.
 FOE_FEET = (165, 55)
 YOU_FEET = (53, 108)

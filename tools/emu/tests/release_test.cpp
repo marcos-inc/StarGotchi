@@ -127,7 +127,7 @@ int main(){
   // ---- the box sheet
   {
     clearAll();
-    party.box[0]=mon(133,25,"EEVEE");
+    party.box[0]=mon(DEX_LOTH_KIT,25,"LOTH-KIT");
     party.boxSave();
     partyOpen=true; boxOpen=true;
     boxTap(PCELL_X(0)+40, PCELL_Y(0)+30);
@@ -148,12 +148,12 @@ int main(){
   // ---- TO PARTY still works, since the sheet replaced a direct tap
   {
     clearAll();
-    party.box[0]=mon(143,40,"SNORLAX");
+    party.box[0]=mon(DEX_GORAX,40,"GORAX");
     party.boxSave();
     partyOpen=true; boxOpen=true;
     boxTap(PCELL_X(0)+40, PCELL_Y(0)+30);
     boxTap(SHEET_L_X, SHEET_BTN_Y);              // TO PARTY
-    ck(party.count()==1 && party.slots[0].dex==143, "TO PARTY withdraws it");
+    ck(party.count()==1 && party.slots[0].dex==DEX_GORAX, "TO PARTY withdraws it");
     ck(party.boxCount()==0, "and the box slot is freed");
   }
 

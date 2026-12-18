@@ -1,5 +1,5 @@
 // Player-wide progress must outlive the creature that earned it. Badges, the
-// avatar, the streak and the Pokedex all belong to the player, not the pet, so
+// avatar, the streak and the Databank all belong to the player, not the pet, so
 // none of the three endings may take them.
 #include "Arduino.h"
 #include "Preferences.h"

@@ -33,6 +33,26 @@ static void seed(Pet &p, int upto=60){
 }
 
 int main(){
+  // --- every sector has all three classes, and a starter of each: a droid or recruit
+  // player's first eggs in that sector come from these, not from the creatures
+  {
+    int missing = 0, classesWithLines = 0;
+    for (uint8_t r=0; r<REGION_COUNT; r++){
+      if (r == REGION_ALL) continue;
+      const RegionInfo &ri = REGIONS[r];
+      for (uint8_t c=0; c<CLS_COUNT; c++){
+        bool hasLine=false, hasStarter=false;
+        for (int16_t d=ri.lo; d<=ri.hi; d++)
+          if (DEX_TBL[d].cls==c && DEX_TBL[d].stage==0 && DEX_TBL[d].rarity!=R_LEGENDARIO) hasLine=true;
+        for (int i=0;i<ri.starterCount;i++) if (DEX_TBL[ri.starters[i]].cls==c) hasStarter=true;
+        if (hasLine) classesWithLines++;
+        if (!hasLine){ printf("      %s has no line of class %u\n", ri.name, c); missing++; }
+        else if (!hasStarter){ printf("      %s has no class %u starter\n", ri.name, c); missing++; }
+      }
+    }
+    ck(classesWithLines == (REGION_COUNT - 1) * CLS_COUNT && missing==0, "every sector has a line and a starter of every class");
+  }
+
   // --- eggs no longer stay inside the chosen region: every pack on the card is in the pool
   {
     Pet p; seed(p);
@@ -51,16 +71,19 @@ int main(){
     }
   }
 
-  // --- ALL really does span everything
+  // --- ALL really does span everything. Seeded lightly: eggs prefer what the
+  // Databank lacks, and with 60 of 92 registered whole sectors are complete.
   {
-    Pet p; seed(p);
+    { Preferences w; w.begin("stargotchi", false); w.clear(); w.end(); }   // the blocks above saved 60
+    Pet p; seed(p, 10);
+    ck(p.registeredCount() <= 12, "the light seed really is light");
     p.setRegion(REGION_ALL);
-    bool gen[3]={false,false,false};
-    for (int i=0;i<900;i++){
-      int16_t d = p.pickEggSpecies();
-      gen[d<=151?0:(d<=251?1:2)] = true;
-    }
-    ck(gen[0]&&gen[1]&&gen[2], "ALL draws from all three generations");
+    bool seen[REGION_COUNT]={false};
+    for (int i=0;i<900;i++) seen[regionOfDex(p.pickEggSpecies())] = true;
+    int sectors = 0;
+    for (uint8_t r=0;r<REGION_COUNT;r++) if (r != REGION_ALL && seen[r]) sectors++;
+    for (uint8_t r=0;r<REGION_COUNT;r++) if (r != REGION_ALL && !seen[r]) printf("      never drawn: %s\n", REGIONS[r].name);
+    ck(sectors == REGION_COUNT - 1, "ALL draws from every sector");
   }
 
   // --- a first egg gives a starter from the chosen region
@@ -185,11 +208,12 @@ int main(){
     ck(p.region < REGION_COUNT, "an impossible region is brought back in range");
   }
 
-  // A species SpriteCollab has no art for must never hatch. It keeps its dex
-  // number -- removing one renumbers every species after it, and dex numbers
-  // are positional in saved data -- but an egg containing it would give a
-  // creature that can only ever draw as a number. Unova is the first region
-  // where this bites: 13 of its 156 have no art upstream.
+  // A species with no art must never hatch. It keeps its dex number --
+  // removing one renumbers every species after it, and dex numbers are
+  // positional in saved data -- but an egg containing it would give a
+  // creature that can only ever draw as a number. StarGotchi draws every
+  // companion (a placeholder until its real art lands), so the list is empty
+  // and the rule is kept for the day one is added without art.
   {
     Pet p; seed(p, 60);
     gRegionArt = 0xFFFF;                       // every pack present
@@ -203,17 +227,17 @@ int main(){
     }
     printf("      %d rolls across %d regions\n", rolls, (int)REGION_COUNT);
     ck(artless == 0, "no egg ever contains a species with no art");
-    // and the guard is real: the list is not empty, so this can actually fail
-    ck(NO_ART_COUNT > 0, "and there really are art-less species to exclude");
+    ck(NO_ART_COUNT == 0, "and every companion has art (tools/sprites_sw draws them all)");
   }
 
   // ---- the probes that decide whether a region's pack is installed
   //
   // sdScanRegionArt() declares a region present by finding three specific
-  // sprite files. If a probe lands on a species SpriteCollab has no art for,
-  // that file exists in NO pack and the region can never be detected however
-  // completely it was installed. That is not hypothetical: ALOLA's midpoint is
-  // 765 ORANGURU, and a fully installed Alola reported NEEDS PACK on a board.
+  // sprite files. If a probe lands on a species with no art, that file exists
+  // in NO pack and the region can never be detected however completely it was
+  // installed. That shipped once upstream: a fully installed region reported
+  // NEEDS PACK on a board. So the probes are checked against the FILES the
+  // sprite pipeline wrote, not against a list.
   {
     int badProbe = 0;
     for (uint8_t r = 0; r < REGION_COUNT; r++) {
@@ -231,15 +255,23 @@ int main(){
       }
     }
     ck(badProbe == 0, "every region's install probes land on species that are packed");
-    // and it must be able to fail: at least one region has art-less species,
-    // or this check is vacuous
-    int withGaps = 0;
+    // and it must be able to fail: a dex number with no file is caught
+    int missing = 0;
     for (uint8_t r = 0; r < REGION_COUNT; r++) {
       if (r == REGION_ALL) continue;
-      for (int16_t d = REGIONS[r].lo; d <= REGIONS[r].hi; d++)
-        if (!speciesHasArt(d)) { withGaps++; break; }
+      for (uint8_t i = 0; i < 3; i++) {
+        char path[512];
+        snprintf(path, sizeof(path), "%s/p%03u.bin", SPRITE_DIR, (unsigned)sdRegionProbe(r, i));
+        FILE *f = fopen(path, "rb");
+        if (!f) { printf("      no sprite file at %s\n", path); missing++; } else fclose(f);
+      }
     }
-    ck(withGaps > 0, "(and some region does have art gaps, so that check bites)");
+    ck(missing == 0, "and each probe's sprite file really exists");
+    char path[512];
+    snprintf(path, sizeof(path), "%s/p%03u.bin", SPRITE_DIR, (unsigned)(DEX_COUNT + 1));
+    FILE *f = fopen(path, "rb");
+    ck(f == nullptr, "(while one past the dex has none, so that check bites)");
+    if (f) fclose(f);
   }
 
   printf("%s\n", bad?"FAILURES":"all good");
