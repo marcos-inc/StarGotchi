@@ -247,6 +247,14 @@ others, or a correction too large to trust, is refused and changes nothing.
 **RESET** goes back to no correction. It belongs to the screen, not the game, so
 New game and `WIPE` keep it; the serial `TCAL` prints it and `TCAL RESET` clears it.
 
+**Motion (tilt) test and level.** The page after Touch, **Motion**, shows the
+accelerometer live: a bubble level and the raw x / y / z readings, so a direction
+that never registers is easy to spot. **SET LEVEL** (with the ball lying flat)
+saves that position as level for every tilt game; **AUTO**, the default, takes level
+as however the ball sits when each game starts. The **TILT** pill steps the tilt
+sensitivity LOW / NORMAL / HIGH. A ball held on its edge or at an angle is refused.
+New game and `WIPE` keep it; the serial `LEVEL` prints it and `LEVEL RESET` clears it.
+
 ## 📖 More
 
 - **[Game manual](docs/GAME-MANUAL.md)**: every rule and number (stats, coins, eggs, evolution, battles).

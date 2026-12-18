@@ -91,6 +91,8 @@ public:
   uint32_t getUInt(const char *k, uint32_t d = 0) { return getT(k, d); }
   size_t putShort(const char *k, int16_t v) { return putT(k, v); }
   int16_t getShort(const char *k, int16_t d = 0) { return getT(k, d); }
+  size_t putFloat(const char *k, float v) { return putT(k, v); }
+  float getFloat(const char *k, float d = 0) { return getT(k, d); }
   size_t putUShort(const char *k, uint16_t v) { return putT(k, v); }
   uint16_t getUShort(const char *k, uint16_t d = 0) { return getT(k, d); }
   size_t putBytes(const char *k, const void *p, size_t n) {

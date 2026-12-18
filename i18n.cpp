@@ -171,7 +171,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the playdate: two balls side by side
     "QUEDADA", "Buscando un amigo...", "Abre Quedada en la otra bola", "Con %s", "Bola amiga: a la izquierda", "Bola amiga: a la derecha", "Tu amigo se ha ido...", "No conecta: actualiza las dos", "CAMBIAR LADO", "Quedada! +15 ALEGRIA +5 VINCULO", "La radio esta ocupada, prueba luego",
     // Settings > Touch (calibration)
-    "TACTIL", "Toca donde sea: la cruz marca el toque", "CALIBRAR", "RESTABLECER", "Toca el centro de cada punto", "Calibrado", "Toques irregulares: repite", },
+    "TACTIL", "Toca donde sea: la cruz marca el toque", "CALIBRAR", "RESTABLECER", "Toca el centro de cada punto", "Calibrado", "Toques irregulares: repite",
+    // Settings > Motion (tilt level and sensitivity)
+    "MOVIMIENTO", "Deja la bola plana y pulsa NIVELAR", "NIVELAR", "AUTO", "Nivel guardado", "Nivel: al empezar cada juego", "No esta plana: prueba otra vez", "INCLINACION", "BAJA", "NORMAL", "ALTA", },
   // ---------------- EN ----------------
   {
     "Evolving!", "Yum yum!", "It likes it!", "It's hungry!", "Needs a bath!",
@@ -337,7 +339,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the playdate: two balls side by side
     "PLAYDATE", "Looking for a friend...", "Open Playdate on the other ball", "With %s", "Friend's ball: on the left", "Friend's ball: on the right", "Your friend went away...", "Can't connect: update both balls", "SWAP SIDES", "Playdate! +15 JOY +5 BOND", "The radio is busy, try again",
     // Settings > Touch (calibration)
-    "TOUCH", "Tap anywhere: the cross shows where it lands", "CALIBRATE", "RESET", "Tap the centre of each dot", "Calibrated", "Uneven taps: try again", },
+    "TOUCH", "Tap anywhere: the cross shows where it lands", "CALIBRATE", "RESET", "Tap the centre of each dot", "Calibrated", "Uneven taps: try again",
+    // Settings > Motion (tilt level and sensitivity)
+    "MOTION", "Lay the ball flat, then SET LEVEL", "SET LEVEL", "AUTO", "Level saved", "Level: as each game starts", "Not flat: try again", "TILT", "LOW", "NORMAL", "HIGH", },
   // ---------------- FR ----------------
   {
     "Il evolue!", "Miam miam!", "Il aime ca!", "Il a faim!", "Besoin d'un bain!",
@@ -502,7 +506,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the playdate: two balls side by side
     "RENCONTRE", "Recherche d'un ami...", "Ouvre Rencontre sur l'autre balle", "Avec %s", "Balle amie: a gauche", "Balle amie: a droite", "Ton ami est parti...", "Connexion impossible: mets a jour", "CHANGER DE COTE", "Rencontre! +15 JOIE +5 LIEN", "Radio occupee, reessaie",
     // Settings > Touch (calibration)
-    "TACTILE", "Touche: la croix montre le point", "CALIBRER", "REMETTRE", "Touche le centre de chaque point", "Calibre", "Touches irregulieres: recommence", },
+    "TACTILE", "Touche: la croix montre le point", "CALIBRER", "REMETTRE", "Touche le centre de chaque point", "Calibre", "Touches irregulieres: recommence",
+    // Settings > Motion (tilt level and sensitivity)
+    "MOUVEMENT", "Pose la boule a plat, puis NIVEAU", "NIVEAU", "AUTO", "Niveau enregistre", "Niveau: au debut de chaque jeu", "Pas a plat: recommence", "INCLINAISON", "FAIBLE", "NORMALE", "FORTE", },
   // ---------------- DE ----------------
   {
     "Entwickelt sich!", "Mampf mampf!", "Gefaellt ihm!", "Hat Hunger!", "Braucht ein Bad!",
@@ -667,7 +673,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the playdate: two balls side by side
     "SPIELTREFF", "Suche einen Freund...", "Oeffne Spieltreff am anderen Ball", "Mit %s", "Freundesball: links", "Freundesball: rechts", "Dein Freund ist weg...", "Keine Verbindung: beide updaten", "SEITE TAUSCHEN", "Spieltreff! +15 FREUDE +5 BINDUNG", "Funk belegt, spaeter nochmal",
     // Settings > Touch (calibration)
-    "TOUCH", "Tippe: das Kreuz zeigt den Treffer", "KALIBRIEREN", "ZURUCKSETZEN", "Tippe jeden Punkt mittig an", "Kalibriert", "Ungleichmassig: nochmal", },
+    "TOUCH", "Tippe: das Kreuz zeigt den Treffer", "KALIBRIEREN", "ZURUCKSETZEN", "Tippe jeden Punkt mittig an", "Kalibriert", "Ungleichmassig: nochmal",
+    // Settings > Motion (tilt level and sensitivity)
+    "BEWEGUNG", "Kugel flach hinlegen, dann NIVEAU", "NIVEAU", "AUTO", "Niveau gespeichert", "Niveau: bei jedem Spielstart", "Nicht flach: nochmal", "NEIGUNG", "NIEDRIG", "NORMAL", "HOCH", },
   // ---------------- IT ----------------
   {
     "Si evolve!", "Gnam gnam!", "Gli piace!", "Ha fame!", "Vuole un bagno!",
@@ -832,7 +840,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the playdate: two balls side by side
     "INCONTRO", "Cerco un amico...", "Apri Incontro sull'altra palla", "Con %s", "Palla amica: a sinistra", "Palla amica: a destra", "Il tuo amico se n'e andato...", "Non si collega: aggiorna entrambe", "CAMBIA LATO", "Incontro! +15 GIOIA +5 LEGAME", "Radio occupata, riprova",
     // Settings > Touch (calibration)
-    "TOCCO", "Tocca: la croce mostra il punto", "CALIBRA", "RIPRISTINA", "Tocca il centro di ogni punto", "Calibrato", "Tocchi irregolari: riprova", },
+    "TOCCO", "Tocca: la croce mostra il punto", "CALIBRA", "RIPRISTINA", "Tocca il centro di ogni punto", "Calibrato", "Tocchi irregolari: riprova",
+    // Settings > Motion (tilt level and sensitivity)
+    "MOVIMENTO", "Appoggia la palla piatta, poi LIVELLA", "LIVELLA", "AUTO", "Livello salvato", "Livello: all'inizio di ogni gioco", "Non e piatta: riprova", "INCLINAZIONE", "BASSA", "NORMALE", "ALTA", },
   // ---------------- PT ----------------
   {
     "Evoluindo!", "Nham nham!", "Ele gosta!", "Esta com fome!", "Precisa de banho!",
@@ -997,7 +1007,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the playdate: two balls side by side
     "ENCONTRO", "Procurando um amigo...", "Abra Encontro na outra bola", "Com %s", "Bola amiga: a esquerda", "Bola amiga: a direita", "Seu amigo foi embora...", "Sem conexao: atualize as duas", "TROCAR DE LADO", "Encontro! +15 ALEGRIA +5 LACO", "Radio ocupado, tente depois",
     // Settings > Touch (calibration)
-    "TOQUE", "Toque: a cruz mostra o ponto", "CALIBRAR", "REPOR", "Toque no centro de cada ponto", "Calibrado", "Toques irregulares: repita", },
+    "TOQUE", "Toque: a cruz mostra o ponto", "CALIBRAR", "REPOR", "Toque no centro de cada ponto", "Calibrado", "Toques irregulares: repita",
+    // Settings > Motion (tilt level and sensitivity)
+    "MOVIMENTO", "Pouse a bola plana e toque NIVELAR", "NIVELAR", "AUTO", "Nivel guardado", "Nivel: no inicio de cada jogo", "Nao esta plana: repita", "INCLINACAO", "BAIXA", "NORMAL", "ALTA", },
   // ---------------- ZH (simplified) ----------------
   // The only rows allowed non-ASCII: glyphs come from cjkfont.h (tools/gen_cjk.py).
   {
@@ -1164,7 +1176,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the playdate: two balls side by side
     "串门", "正在寻找朋友...", "在另一个球上打开串门", "和 %s", "朋友的球: 在左边", "朋友的球: 在右边", "朋友离开了...", "无法连接: 请更新两个球", "交换位置", "串门! +15 快乐 +5 羁绊", "无线忙, 请稍后再试",
     // Settings > Touch (calibration)
-    "触摸", "点任意处: 十字显示落点", "校准", "重置", "点击每个圆点的中心", "已校准", "点击不均匀: 请重试", },
+    "触摸", "点任意处: 十字显示落点", "校准", "重置", "点击每个圆点的中心", "已校准", "点击不均匀: 请重试",
+    // Settings > Motion (tilt level and sensitivity)
+    "体感", "把球平放, 然后点设为水平", "设为水平", "自动", "已保存水平", "水平: 每个游戏开始时", "没有放平: 请重试", "倾斜", "低", "正常", "高", },
   // ---------------- KO ----------------
   {
     "진화 중!", "냠냠!", "좋아해요!", "배고파요!", "목욕이 필요해요!",
@@ -1330,7 +1344,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the playdate: two balls side by side
     "놀러가기", "친구를 찾는 중...", "다른 공에서 놀러가기를 여세요", "%s 와 함께", "친구 공: 왼쪽", "친구 공: 오른쪽", "친구가 떠났어요...", "연결 불가: 둘 다 업데이트", "자리 바꾸기", "놀러가기! +15 기쁨 +5 유대", "무선이 바빠요, 나중에",
     // Settings > Touch (calibration)
-    "터치", "아무 곳이나 터치: 십자로 표시", "보정", "초기화", "각 점의 중앙을 터치", "보정 완료", "터치가 고르지 않음: 다시", },
+    "터치", "아무 곳이나 터치: 십자로 표시", "보정", "초기화", "각 점의 중앙을 터치", "보정 완료", "터치가 고르지 않음: 다시",
+    // Settings > Motion (tilt level and sensitivity)
+    "모션", "공을 평평하게 두고 수평 설정", "수평 설정", "자동", "수평 저장됨", "수평: 게임 시작할 때마다", "평평하지 않음: 다시", "기울기", "낮음", "보통", "높음", },
 };
 
 // Medal names in their three lengths [language][medal].

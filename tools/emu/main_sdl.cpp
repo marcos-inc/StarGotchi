@@ -289,6 +289,7 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   else if (!strcmp(screen, "clock"))   clockOpen = true;
   else if (!strncmp(screen, "clock", 5) && screen[5] >= '0' && screen[5] <= '4') { clockOpen = true; settingsPage = (uint8_t)(screen[5] - '0'); }
   else if (!strcmp(screen, "touch"))    { clockOpen = true; settingsPage = 11; }            // Settings > Touch
+  else if (!strcmp(screen, "motion"))   { clockOpen = true; settingsPage = 12; }            // Settings > Motion
   else if (!strcmp(screen, "touchcal")) { clockOpen = true; settingsPage = 11; tcalStep = 2; }   // mid-run
   else if (!strcmp(screen, "menu"))    menuOpen = true;
   else if (!strcmp(screen, "train"))   trainOpen = true;
