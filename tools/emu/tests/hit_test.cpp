@@ -1,3 +1,4 @@
+#include <math.h>
 // Where the battle grid can actually be TAPPED, as opposed to where it is drawn.
 //
 // This exists because of a hardware report: the two bottom buttons were much
@@ -182,16 +183,27 @@ int main(){
     ck(true, "and awake, every icon is live again");
   }
 
-  // the home icons must not overlap each other now that they are bigger
+  // the home icons must not overlap each other now that they are bigger. Every PAIR, by distance:
+  // on the ball they sit round a ring rather than along a row, so neighbours by index are not
+  // neighbours by x. An icon with a negative centre is not on the home screen (the ball's map is
+  // in the drawer) -- but at least four must be.
   {
-    int worst = 9999;
-    for (int i = 0; i + 1 < 5; i++) {
-      int ax, ay, ah, bx2, by2, bh;
+    int worst = 9999, shown = 0;
+    for (int i = 0; i < 5; i++) {
+      int ax, ay, ah;
       uiButtonAt(i, &ax, &ay, &ah);
-      uiButtonAt(i + 1, &bx2, &by2, &bh);
-      int gap = (bx2 - bh) - (ax + ah);
-      if (gap < worst) worst = gap;
+      if (ax < 0) continue;
+      shown++;
+      for (int j = i + 1; j < 5; j++) {
+        int bx2, by2, bh;
+        uiButtonAt(j, &bx2, &by2, &bh);
+        if (bx2 < 0) continue;
+        int d = (int)sqrtf((float)((bx2 - ax) * (bx2 - ax) + (by2 - ay) * (by2 - ay)));
+        int gap = d - ah - bh;
+        if (gap < worst) worst = gap;
+      }
     }
+    ck(shown >= 4, "the four care icons are on the home screen");
     printf("      smallest gap between home icons: %d px\n", worst);
     ck(worst >= 0, "the home icons do not overlap");
   }
