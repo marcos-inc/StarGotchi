@@ -11835,7 +11835,7 @@ static const uint16_t MK_TINT[5] = { C565(255, 230, 224), C565(255, 244, 204), C
 
 // returns true when it drew the creature screen's chrome
 bool drawMainMock(const char *name, uint16_t nameCol) {
-  const int L = mockLayout();
+  int L = mockLayout();
   if (L <= 0) return false;
   const uint8_t need[4] = { pet.fullness, pet.energy, pet.hygiene, pet.joy };   // food, light, bath, train(joy)
   char coins[8]; snprintf(coins, sizeof(coins), "%lu", (unsigned long)pet.coins);
@@ -11915,10 +11915,33 @@ bool drawMainMock(const char *name, uint16_t nameCol) {
     return true;
   }
   // ---- round 2: the Ring, refined ----
-  if (L >= 6 && L <= 10) {
-    // the title from the watch face: a big clock, the name under it, the mood under that. No battery.
+  if (L >= 6 && L <= 12) {
+    const bool v3 = L >= 11;              // round 3: battery + menu beside the clock, a thin line for the handle
+    const int L0 = L;
+    if (L0 == 11) { L = 6; } else if (L0 == 12) { L = 7; }
+    // the title from the watch face: a big clock, the name under it, the mood under that.
     char tb[16]; const char *ts = headerTimeText(tb, sizeof(tb));
     if (ts) mkNameRim(UIF_BIG, CX, 30 + 21, ts, inkColor(), 200);
+    if (v3 && ts) {
+      const int tw = uiTextWidth(UIF_BIG, ts), ty = 30;
+      // the menu (settings) on the left of the clock
+      const int mx = CX - tw / 2 - 40, my = ty + 6;
+      for (int i = 0; i < 3; i++) {
+        gfx->fillRoundRect(mx - 1, my + i * 7 - 1, 22, 5, 2, gNight || gDarkBg ? UI_BG_NIGHT : UI_WHITE);
+        gfx->fillRoundRect(mx, my + i * 7, 20, 3, 1, inkColor());
+      }
+      // the battery on the right: icon over its percentage
+      int pc = batPercent(); if (pc < 0) pc = 87;
+      const int bx = CX + tw / 2 + 16, by = ty + 4, bw = 26, bh = 13;
+      const uint16_t col = pc >= 40 ? inkColor() : pc >= 15 ? UI_BAR_WARN : UI_BAR_BAD;
+      const uint16_t rim = gNight || gDarkBg ? UI_BG_NIGHT : UI_WHITE;
+      gfx->fillRoundRect(bx - 2, by - 2, bw + 7, bh + 4, 3, rim);
+      gfx->drawRoundRect(bx, by, bw, bh, 2, col);
+      gfx->fillRect(bx + bw, by + 4, 3, 5, col);
+      int fw = (bw - 4) * pc / 100; if (fw > 0) gfx->fillRect(bx + 2, by + 2, fw, bh - 4, col);
+      char pcs[8]; snprintf(pcs, sizeof(pcs), "%d%%", pc);
+      mkNameRim(UIF_TINY, bx + bw / 2 + 1, by + bh + 16, pcs, inkColor(), 60);
+    }
     mkNameRim(UIF_SMALL, CX, 72 + 14, name, nameCol, 220);
     mkNameRim(UIF_TINY, CX, 98 + 12, statusMsg(), inkColor(), 220);
     mkPet(name);
@@ -11945,7 +11968,12 @@ bool drawMainMock(const char *name, uint16_t nameCol) {
     // the drawer handle: bottom centre (ring) or the left edge (rail)
     int alert = 0; for (uint8_t i = 0; i < MISSIONS_PER_DAY; i++) if (!pet.missionComplete(i)) alert++;
     if (!open) {
-      if (!rail || L == 8) {
+      if (v3) {   // a thin line, like the Glance sheet's handle
+        int hx = CX, hy = 438;
+        gfx->fillRoundRect(hx - 30, hy - 4, 60, 8, 4, UI_INK);
+        gfx->fillRoundRect(hx - 28, hy - 2, 56, 4, 2, UI_WHITE);
+        if (alert) { gfx->fillCircle(hx + 42, hy, 9, UI_BAR_BAD); char n[2] = { (char)('0' + alert), 0 }; uiText(UIF_TINY, hx + 42, hy + 6, n, UI_WHITE, 1); }
+      } else if (!rail || L == 8) {
         int hx = CX, hy = 428;
         gfx->fillRoundRect(hx - 34, hy - 13, 68, 26, 13, UI_WHITE);
         gfx->drawRoundRect(hx - 34, hy - 13, 68, 26, 13, UI_INK);
