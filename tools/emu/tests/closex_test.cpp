@@ -84,6 +84,26 @@ int main(){
     snprintf(m,sizeof(m),"and the X goes back to %s (on '%s')", c.after, scr());
     ck(strcmp(scr(), c.after)==0, m);
   }
+  // Full pages: the menus that used to be a box over a dimmed home cover the whole panel now, so
+  // nothing of home (the clock, the name, the scenery) peeks out round them. Read the panel where
+  // the old box's frame left home showing: below it, and either side of its top.
+  {
+    struct { const char *name; bool *flag; } pages[] = {
+      {"the missions", &missionsOpen}, {"the purse", &hubOpen}, {"the map", &mapOpen},
+      {"the food menu", &foodOpen}, {"the steps panel", &stepsOpen}, {"the shop", &shopOpen},
+      {"the game categories", &trainOpen},
+    };
+    const int probe[][2] = { {233, 440}, {120, 420}, {346, 420}, {50, 150}, {416, 150}, {150, 50} };
+    for (auto &p : pages) {
+      allShut(); *p.flag = true;
+      render();
+      int off = 0;
+      for (auto &q : probe) if (gfx->buffer()[q[1]*466 + q[0]] != 0xF77C) off++;   // UI_BG_DAY
+      char m[96]; snprintf(m, sizeof(m), "%s is a full page (%d of 6 probes show something else)", p.name, off);
+      ck(off == 0, m);
+    }
+  }
+
   // the ladder goes back to its region chooser, not straight home
   allShut(); gymOpen = true; gymPick = false;
   onTap(233, 22);
