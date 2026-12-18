@@ -65,7 +65,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "3.14-funpack.94"
+#define FW_VERSION "3.14-funpack.95"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -287,7 +287,7 @@ int clockY = 2026, clockMo = 1, clockD = 1;   // the date being edited
 bool clockDateMode = false;                    // the time page is showing the date
 bool clockDateEdited = false;                  // a date button was pressed: OK applies the date too
 // settings pages, swiped left/right
-enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT, SET_RESTART, SET_PAGES };  // append only: tests address pages by number
+enum { SET_TIME, SET_VOLUME, SET_BRIGHT, SET_LANG, SET_ALARM, SET_PARENT, SET_CARE, SET_MODE, SET_REGIONS, SET_ABOUT, SET_RESTART, SET_TOUCH, SET_MOTION, SET_PAGES };  // append only: tests address pages by number
 uint8_t gBright = 7;           // screen brightness 1..10, saved under "bri"
 uint8_t gSaverMode = BSM_AUTO;   // battery saver: auto (saves at 20 % and 10 %), off, always; saved under "bsm"
 uint8_t gPowerLevel = PL_NORMAL;
@@ -386,11 +386,25 @@ uint8_t boardPage = 0;
 bool mailOpen = false;       // the letter of the day
 uint8_t mailShown = 0;       // which letter is on screen
 float gAccX = 0, gAccY = 0, gAccZ = 1;  // the last accelerometer sample
-float gAccX0 = 0, gAccY0 = 0;             // how the board sat when a tilt game began: level is relative to it
-// the tilt since the game began, with a small dead zone so a board resting on its stand stays still
-static float tiltX() { float v = gAccX - gAccX0; return fabsf(v) < 0.04f ? 0 : v - (v > 0 ? 0.04f : -0.04f); }
-static float tiltY() { float v = gAccY - gAccY0; return fabsf(v) < 0.04f ? 0 : v - (v > 0 ? 0.04f : -0.04f); }
 bool gAccFresh = false;
+float gAccX0 = 0, gAccY0 = 0;             // how the board sat when a tilt game began: level is relative to it
+// Settings > Motion, kept in NVS namespace "tpmotion" (the device's, not the game's: New game
+// and WIPE keep it). A saved level replaces "level is however it sat when the game began";
+// the sensitivity scales every tilt game alike.
+bool gLevelSet = false;                    // a level was saved
+float gLevelX = 0, gLevelY = 0;            // the sample taken when it was
+uint8_t gTiltSens = 1;                     // 0 low, 1 normal, 2 high
+const float TILT_GAIN[3] = { 0.6f, 1.0f, 1.6f };
+// the tilt since the game began, with a small dead zone so a board resting on its stand stays still
+static float tiltAxis(float v) { return (fabsf(v) < 0.04f ? 0 : v - (v > 0 ? 0.04f : -0.04f)) * TILT_GAIN[gTiltSens % 3]; }
+static float tiltX() { return tiltAxis(gAccX - gAccX0); }
+static float tiltY() { return tiltAxis(gAccY - gAccY0); }
+void motionLoad();   // Settings > Motion, further down
+// Where "level" is for a tilt game about to start. Every tilt game asks this one function.
+void tiltZero() {
+  if (gLevelSet) { gAccX0 = gLevelX; gAccY0 = gLevelY; }
+  else { gAccX0 = gAccFresh ? gAccX : 0; gAccY0 = gAccFresh ? gAccY : 0; }
+}
 MotionDetector gMotion;     // a swing (throw a ball) or a shake (play), read beside the step counter
 uint32_t gLastStepMs = 0;   // when the step counter last counted
 uint32_t aboutSecretUntil = 0;
@@ -920,6 +934,94 @@ static bool starterRegionDone = false;
 // reading the I2C bus while the chip is asleep (that read hung for ~1s)
 volatile bool gTouchIrq = false;
 void IRAM_ATTR touchIsr() { gTouchIrq = true; tpTouchNotifyIsr(); }
+
+// ---------- touch calibration (Settings > Touch) ----------
+// A tap is corrected per axis around the centre: x' = CX + (x - CX) * sx / 1024 + ox,
+// and the same for y. It lives in its own NVS namespace, "tptouch", because it belongs
+// to this panel and not to the game: New game and the serial WIPE leave it alone, and a
+// save EXPORTed to another ball does not carry one panel's error onto another.
+#define TCAL_N 5               // targets: the centre, then the four diagonals
+#define TCAL_ONE 1024          // scale 1.0
+#define TCAL_S_MIN 870         // a fit outside these bounds is refused, never clamped: a wild
+#define TCAL_S_MAX 1180        // correction could leave the buttons out of reach, and the way
+#define TCAL_O_MAX 48          // back (RESET) is itself a button
+#define TCAL_FIT_TOL 20        // px from the fit; one stray tap pulls the fit toward itself, so this catches ~35 px
+const int16_t TCAL_PT[TCAL_N][2] = { { 233, 233 }, { 103, 103 }, { 363, 103 }, { 363, 363 }, { 103, 363 } };
+int16_t tcalSx = TCAL_ONE, tcalSy = TCAL_ONE, tcalOx = 0, tcalOy = 0;
+uint8_t tcalStep = 0;          // 0 = not calibrating, n = waiting for target n (1..TCAL_N)
+int16_t tcalRaw[TCAL_N][2];
+int16_t tcalMarkX = -1, tcalMarkY = -1;   // where the last tap on the Touch page landed
+uint8_t tcalResult = 0;        // 1 = calibrated, 2 = refused; shown until tcalResultUntil
+uint32_t tcalResultUntil = 0;
+
+void tcalLoad() {
+  Preferences tp;
+  tp.begin("tptouch", true);
+  tcalSx = tp.getShort("sx", TCAL_ONE); tcalSy = tp.getShort("sy", TCAL_ONE);
+  tcalOx = tp.getShort("ox", 0);        tcalOy = tp.getShort("oy", 0);
+  tp.end();
+  // a value that could never have been saved means a damaged store: fall back to none
+  if (tcalSx < TCAL_S_MIN || tcalSx > TCAL_S_MAX || tcalSy < TCAL_S_MIN || tcalSy > TCAL_S_MAX ||
+      abs(tcalOx) > TCAL_O_MAX || abs(tcalOy) > TCAL_O_MAX) {
+    tcalSx = tcalSy = TCAL_ONE; tcalOx = tcalOy = 0;
+  }
+}
+
+void tcalSave() {
+  Preferences tp;
+  tp.begin("tptouch", false);
+  tp.putShort("sx", tcalSx); tp.putShort("sy", tcalSy);
+  tp.putShort("ox", tcalOx); tp.putShort("oy", tcalOy);
+  tp.end();
+}
+
+void tcalReset() { tcalSx = tcalSy = TCAL_ONE; tcalOx = tcalOy = 0; tcalSave(); }
+
+static int16_t tcalAxis(int16_t v, int16_t c, int16_t s, int16_t o) {
+  int32_t r = c + ((int32_t)(v - c) * s) / TCAL_ONE + o;
+  return (int16_t)(r < 0 ? 0 : (r > 465 ? 465 : r));
+}
+void tcalApply(int16_t &x, int16_t &y) {
+  x = tcalAxis(x, CX, tcalSx, tcalOx);
+  y = tcalAxis(y, CY, tcalSy, tcalOy);
+}
+
+// Least squares per axis, target = a * raw + b, rewritten around the centre.
+// False (and nothing changed) if the taps disagree with each other or the fit is wild.
+static bool tcalFitAxis(int ax, int16_t c, int16_t &s, int16_t &o) {
+  float mr = 0, mt = 0;
+  for (int i = 0; i < TCAL_N; i++) { mr += tcalRaw[i][ax]; mt += TCAL_PT[i][ax]; }
+  mr /= TCAL_N; mt /= TCAL_N;
+  float num = 0, den = 0;
+  for (int i = 0; i < TCAL_N; i++) {
+    float dr = tcalRaw[i][ax] - mr;
+    num += dr * (TCAL_PT[i][ax] - mt); den += dr * dr;
+  }
+  if (den < 1) return false;                       // every tap in one place
+  const float a = num / den, b = mt - a * mr;
+  for (int i = 0; i < TCAL_N; i++)
+    if (fabsf(a * tcalRaw[i][ax] + b - TCAL_PT[i][ax]) > TCAL_FIT_TOL) return false;
+  const float fo = b + a * c - c;
+  const long ls = lroundf(a * TCAL_ONE), lo = lroundf(fo);
+  if (ls < TCAL_S_MIN || ls > TCAL_S_MAX || labs(lo) > TCAL_O_MAX) return false;
+  s = (int16_t)ls; o = (int16_t)lo;
+  return true;
+}
+
+// one raw (uncorrected) tap during the run
+void tcalTap(int16_t x, int16_t y) {
+  tcalRaw[tcalStep - 1][0] = x;
+  tcalRaw[tcalStep - 1][1] = y;
+  sfxPlay(SFX_TAP);
+  if (tcalStep < TCAL_N) { tcalStep++; return; }
+  tcalStep = 0;
+  int16_t sx, ox, sy, oy;
+  const bool ok = tcalFitAxis(0, CX, sx, ox) && tcalFitAxis(1, CY, sy, oy);
+  if (ok) { tcalSx = sx; tcalOx = ox; tcalSy = sy; tcalOy = oy; tcalSave(); }
+  tcalResult = ok ? 1 : 2;
+  tcalResultUntil = millis() + 5000;
+  tcalMarkX = tcalMarkY = -1;
+}
 uint32_t lastRender = 0;
 // AMOLED protection: dimmed on inactivity
 uint32_t lastInteract = 0;
@@ -1117,6 +1219,8 @@ void setup() {
     gClock24 = bp.getUChar("h24", 0) ? 1 : 0;
     gTempF = bp.getUChar("tmf", 0) ? 1 : 0;
     gTapWake = bp.getUChar("twk", 1) ? 1 : 0;
+    tcalLoad();
+    motionLoad();
     gScreenOffSaver = bp.getUChar("sos", 1) ? 1 : 0;
     gScreenTimeout = bp.getUChar("sto", gScreenTimeout); if (gScreenTimeout >= STO_COUNT) gScreenTimeout = 0;
     gStandbyClock = bp.getUChar("sbc", gStandbyClock) ? 1 : 0;
@@ -1634,6 +1738,16 @@ void handleSerial() {
       Serial.printf("species #%d %s\n", n, DEX_TBL[n].name);
     }
     Serial.println("DONE");
+  } else if (line == "LEVEL" || line == "LEVEL RESET") {
+    if (line == "LEVEL RESET") motionReset();
+    Serial.printf("level %s x=%.3f y=%.3f sens=%u acc=%.3f %.3f %.3f\n", gLevelSet ? "saved" : "auto", gLevelX, gLevelY,
+                  gTiltSens, gAccX, gAccY, gAccZ);
+    Serial.println("DONE");
+  } else if (line == "TCAL" || line == "TCAL RESET") {
+    // the way back from a bad calibration that does not need the panel
+    if (line == "TCAL RESET") tcalReset();
+    Serial.printf("tcal sx=%d sy=%d ox=%d oy=%d\n", tcalSx, tcalSy, tcalOx, tcalOy);
+    Serial.println("DONE");
   } else if (line.startsWith("BIOME ")) {
     int n = line.substring(6).toInt();
     if (n >= 0 && n < BIOME_COUNT) {
@@ -2085,6 +2199,22 @@ void handleTouch() {
 
   // screen off and tap-to-wake switched off: a touch (a pocket) does nothing, only PWR wakes it
   if (screenOff && !gTapWake) { wasPressed = false; return; }
+
+  // Calibrating: every press is a sample, taken RAW (before the correction it is about
+  // to replace) and never a tap or a swipe. Tied to the page that started it, so a run
+  // cut short by anything that closes the settings cannot keep swallowing every touch.
+  if (tcalStep && !(clockOpen && settingsPage == SET_TOUCH)) tcalStep = 0;
+  if (tcalStep) {
+    if (pressed && !wasPressed) {
+      const bool dark = screenOff || dimStage > 0;  // a press that only wakes the panel is no sample
+      if (screenOff) { pet.setScreenOff(false); screenOff = false; }
+      lastInteract = lastTouchAt = millis();
+      if (!dark) tcalTap(x, y);
+    }
+    wasPressed = pressed;
+    return;
+  }
+  if (pressed) tcalApply(x, y);
 
   // punching bag: every touch counts instantly (rapid mashing)
   if (sackOpen) {
@@ -6043,6 +6173,7 @@ void renderStandby() {
 }
 
 void renderClock() {
+  if (tcalStep) { renderTouchCal(); return; }   // the run owns the whole panel
   gfx->fillScreen(RGB565_BLACK);
   fillPageBg(UI_BG_DAY);
 
@@ -6159,6 +6290,10 @@ void renderClock() {
     renderRegionsPage();
   } else if (settingsPage == SET_RESTART) {
     renderRestartPage();
+  } else if (settingsPage == SET_TOUCH) {
+    renderTouchPage();
+  } else if (settingsPage == SET_MOTION) {
+    renderMotionPage();
   } else {
     settingsTitle(T(S_ABOUT));
     drawLogo(196);
@@ -6357,6 +6492,10 @@ void clockTap(int16_t x, int16_t y) {
     modePageTap(x, y);
   } else if (settingsPage == SET_REGIONS) {
     regionsPageTap(x, y);
+  } else if (settingsPage == SET_TOUCH) {
+    touchPageTap(x, y);
+  } else if (settingsPage == SET_MOTION) {
+    motionPageTap(x, y);
   } else if (settingsPage == SET_ABOUT) {
     if (y >= 236 && y <= 276 && x >= CX - 100 && x <= CX + 100) {   // five taps on the version wake the secret game
       static uint8_t taps = 0;
@@ -11552,7 +11691,7 @@ void startFunPackGame(uint8_t g) {
   fpPhase = FP_PH_PLAY;
   fpPhaseUntil = 0;
   fpPick = -1;
-  gAccX0 = gAccFresh ? gAccX : 0; gAccY0 = gAccFresh ? gAccY : 0;   // the tilt games start level as the board sits
+  tiltZero();   // the tilt games start level: the saved level, or as the board sits
   switch (g) {
     case MINI_LR: lrRound(); break;
     case MINI_HL: fpCard = 1 + random(9); hlRound(); break;
@@ -14637,6 +14776,183 @@ void renderRestartPage() {
   uiTextFit(UIF_SMALL, CX, uiMidY(UIF_SMALL, RST_BTN_Y, RST_BTN_H), T(S_RESTART_HOLD), UI_INK, 1, RST_BTN_W - 20);
 }
 
+// Settings > Touch. Any tap on the page leaves a cross where it registered, so an
+// offset can be judged against the target before (and after) calibrating.
+#define TCH_TGT_Y 188
+#define TCH_BTN_Y 246
+#define TCH_BTN_H 52
+#define TCH_CAL_X (CX - 152)
+#define TCH_CAL_W 180
+#define TCH_RST_X (CX + 36)
+#define TCH_RST_W 116
+static_assert(TCH_BTN_Y + TCH_BTN_H + 14 <= SET_DOTS_Y, "the touch buttons must stay above the page dots");
+
+static void drawTouchTarget(int x, int y, uint16_t col) {
+  gfx->drawCircle(x, y, 18, col);
+  gfx->drawCircle(x, y, 17, col);
+  gfx->drawFastHLine(x - 26, y, 53, col);
+  gfx->drawFastVLine(x, y - 26, 53, col);
+  gfx->fillCircle(x, y, 4, col);
+}
+
+void renderTouchPage() {
+  settingsTitle(T(S_TOUCH_TITLE));
+  const bool fresh = tcalResult && timeOn(millis(), tcalResultUntil);
+  if (fresh) uiTextFit(UIF_SMALL, CX, 122, T(tcalResult == 1 ? S_TOUCH_DONE : S_TOUCH_AGAIN), tcalResult == 1 ? UI_BAR_OK : UI_BAR_BAD, 1, 330);
+  else uiTextFit(UIF_SMALL, CX, 122, T(S_TOUCH_TEST), UI_INK, 1, 330);
+  char cv[40];   // the correction in force, in pixels and percent of scale
+  snprintf(cv, sizeof(cv), "x %+d  %d%%   y %+d  %d%%", tcalOx, (tcalSx * 100 + TCAL_ONE / 2) / TCAL_ONE,
+           tcalOy, (tcalSy * 100 + TCAL_ONE / 2) / TCAL_ONE);
+  uiText(UIF_TINY, CX, 146, cv, UI_TRACK_TEXT, 1);
+  drawTouchTarget(CX, TCH_TGT_Y, UI_TRACK_TEXT);
+  gfx->fillRoundRect(TCH_CAL_X, TCH_BTN_Y, TCH_CAL_W, TCH_BTN_H, 14, UI_BAR_OK);
+  gfx->drawRoundRect(TCH_CAL_X, TCH_BTN_Y, TCH_CAL_W, TCH_BTN_H, 14, UI_INK);
+  uiTextFit(UIF_MID, TCH_CAL_X + TCH_CAL_W / 2, uiMidY(UIF_MID, TCH_BTN_Y, TCH_BTN_H), T(S_TOUCH_CAL), UI_BG_DAY, 1, TCH_CAL_W - 16);
+  gfx->fillRoundRect(TCH_RST_X, TCH_BTN_Y, TCH_RST_W, TCH_BTN_H, 14, UI_WHITE);
+  gfx->drawRoundRect(TCH_RST_X, TCH_BTN_Y, TCH_RST_W, TCH_BTN_H, 14, UI_INK);
+  uiTextFit(UIF_SMALL, TCH_RST_X + TCH_RST_W / 2, uiMidY(UIF_SMALL, TCH_BTN_Y, TCH_BTN_H), T(S_TOUCH_RESET), UI_INK, 1, TCH_RST_W - 12);
+  if (tcalMarkX >= 0) {   // drawn last, over the buttons too: it is where the finger landed
+    for (int d = -1; d <= 1; d++) {
+      gfx->drawFastHLine(tcalMarkX - 10, tcalMarkY + d, 21, UI_BAR_BAD);
+      gfx->drawFastVLine(tcalMarkX + d, tcalMarkY - 10, 21, UI_BAR_BAD);
+    }
+  }
+}
+
+void touchPageTap(int16_t x, int16_t y) {
+  tcalMarkX = x; tcalMarkY = y;
+  if (y < TCH_BTN_Y || y > TCH_BTN_Y + TCH_BTN_H) return;
+  if (x >= TCH_CAL_X && x <= TCH_CAL_X + TCH_CAL_W) {
+    tcalStep = 1;              // from here handleTouch feeds tcalTap() raw presses
+    tcalResult = 0;
+    sfxPlay(SFX_TAP);
+  } else if (x >= TCH_RST_X && x <= TCH_RST_X + TCH_RST_W) {
+    tcalReset();
+    tcalResult = 0;
+    tcalMarkX = tcalMarkY = -1;
+    sfxPlay(SFX_TAP);
+  }
+}
+
+// the run: one target at a time, the others faint so the finger knows what is coming
+void renderTouchCal() {
+  gfx->fillScreen(RGB565_BLACK);
+  fillPageBg(UI_BG_DAY);
+  for (int i = 0; i < TCAL_N; i++) {
+    if (i == tcalStep - 1) continue;
+    gfx->drawCircle(TCAL_PT[i][0], TCAL_PT[i][1], 6, i < tcalStep - 1 ? UI_BAR_OK : UI_TRACK_TEXT);
+  }
+  drawTouchTarget(TCAL_PT[tcalStep - 1][0], TCAL_PT[tcalStep - 1][1], UI_BAR_BAD);
+  uiTextFit(UIF_SMALL, CX, 174, T(S_TOUCH_TAP), UI_INK, 1, 300);
+  char n[8];
+  snprintf(n, sizeof(n), "%u/%u", tcalStep, TCAL_N);
+  uiText(UIF_MID, CX, 306, n, UI_INK, 1);
+  gfx->flush();
+}
+
+// ---------- Settings > Motion: the tilt games' level and sensitivity ----------
+#define LEVEL_MAX_G 0.35f      // a saved level must be within ~20 degrees of flat...
+#define LEVEL_MIN_Z 0.8f       // ...and lying face up or down, not held on its edge
+uint8_t motionResult = 0;      // 1 saved, 2 refused (not flat); shown until motionResultUntil
+uint32_t motionResultUntil = 0;
+
+void motionLoad() {
+  Preferences mp;
+  mp.begin("tpmotion", true);
+  gLevelSet = mp.getUChar("set", 0) != 0;
+  gLevelX = mp.getFloat("lx", 0); gLevelY = mp.getFloat("ly", 0);
+  gTiltSens = mp.getUChar("sens", 1);
+  mp.end();
+  if (gTiltSens > 2) gTiltSens = 1;
+  if (!(fabsf(gLevelX) <= LEVEL_MAX_G && fabsf(gLevelY) <= LEVEL_MAX_G)) { gLevelSet = false; gLevelX = gLevelY = 0; }   // NaN too
+}
+
+void motionSave() {
+  Preferences mp;
+  mp.begin("tpmotion", false);
+  mp.putUChar("set", gLevelSet ? 1 : 0);
+  mp.putFloat("lx", gLevelX); mp.putFloat("ly", gLevelY);
+  mp.putUChar("sens", gTiltSens);
+  mp.end();
+}
+
+void motionReset() { gLevelSet = false; gLevelX = gLevelY = 0; gTiltSens = 1; motionSave(); }
+
+// Saves the current sample as level. Refused with no fresh sample, or a ball held at an
+// angle, since a level taken there would make every tilt game lean.
+bool motionSetLevel() {
+  const bool ok = gAccFresh && fabsf(gAccZ) >= LEVEL_MIN_Z &&
+                  fabsf(gAccX) <= LEVEL_MAX_G && fabsf(gAccY) <= LEVEL_MAX_G;
+  if (ok) { gLevelSet = true; gLevelX = gAccX; gLevelY = gAccY; motionSave(); }
+  motionResult = ok ? 1 : 2;
+  motionResultUntil = millis() + 4000;
+  return ok;
+}
+
+#define MOT_LVL_Y 180          // the bubble level's centre
+#define MOT_LVL_R 40
+#define MOT_BTN_Y 228
+#define MOT_BTN_H 46
+#define MOT_SET_X (CX - 152)
+#define MOT_SET_W 180
+#define MOT_AUTO_X (CX + 36)
+#define MOT_AUTO_W 116
+#define MOT_SENS_Y 282
+#define MOT_SENS_H 30
+static_assert(MOT_SENS_Y + MOT_SENS_H + 6 <= SET_DOTS_Y, "the motion rows must stay above the page dots");
+
+void renderMotionPage() {
+  settingsTitle(T(S_MOTION_TITLE));
+  const bool fresh = motionResult && timeOn(millis(), motionResultUntil);
+  if (fresh) uiTextFit(UIF_SMALL, CX, 116, T(motionResult == 1 ? S_MOTION_SAVED : S_MOTION_NOTFLAT), motionResult == 1 ? UI_BAR_OK : UI_BAR_BAD, 1, 330);
+  else uiTextFit(UIF_SMALL, CX, 116, T(S_MOTION_HINT), UI_INK, 1, 330);
+  uiTextFit(UIF_TINY, CX, 138, T(gLevelSet ? S_MOTION_SAVED : S_MOTION_AUTOD), UI_TRACK_TEXT, 1, 300);
+  // a bubble level: the dot is the tilt a game would see now, against the saved level (or flat)
+  gfx->fillCircle(CX, MOT_LVL_Y, MOT_LVL_R, UI_WHITE);
+  gfx->drawCircle(CX, MOT_LVL_Y, MOT_LVL_R, UI_INK);
+  gfx->drawCircle(CX, MOT_LVL_Y, 10, UI_TRACK_TEXT);
+  float bx = gAccX - (gLevelSet ? gLevelX : 0), by = gAccY - (gLevelSet ? gLevelY : 0);
+  int px = (int)(-bx * 160), py = (int)(by * 160);   // the same directions the maze rolls in
+  const int lim = MOT_LVL_R - 8;
+  const int d2 = px * px + py * py;
+  if (d2 > lim * lim) { const float k = lim / sqrtf((float)d2); px = (int)(px * k); py = (int)(py * k); }
+  gfx->fillCircle(CX + px, MOT_LVL_Y + py, 7, gAccFresh ? UI_BAR_OK : UI_TRACK_TEXT);
+  // the raw sample beside it, so a direction that never registers shows as a number that never moves
+  char rv[40];
+  snprintf(rv, sizeof(rv), "x %+.2f", gAccX);
+  uiText(UIF_TINY, CX - MOT_LVL_R - 10, MOT_LVL_Y - 8, rv, UI_TRACK_TEXT, 2);
+  snprintf(rv, sizeof(rv), "y %+.2f", gAccY);
+  uiText(UIF_TINY, CX - MOT_LVL_R - 10, MOT_LVL_Y + 12, rv, UI_TRACK_TEXT, 2);
+  snprintf(rv, sizeof(rv), "z %+.2f", gAccZ);
+  uiText(UIF_TINY, CX + MOT_LVL_R + 10, MOT_LVL_Y + 2, rv, UI_TRACK_TEXT, 0);
+  gfx->fillRoundRect(MOT_SET_X, MOT_BTN_Y, MOT_SET_W, MOT_BTN_H, 14, UI_BAR_OK);
+  gfx->drawRoundRect(MOT_SET_X, MOT_BTN_Y, MOT_SET_W, MOT_BTN_H, 14, UI_INK);
+  uiTextFit(UIF_MID, MOT_SET_X + MOT_SET_W / 2, uiMidY(UIF_MID, MOT_BTN_Y, MOT_BTN_H), T(S_MOTION_SET), UI_BG_DAY, 1, MOT_SET_W - 16);
+  gfx->fillRoundRect(MOT_AUTO_X, MOT_BTN_Y, MOT_AUTO_W, MOT_BTN_H, 14, gLevelSet ? UI_WHITE : UI_BAR_OK);
+  gfx->drawRoundRect(MOT_AUTO_X, MOT_BTN_Y, MOT_AUTO_W, MOT_BTN_H, 14, UI_INK);
+  uiTextFit(UIF_SMALL, MOT_AUTO_X + MOT_AUTO_W / 2, uiMidY(UIF_SMALL, MOT_BTN_Y, MOT_BTN_H), T(S_MOTION_AUTO), gLevelSet ? UI_INK : UI_BG_DAY, 1, MOT_AUTO_W - 12);
+  // sensitivity: one pill that steps LOW -> NORMAL -> HIGH
+  static const StrId SENS[3] = { S_SENS_LOW, S_SENS_MID, S_SENS_HIGH };
+  char sl[40];
+  snprintf(sl, sizeof(sl), "%s: %s", T(S_MOTION_TILT), T(SENS[gTiltSens % 3]));
+  gfx->fillRoundRect(CX - 110, MOT_SENS_Y, 220, MOT_SENS_H, 15, UI_WHITE);
+  gfx->drawRoundRect(CX - 110, MOT_SENS_Y, 220, MOT_SENS_H, 15, UI_INK);
+  uiTextFit(UIF_SMALL, CX, uiMidY(UIF_SMALL, MOT_SENS_Y, MOT_SENS_H), sl, UI_INK, 1, 200);
+}
+
+void motionPageTap(int16_t x, int16_t y) {
+  if (y >= MOT_BTN_Y && y <= MOT_BTN_Y + MOT_BTN_H) {
+    if (x >= MOT_SET_X && x <= MOT_SET_X + MOT_SET_W) { motionSetLevel(); sfxPlay(SFX_TAP); }
+    else if (x >= MOT_AUTO_X && x <= MOT_AUTO_X + MOT_AUTO_W) {
+      gLevelSet = false; gLevelX = gLevelY = 0; motionResult = 0; motionSave(); sfxPlay(SFX_TAP);
+    }
+  } else if (y >= MOT_SENS_Y - 6 && y <= MOT_SENS_Y + MOT_SENS_H + 6 && x >= CX - 116 && x <= CX + 116) {
+    gTiltSens = (uint8_t)((gTiltSens + 1) % 3);
+    motionSave();
+    sfxPlay(SFX_TAP);
+  }
+}
+
 #define MODE_ROW_Y 108
 #define MODE_ROW_H 60
 // 0 = Classic (a Pokemon never changes by itself), 1..3 = One a day with that many days each
@@ -16967,7 +17283,7 @@ static void brickRender(uint32_t now) {
   if (dt > 100) dt = 100;                    // a frame is ~100 ms here; the small steps below keep it exact
   brkLastMs = now;
   if (wasPressed) brkPad += (tXl - brkPad) * 0.35f;
-  else if (gAccFresh) brkPad += -gAccX * 0.9f * dt;
+  else if (gAccFresh) brkPad += -tiltX() * 0.9f * dt;   // tiltX, like every other tilt game: it read the raw sample and ignored the level
   if (brkPad < CX - 112) brkPad = CX - 112;
   if (brkPad > CX + 112) brkPad = CX + 112;
   if (brkServing) {                          // the ball sits on the paddle for a moment
@@ -17085,8 +17401,8 @@ static void rollRender(uint32_t now) {
     float dx = tXl - rllX, dy = tYl - rllY, d = sqrtf(dx * dx + dy * dy);
     if (d > 6) { ax = dx / d * 0.0016f; ay = dy / d * 0.0016f; }
   } else if (gAccFresh) {
-    ax = -gAccX * 0.0022f;
-    ay = gAccY * 0.0022f;
+    ax = -tiltX() * 0.0022f;   // as in the maze (it used the raw sample, so a board on a stand rolled by itself)
+    ay = tiltY() * 0.0022f;
   }
   for (int k = 0; k < 4; k++) marbleStep(rllX, rllY, rllVX, rllVY, ax, ay, dt / 4.0f, RLL_CX, RLL_CY, RLL_R, RLL_MR);
   for (int i = 0; i < RLL_BERRIES; i++) {
