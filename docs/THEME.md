@@ -443,24 +443,27 @@ thread 6 splits them by class.
 
 ### Places
 
-| TamaPoke | StarGotchi |
-|---|---|
-| market | Mos Eisley market |
-| shop | Jawa sandcrawler shop |
-| garden | moisture farm |
-| school | Jedi Temple archives (Light) / Imperial Academy (Dark) |
-| lake fishing | Naboo lake fishing |
-| kitchen | cantina kitchen |
-| beach | Scarif beach |
-| library | holocron library |
-| music hall | cantina band |
-| contest | Senate gala |
-| jobs | cargo runs and bounties |
-| mine | Kessel mine |
-| nursery | creature pens / droid workshop |
-| room | quarters |
-| park | landing platform |
-| Pokemon Center | Medbay |
+The map's names, as the firmware shows them (thread 9). Backgrounds are thread 5's; the
+Patrol, Kessel, supply run, hyperspace route and pens/workshop are thread 6's.
+
+| TamaPoke | StarGotchi | What changes inside |
+|---|---|---|
+| park | **LANDING PAD** | finds credits, a fruit, a stray companion |
+| shop | **JAWA SHOP** (sandcrawler icon) | the capsule machine is the **Jawa grab bag**; the bag is the INVENTORY |
+| garden | **HOMESTEAD** | a Tatooine moisture farm; the longer name overflowed the map tile |
+| school | **ARCHIVES** (Light) / **ACADEMY** (Dark) | the quiz is NAV MATH |
+| lake fishing | **NABOO LAKE** | catches: a rusty droid part, a gungan shell, a glow pearl |
+| kitchen | **GALLEY** | |
+| beach | **SCARIF BEACH** | a sand bunker instead of a castle |
+| library | **HOLO LIBRARY** | holocrons |
+| music hall | **CANTINA BAND** | |
+| contest | **SENATE GALA** | honours instead of ribbons |
+| arcade | **HOLO-ARCADE** | |
+| jobs | **JOB BOARD** | cantina shift, droid repair, cargo run |
+| mail | **MESSAGES** | a quartermaster, a Jawa trader, a moisture farmer, an astromech, an old mentor, a squadmate |
+| room | **QUARTERS** | |
+| diary, piggy bank | **LOGBOOK**, **SAVINGS** | |
+| Pokemon Center | Medbay | |
 
 ### Minigames
 
@@ -508,24 +511,69 @@ Thread 8 re-themes all of them; these are the working names.
 
 ### Gear (hats and outfits)
 
-Pilot helmet, trooper bucket, scout trooper helmet, Mandalorian helmet, Jedi robe, Sith cloak,
-Sith mask, flight goggles, bandolier, smuggler's vest, rebel vest, Imperial cap, Ewok hood,
-Wookiee bandolier, Hoth parka, cantina hat. Light-only and Dark-only pieces unlock by alignment.
+The 22 hats and 12 accessories keep their slots (and their save bits); only the name and the
+art changed (`tools/gen_life_icons.py`, thread 9). **Side-only** pieces are sold, and come out
+of the grab bag or a quest, only while the alignment leans that way (`hatSide()`/`accSide()` in
+`pet.h`); the shop shows them greyed with "Light side only" / "Dark side only", and a piece
+already owned stays wearable if the meter drifts.
+
+| Slot | Pieces |
+|---|---|
+| head | rebel cap, side buns, Ewok hood, parka hood, festival hat, farmer hat, cantina hat, Naboo crown, cook hat, smuggler hat, loth-cat ears, scout helmet, comlink set, pilot helmet, trooper helm, Mando helmet, Life Day hood; prizes: holo cap, target visor |
+| face | goggles, macrobinocs, target scope |
+| neck | Hoth scarf, bandolier |
+| back | jetpack, mynock wings |
+| **Light only** | Jedi hood (head), Jedi robe (back), rebel vest (neck), hero medal (neck) |
+| **Dark only** | Sith hood (head), Imperial cap (head), Sith cloak (back), Sith mask (face) |
+
+Outfit sets (the contest's "Looking sharp!"): smuggler, Jedi, Sith, rebel pilot, cantina cook.
+
+**Foods:** ration bar, bantha steak, gungan soup, portion loaf, jogan cake, porg cookie, Hoth
+sorbet, blue milk, green milk; from the galley: muja pie, Mando stew, star parfait. The three
+free fruits are meiloorun, jogan fruit and muja fruit.
+**Toys and decor:** ball droid, loth-cat toy, porg float, holo blocks, Ewok drum, toy fighter,
+Endor fern, Naboo flowers, glow lamp, bunk, supply crate, Sith lantern, holo cabinet, and the
+saber hilt (the May the 4th gift, never sold).
+**Quarters:** viewport, chrono, holo poster, shelf, crew bench, holovid, fish tank, datapad rack,
+fire pit, bantha rug; walls in Naboo blue, Tatooine sand and hull grey.
 
 ### Events
 
-| TamaPoke | StarGotchi |
-|---|---|
-| Christmas (December) | **Life Day** (December) |
-| new event | **May the 4th** (4 May) |
-| Halloween | **Night of the Sith** (31 October) |
-| New Year, Valentine | kept, re-themed (Galactic New Year, a holo-card) |
-| birthday | Empire Day (Dark) / Remembrance Day (Light) on the anniversary |
+| TamaPoke | StarGotchi | On the home screen / the gift |
+|---|---|---|
+| Christmas (24-26 Dec; the season 20 Dec - 6 Jan) | **Life Day** | the Life Day orb; the Life Day hood |
+| new event | **May the 4th** (4 May only) | a holo banner; the saber hilt |
+| Halloween (from 24 Oct; the gift on 31 Oct) | **Night of the Sith** | Sith lanterns and a Force ghost; the Sith lantern |
+| New Year (1 Jan) | **Galactic New Year** | the festival hat |
+| Valentine (14 Feb) | **a holo-card** | Naboo flowers |
+| Easter week | **Jawa scavenger hunt** | hidden datacards instead of eggs |
+| July | **Scarif summer** | a free Hoth sorbet |
+| monthly birthday | **Remembrance Day** (Light) / **Empire Day** (Dark) | the same party |
 
 ### Missions and quests
 
-Side-specific. Light: smuggle the plans, rescue the prisoner, repair the shield generator.
-Dark: hunt the spy, inspect the battle station, recover the holocron.
+Side-specific words over the same tasks (`lifetext.h`). Every daily mission has a Light and a
+Dark wording with the same goal ("Base patrol: 3000 steps" / "Spy hunt: 3000 steps"),
+and each week's quest is a different story per side on the same four steps, given by a
+companion of that side:
+
+| Week | Light | Dark |
+|---|---|---|
+| 1 | The stolen plans | Hunt the spy |
+| 2 | Feed the refugees | Supply the garrison |
+| 3 | Rescue the prisoner | Catch the deserter |
+| 4 | A song for the cantina | Undercover in a cantina |
+| 5 | The moisture farmer | Tax the moisture farm |
+| 6 | A droid's headache | Wipe the droid's memory |
+| 7 | A quiet night at base | The officers' banquet |
+| 8 | A birthday on the base | A gift for the Moff |
+| 9 | Repair the shield generator | Inspect the battle station |
+| 10 | Learning to fly | Steal a starfighter |
+| 11 | A night under two moons | Recover the holocron |
+| 12 | First day at the Temple | First day at the Academy |
+
+The companion also talks like its side (a few lines of each) and a droid says its needs its own
+way ("Power low... recharge?").
 
 ### Sound
 

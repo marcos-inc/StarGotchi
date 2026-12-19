@@ -117,6 +117,31 @@ Three missions a day, the same all day (picked from the date): feed it 3 times,
 its favourite berry, play 2 games, walk 2 000 steps, a bath, pet it 3 times, a
 strength / speed / defence game, or score 10 in one game.
 
+### StarGotchi: places, gear, missions and events
+
+The rules below are unchanged; the names are StarGotchi's (the sections after this one still
+use the TamaPoke words until the manual is rewritten). Full tables: [THEME.md](THEME.md).
+
+- **Places:** the park is the LANDING PAD, the shop the JAWA SHOP (its capsule machine the
+  **Jawa grab bag**), the garden the HOMESTEAD (a moisture farm), the school the ARCHIVES (Light) or the
+  ACADEMY (Dark), the lake NABOO LAKE, the kitchen the GALLEY, the beach SCARIF BEACH, the
+  library the HOLO LIBRARY, the music hall the CANTINA BAND, the contest the SENATE GALA, the
+  arcade the HOLO-ARCADE, the jobs the JOB BOARD (cantina shift, droid repair, cargo run), the
+  mail MESSAGES, the room your QUARTERS, the diary the LOGBOOK, the piggy bank SAVINGS.
+- **Gear:** the 22 hats and 12 accessories are helmets, hoods, goggles, vests, cloaks and
+  packs, at the same prices. **Side-only gear:** the Jedi hood, Jedi robe, rebel vest and hero
+  medal are sold only while your alignment is Light (0 or more); the Sith hood, Imperial cap,
+  Sith cloak and Sith mask only while it is Dark (below 0). The shop shows the other side's
+  pieces greyed with "Light side only" / "Dark side only". The grab bag and the quest reward
+  never hand them out either. Anything you already own stays yours and wearable.
+- **Missions and quests:** the same tasks and numbers, worded for your side; each week's quest
+  is a different story on the Light and on the Dark side (THEME.md lists all 24).
+- **Events:** Life Day (24-26 Dec: the Life Day hood), **May the 4th** (4 May: a holo banner
+  and the saber hilt decoration, or 20 credits if you have it), Night of the Sith (31 Oct: the
+  Sith lantern), Galactic New Year (1 Jan: the festival hat), a holo-card (14 Feb: Naboo
+  flowers). Easter week is the Jawa scavenger hunt (datacards instead of eggs), July Scarif
+  summer. The monthly birthday is Remembrance Day (Light) or Empire Day (Dark).
+
 ### Shop, bag and hats
 The **shop** and the **bag** open on their categories -- HATS, TOYS, DECORATION -- like TRAIN does. The shop sells ten hats; a hat you buy goes straight on. The **bag** lists the
 hats you own (tap one to wear it or take it off), plus **MOVE HAT**: four arrows
