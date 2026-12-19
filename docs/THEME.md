@@ -17,8 +17,8 @@ The plan this comes from is [`STARWARS-PLAN.md`](STARWARS-PLAN.md).
 - **English only.** Every firmware string is plain ASCII: the bitmap font has nothing else.
 - **Names are at most 12 ASCII characters** (the Databank and battle plates are sized for
   that). `tools/sw_data.py` `theme_check()` enforces it.
-- **Named EU characters appear only as bosses.** Recruits are named by origin and rank
-  (YOUNGLING, PADAWAN, TROOPER, SITH LORD...), so you never raise "Luke".
+- **Named characters appear only as bosses**, and they are StarGotchi's own (see Bosses).
+  Recruits are named by origin and rank (YOUNGLING, PADAWAN, TROOPER, SITH LORD...).
 - Species and droid **models** use canon names (Dewback, Tauntaun, astromech, probe droid),
   because that is what they are; their art is still our own.
 - Nothing the player sees says Pokemon, Poke or Pokedex. `tools/check_no_poke.py` greps for it
@@ -386,20 +386,33 @@ placeholder rungs (SCAVENGER, SMUGGLER, PILOT ... ELITE I-IV, SECTOR BOSS) with 
 companions.
 
 The named characters below are the **lieutenant** (the last elite) and the **sector boss** of each
-ladder, about 30 portraits in all.
+ladder, 28 portraits in all (`portraits.h`, drawn by `tools/sprites_sw/recruits/portraits.py`).
+They are **StarGotchi's own characters**, in the spirit of the Expanded Universe: their names, faces,
+gear and colours are original, and none is a likeness of a film, game or comic character.
 
 | Sector | Light side fights: lieutenant | Light side fights: boss | Dark side fights: lieutenant | Dark side fights: boss |
 |---|---|---|---|---|
-| Tatooine | Dengar | Boba Fett | Jan Ors | Kyle Katarn |
-| Naboo | Asajj Ventress | Darth Maul | Jacen Solo | Jaina Solo |
-| Hoth | General Veers | Darth Vader | Corran Horn | Wedge Antilles |
-| Endor | Captain Pellaeon | Grand Admiral Thrawn | Kyp Durron | Luke Skywalker |
-| Mustafar | Jerec | Darth Sion | Jolee Bindo | Bastila Shan |
-| Coruscant | Ysanne Isard | Emperor Palpatine | Mara Jade | Leia Organa Solo |
-| Korriban | Uthar Wynn | Darth Malak | Kreia | Revan |
+| Tatooine | Gresk | Voss Karrade | Tessa Vaun | Darin Kole |
+| Naboo | Syla Nox | Darth Vexis | Kael Ardent | Nera Ardent |
+| Hoth | General Hollec | Lord Karthos | Joran Hale | Ace Tobin |
+| Endor | Commander Orlan | Admiral Zyra Kesh | Kyr Dashe | Master Elan |
+| Mustafar | Vargo | Darth Sorrow | Old Moss | Sera Lumen |
+| Coruscant | Director Iska Vel | Emperor Khal | Ria Solari | Senator Ava Orin |
+| Korriban | Master Zar | Darth Morhal | Elder Saya | Vanthe |
 
-Boss names on the panel are 12 characters at most: THRAWN, DARTH MALAK, KYLE KATARN, MARA JADE,
-PALPATINE, LEIA ORGANA.
+Who they are: Gresk, a desert bounty hunter in goggles; Voss Karrade, an armoured hunter with a
+copper chevron helm; Tessa Vaun and Darin Kole, a rebel scout and the ex-officer she follows;
+Syla Nox, a violet assassin; Darth Vexis, a Sith with a bronze half-mask; Kael and Nera Ardent, a
+young Jedi and his pilot sister; General Hollec and Lord Karthos (an angular steel helm); Joran Hale
+and Ace Tobin, a security chief and a squadron ace; Commander Orlan and Admiral Zyra Kesh, a
+lavender-skinned strategist; Kyr Dashe, a scarred rogue Jedi; Master Elan; Vargo, a blindfolded dark
+Jedi; Darth Sorrow, obsidian skin cracked with lava light; Old Moss, a hermit in a woven hat; Sera
+Lumen; Director Iska Vel and Emperor Khal (a gold crown-collar); Ria Solari, an agent; Senator Ava
+Orin; Master Zar, the academy's headmaster; Darth Morhal, with a steel eye; Elder Saya, a hooded
+teacher; and Vanthe, a wanderer in a white slit mask.
+
+Boss names on the panel are 12 characters at most; `portraitFind()` takes the panel name or the
+full name: VOSS KARRADE, GEN. HOLLEC, ZYRA KESH, ISKA VEL, EMPEROR KHAL, AVA ORIN, VANTHE.
 
 ## TamaPoke to StarGotchi: the full name map
 
@@ -543,5 +556,13 @@ growl (thread 10). `cries.h` is still the TamaPoke data until then.
 - Rare paint is a `RARE` palette override in the species file, or a hue shift by default.
 - `python3 tools/sprites_sw/build.py --sheet out.png` draws a contact sheet; `--pack` writes the
   `.bin` files, `thumbs.bin` and the seven `web/sprites-<sector>.pak`.
+- **Recruits** live in `tools/sprites_sw/recruits/` (one `<slug>.py` each, built by
+  `recruit_kit.figure()`: size, head, outfit, weapon, gear, palette, designed rare paint).
+  The same folder generates `portraits.h` (`portraits.py`: 32 x 32 busts of every named
+  boss above, `portraitFind(name)` by panel or full name), `holo.h` (`holo.py`: the
+  holo-transmission a recruit arrives as, 3 stages like `eggCracks()` x 4 flicker frames)
+  and contact sheets (`sheet.py`, `zoom.py`). `check.py` is the completeness test.
+- **Player avatars**: `tools/gen_avatars.py` -> `avatars.h`, eight 16 x 16 figures, four
+  Light (pilot, Jedi, smuggler, scout) then four Dark (Sith, trooper, officer, hunter).
 - The format is TPK2: `"TPK2"`, u8 action count, u16 palette count, u16 RGB565 palette, then per
   action u8 id, w, h, frame count, u16 frame ms[], u8 index pixels (0xFF transparent).

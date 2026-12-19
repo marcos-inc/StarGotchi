@@ -38,7 +38,7 @@ Decisions made in this thread:
 | Moves (90) | **abilities**: Force push, blaster bolt, ion pulse, vibroblade, tail sweep, overcharge... |
 | Eggs | how a companion arrives: **egg** (creature), **parts crate** (droid), **holo-transmission** (recruit) |
 | Evolution / Eevee's branches | grow-up / upgrade / promotion, with branches by alignment (recruits) or by part (droids) |
-| Gym leaders, Elite 4, champion | **a boss ladder per sector, different for each side**. Light fights Imperial and Sith bosses (e.g. Darth Malak, Thrawn); Dark fights Jedi and Rebel heroes (e.g. Revan, Kyle Katarn) |
+| Gym leaders, Elite 4, champion | **a boss ladder per sector, different for each side**. Light fights Imperial and Sith bosses; Dark fights Jedi and Rebel heroes. The bosses are original characters (THEME.md) |
 | Badges | **insignia/medals** per sector |
 | Tall grass + Poke Balls | **Patrol** (scanner contacts: one a day, plus one per 500 steps) plus 3 tiers of **recruit item**: treats for creatures, restraining bolts for droids, credits/holo-invites for recruits |
 | Pokemon Center | **Medbay** with a bacta tank (and droids get the repair bay) |
