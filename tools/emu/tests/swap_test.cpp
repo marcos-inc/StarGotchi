@@ -62,10 +62,10 @@ int main() {
   ck(party.ext[2].live == 1 && party.ext[2].ageMinutes > 0 && party.slots[2].dex == 25, "the state survives a save");
 
   // a retired one (no state) comes out growing at its level
-  party.slots[4] = mon(133, 22); memset(&party.ext[4], 0, sizeof(PartyExt)); party.hpPct[4] = 100; party.save();
+  party.slots[4] = mon(DEX_LOTH_KIT, 22); memset(&party.ext[4], 0, sizeof(PartyExt)); party.hpPct[4] = 100; party.save();
   g_ms += 20000;
   ck(p.swapWith(4), "swap with an old retired member");
-  ck(p.speciesId == 133 && !p.frozen && p.level() == 22 && p.fullness >= 60 && p.hygiene >= 60, "it grows from its level, never arriving starving");
+  ck(p.speciesId == DEX_LOTH_KIT && !p.frozen && p.level() == 22 && p.fullness >= 60 && p.hygiene >= 60, "it grows from its level, never arriving starving");
 
   // refusals
   p.sleeping = true; ck(!p.canSwap() && !p.swapWith(2), "not while asleep"); p.sleeping = false;
@@ -73,17 +73,6 @@ int main() {
   Pet e; e.begin(); e.newEgg();
   ck(e.isEgg() && !e.canSwap() && !e.swapWith(2), "an egg uses BRING BACK, not swap");
   e.ceremony = CER_NONE;
-
-  // Mega ends on a swap
-  g_ms += 20000;
-  p.megaStones = 1; p.setClock(D0 + 2 * DAY); p.dbgHatchAs(6, false); p.setClock(D0 + 2 * DAY);
-  p.ceremony = CER_NONE; p.sleeping = false; p.megaStones = 1;
-  if (p.startMega()) {
-    g_ms += 20000;
-    party.slots[1] = mon(25, 10); party.ext[1].live = 0;
-    p.swapWith(1);
-    ck(!p.megaActive(), "a swap ends Mega");
-  } else ck(true, "(mega not startable here)");
 
   // party/box moves and clears
   party.slots[0] = mon(7, 5); party.ext[0].live = 1; party.ext[0].ageMinutes = 999;

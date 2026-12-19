@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rebuilds web/firmware/tamapoke.bin (merged firmware) for the web installer.
+# Rebuilds web/firmware/ (the four parts + stargotchi.bin, merged) for the web installer.
 # Usage: bash tools/build_web.sh
 set -e
 cd "$(dirname "$0")/.."
@@ -7,10 +7,10 @@ FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=
 
 echo "Compiling..."
 # arduino-cli requires sketch dir name == .ino file name. The repo may be
-# cloned as TamaPoke-DylanPDao/. Create a temp dir named TamaPoke with
+# cloned under another name. Create a temp dir named StarGotchi with
 # symlinks to every source file, compile directly into repo build/ via
 # --output-dir so the cp lines below still work unchanged.
-SKETCH_TMP="$(mktemp -d)/TamaPoke"
+SKETCH_TMP="$(mktemp -d)/StarGotchi"
 mkdir "$SKETCH_TMP"
 for f in *.ino *.cpp *.c *.h; do [ -f "$f" ] && ln -s "$(pwd)/$f" "$SKETCH_TMP/$f"; done
 trap 'rm -rf "$(dirname "$SKETCH_TMP")"' EXIT
@@ -38,35 +38,38 @@ ESPTOOL=""
 # new_install_prompt_erase:false does not prevent it (that flag only governs the
 # extra full-chip erase prompt). Shipping the parts at their own offsets leaves
 # 0x9000..0xE000 alone, exactly as arduino-cli's USB upload always has.
-cp "$B/TamaPoke.ino.bootloader.bin" web/firmware/bootloader.bin
-cp "$B/TamaPoke.ino.partitions.bin" web/firmware/partitions.bin
+cp "$B/StarGotchi.ino.bootloader.bin" web/firmware/bootloader.bin
+cp "$B/StarGotchi.ino.partitions.bin" web/firmware/partitions.bin
 # Newer arduino-cli does not copy boot_app0.bin into --output-dir; take the
 # core's own copy then.
 BOOT_APP0="$B/boot_app0.bin"
 [ -f "$BOOT_APP0" ] || BOOT_APP0="$(ls "$ARDUINO_DATA"/packages/esp32/hardware/esp32/*/tools/partitions/boot_app0.bin | tail -1)"
 cp "$BOOT_APP0"                     web/firmware/boot_app0.bin
-cp "$B/TamaPoke.ino.bin"            web/firmware/app.bin
+cp "$B/StarGotchi.ino.bin"            web/firmware/app.bin
 
 # Still merged for anyone flashing a BLANK board from the command line in one
 # shot. It is deliberately NOT in the manifest: it would erase the save.
-"$ESPTOOL" --chip esp32s3 merge-bin -o web/firmware/tamapoke.bin \
-  0x0     "$B/TamaPoke.ino.bootloader.bin" \
-  0x8000  "$B/TamaPoke.ino.partitions.bin" \
+"$ESPTOOL" --chip esp32s3 merge-bin -o web/firmware/stargotchi.bin \
+  0x0     "$B/StarGotchi.ino.bootloader.bin" \
+  0x8000  "$B/StarGotchi.ino.partitions.bin" \
   0xe000  "$BOOT_APP0" \
-  0x10000 "$B/TamaPoke.ino.bin"
+  0x10000 "$B/StarGotchi.ino.bin"
 
-echo "OK -> web/firmware/ (4 parts + tamapoke.bin for a blank board)"
+echo "OK -> web/firmware/ (4 parts + stargotchi.bin for a blank board)"
 
 # The manifest version is what the installer shows people; keeping it in step
 # with FW_VERSION by hand is exactly the sort of thing that silently rots.
 # Read the define itself: a pattern like '"[0-9.]*"' cannot match a version such
 # as 3.14-funpack.89 and settles on the first "" in the file instead.
-FW="$(sed -n 's/^#define FW_VERSION "\(.*\)".*/\1/p' TamaPoke.ino | head -1)"
-[ -z "$FW" ] && { echo "no FW_VERSION in TamaPoke.ino"; exit 1; }
+FW="$(sed -n 's/^#define FW_VERSION "\(.*\)".*/\1/p' StarGotchi.ino | head -1)"
+[ -z "$FW" ] && { echo "no FW_VERSION in StarGotchi.ino"; exit 1; }
 python3 - "$FW" <<'PYEOF'
 import json, sys
 m = json.load(open('web/manifest.json'))
 m['version'] = sys.argv[1]
+# The roster size the page shows, read from the generated dex.h so it cannot drift.
+import re
+m['dex_count'] = int(re.search(r'#define DEX_COUNT (\d+)', open('dex.h').read()).group(1))
 # Four parts at their own offsets, never one image at 0 -- see the comment above
 # the copies. The gap between 0x8000+partitions and 0xe000 is where NVS lives
 # and nothing may be written there.

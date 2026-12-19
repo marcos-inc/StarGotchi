@@ -38,7 +38,7 @@ extern int16_t tcalSx, tcalSy, tcalOx, tcalOy, tcalMarkX, tcalMarkY;
 static int bad=0;
 static void ck(bool ok,const char*w){printf("%s  %s\n",ok?"PASS":"FAIL",w); if(!ok)bad++;}
 
-#define SET_TOUCH 11
+#include "uienums.h"
 #define CAL_X (233 - 152 + 90)    // the CALIBRATE button's centre
 #define RST_X (233 + 36 + 58)     // RESET
 #define BTN_Y (246 + 26)
@@ -72,7 +72,7 @@ int main(){
   if (pet.awaitingStarter()) pet.chooseStarter(4);
   if (pet.isEgg()) pet.dbgHatchAs(7,false);
   pet.saveNow();
-  setLang(LANG_EN);
+  loadLang();
 
   openPage();
   gfx->frameReady=false; render();

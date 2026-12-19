@@ -363,7 +363,7 @@ uint8_t audioMusicNow() { return gMusic; }
 void audioSetVolume(uint8_t v) { gVol = v > 100 ? 100 : v; }
 void audioSaveVolume() {
   Preferences p;
-  p.begin("tamapoke", false);
+  p.begin("stargotchi", false);
   p.putUChar("vol2", gVol);
   p.end();
 }
@@ -383,7 +383,7 @@ void audioBegin() {
   if (!es8311Init()) { Serial.println("ES8311 not responding (audio off)"); return; }
 
   Preferences p;
-  p.begin("tamapoke", true);
+  p.begin("stargotchi", true);
   gOn = p.getBool("snd", true);
   // "vol2" is 0..100. Saves from before that only have "vol" (0..10), which
   // scales up rather than being reread as 0..100 percent.
@@ -413,7 +413,7 @@ void audioCry(int16_t dex) {
 void audioSetEnabled(bool on) {
   gOn = on;
   Preferences p;
-  p.begin("tamapoke", false);
+  p.begin("stargotchi", false);
   p.putBool("snd", on);
   p.end();
 }

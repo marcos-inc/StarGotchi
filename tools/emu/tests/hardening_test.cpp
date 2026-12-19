@@ -159,10 +159,10 @@ static void fileTests() {
 }
 
 static void touchTests() {
-  // The Pokedex grid starts at x 73, the keyboard's at (40, 150).
+  // The Databank grid starts at x 73, the keyboard's at (40, 150).
   galleryOpen = true; galleryDetail = 0;
   galleryTap(70, 200);
-  ck(galleryDetail == 0, "a tap just left of the Pokedex grid selects nothing");
+  ck(galleryDetail == 0, "a tap just left of the Databank grid selects nothing");
   galleryTap(75, 74);
   ck(galleryDetail == 0, "a tap above it selects nothing");
   galleryOpen = false; galleryDetail = 0;
@@ -183,7 +183,9 @@ int main() {
   fileTests();
   setup();
   pumpMs(120);
-  click(233, 108 + 30);               // first boot: Kanto
+  click(233, 145);                    // first boot: Light
+  pumpMs(60);
+  click(233, 145);                    // a creature
   pumpMs(60);
   click(233, 145);                    // its first starter
   if (pet.awaitingStarter()) { printf("FAIL: no starter\n"); return 1; }

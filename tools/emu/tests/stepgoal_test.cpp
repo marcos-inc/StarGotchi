@@ -132,7 +132,7 @@ static void goalTests() {
   { Pet p; fresh(p);        // a backup from before this version has no "stpc"
     p.addSteps(3000);
     p.saveSteps();
-    { Preferences pr; pr.begin("tamapoke", false); pr.remove("stpc"); pr.end(); }
+    { Preferences pr; pr.begin("stargotchi", false); pr.remove("stpc"); pr.end(); }
     Pet q; q.begin();
     q.lastSeenEpoch = D0;
     ck(q.stepGoalsDone == 0 && q.stepsToday() == 3000, "an old backup starts with no goals claimed");
@@ -150,15 +150,13 @@ static void rankTests() {
   ck(Pet::walkRankOf(100000) == 5 && Pet::walkRankOf(250000) == 6 && Pet::walkRankOf(500000) == 7, "100000, 250000, 500000");
   ck(Pet::walkRankOf(999999) == 7 && Pet::walkRankOf(1000000) == 8, "1000000: the top");
   ck(Pet::walkRankOf(0xFFFFFFF0UL) == WALK_RANKS - 1, "and it stays the top");
-  setLang(LANG_ES);
-  ck(!strcmp(walkRankName(8), "Leyenda"), "the names follow the language");
-  setLang(LANG_EN);
+  loadLang();
   ck(!strcmp(walkRankName(0), "Beginner") && !strcmp(walkRankName(99), "Legend"), "and stay in range");
 }
 
 static void toastTests() {
   // A prize and a goal landing on the same step both show, one after the other.
-  setLang(LANG_EN);
+  loadLang();
   pet.dbgHatchAs(1, false);
   pet.ceremony = CER_NONE;
   pet.sleeping = false;
@@ -176,7 +174,7 @@ static void toastTests() {
   pet.stepGoalsDone = 1;
   pet.addSteps(10);          // today 5000 and the total 5000: both at once
   pumpMs(150);
-  ck(!strcmp(fpToastText, "Stroller! +10 coins"), "the prize toast names the rank");
+  ck(!strcmp(fpToastText, "Stroller! +10 credits"), "the prize toast names the rank");
   ck(pet.stepGoalNew == 2, "the goal waits its turn");
   lastInteract = millis();
   // Another toast (a trophy, say) may go first: the goal waits for a free moment.

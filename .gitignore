@@ -35,8 +35,8 @@ tools/sdcard/mons/*.bin
 
 # Emulator save files and downloaded generator intermediates: local scratch, not
 # artefacts. They were committed by accident once.
-tamapoke.nvs
-tamapoke.nvs.*
+stargotchi.nvs
+stargotchi.nvs.*
 tools/_*.svg
 backups/
 tools/cache/
