@@ -40,10 +40,13 @@ static bool duel(Combatant &you, Combatant &foe) {
 }
 int main(){
   printf("%-10s %-9s %s\n","TRAINER","TEAM","solo win-rate for one L%d creature");
+  // Tatooine on both sides: the Light ladder (what a Light pilot fights) and the Dark one
+  for (int side = 0; side < LADDER_SIDES; side++)
   for (int lvl : {40, 60, 73, 100}) {
-    printf("\n--- your creature: KRAYT DRAGON L%d, perfect IVs ---\n", lvl);
+    printf("\n--- %s ladder; your creature: KRAYT DRAGON L%d, perfect IVs ---\n",
+           side ? "DARK" : "LIGHT", lvl);
     for (int ti=0; ti<TRAINER_COUNT; ti++){
-      const Trainer &t=TRAINER_SETS[0].list[ti];
+      const Trainer &t=LADDERS[side][0].list[ti];
       int wins=0, runs=40;
       for(int r=0;r<runs;r++){
         Pet p; p.dbgHatchAs(DEX_KRAYT_DRAGON,false);
@@ -58,7 +61,7 @@ int main(){
         }
         if(alive) wins++;
       }
-      printf("  %-10s x%d  top L%-3d  %3d%%\n", t.name, t.count,
+      printf("  %-13s x%d  top L%-3d  %3d%%\n", t.name, t.count,
              [&]{uint8_t m=0;for(int k=0;k<t.count;k++)if(t.team[k].level>m)m=t.team[k].level;return m;}(),
              wins*100/runs);
     }

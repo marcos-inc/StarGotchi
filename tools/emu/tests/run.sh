@@ -36,6 +36,10 @@ bash "$EMU/build.sh" >/dev/null
 if [ -z "$FILTER" ]; then
   python3 "$ROOT/tools/check_no_poke.py" || exit 1
   python3 "$ROOT/tools/gen_theme_tables.py" --check || exit 1
+  # trainers.h and insignia.h are generated; the ladder rules (camps, specialty,
+  # grow levels, no placeholder-art lead once a class is drawn) live in gen_ladders.py
+  python3 "$ROOT/tools/gen_ladders.py" --check || exit 1
+  python3 "$ROOT/tools/gen_insignia.py" --check || exit 1
 fi
 
 # The emulator generates proto.h with every prototype at the top, so it will

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Regenerate the data tables in docs/THEME.md from tools/sw_data.py.
+"""Regenerate the data tables in docs/THEME.md from tools/sw_data.py (and the ladders
+from tools/sw_ladders.py).
 
 The roster, the affinity chart and the ability list in the theme bible are
 DERIVED, never hand-copied: a second description of the roster is exactly
@@ -95,8 +96,13 @@ def first_boot():
     return '\n'.join(out)
 
 
+def ladders():
+    import gen_ladders
+    return gen_ladders.theme_table()
+
+
 BLOCKS = {'roster': roster, 'branches': branches, 'affinities': affinities,
-          'abilities': abilities, 'first-boot': first_boot}
+          'abilities': abilities, 'first-boot': first_boot, 'ladders': ladders}
 
 
 def render(text):
