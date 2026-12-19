@@ -26,8 +26,12 @@ int main() {
   for (int d = 1; d <= DEX_COUNT; d++)
     if (HABITAT_OF[d] < HABITAT_FIRST || HABITAT_OF[d] >= HABITAT_FIRST + HABITAT_COUNT) range = false;
   ck(range, "and every species lives in one of the painted places");
-  ck(HABITAT_OF[129] != HABITAT_OF[4] && HABITAT_OF[16] != HABITAT_OF[129],
-     "a fish, a fire lizard and a bird do not share their place");
+  ck(HABITAT_OF[DEX_OPEE_FRY] != HABITAT_OF[DEX_EMBERLING] && HABITAT_OF[DEX_TAUNTAUN] != HABITAT_OF[DEX_OPEE_FRY],
+     "a Naboo fish, a Mustafar wyrm and a Hoth tauntaun do not share their place");
+  bool bySector = true;
+  for (int d = 2; d <= DEX_COUNT; d++)
+    if ((regionOfDex(d) == regionOfDex(d - 1)) != (HABITAT_OF[d] == HABITAT_OF[d - 1])) bySector = false;
+  ck(bySector, "a companion lives where its sector is, and each sector has its own place");
   ck(SCENERY_DEFAULT >= SCENERY_COUNT, "the Default background is not one of the stored sceneries");
 
   // ---------- which file holds which picture ----------

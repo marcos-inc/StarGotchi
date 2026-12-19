@@ -5,7 +5,7 @@
 // and "install without erase" is the path the web installer recommends.
 //
 // So this builds a save the way an OLDER build would have written it -- a short
-// Pokedex bitmap, a party blob with the pre-moves record size, and none of the
+// Databank bitmap, a party blob with the pre-moves record size, and none of the
 // keys added since (box, region, per-region badges, movesets) -- and then loads
 // it with the current code and checks nothing was lost or misread.
 //
@@ -56,7 +56,7 @@ int main(){
   // --- write a save the way an older build would have
   {
     Preferences p;
-    p.begin("tamapoke", false);
+    p.begin("stargotchi", false);
     p.clear();
     p.putBool("init", true);
     p.putUChar("full", 71); p.putUChar("joy", 63); p.putUChar("ene", 55);
@@ -73,10 +73,11 @@ int main(){
     p.putString("nick", "BLAZE");
     p.putUChar("bond", 64);
 
-    // the Pokedex as 19 bytes, which is what 151 species needed
+    // the Databank as 19 bytes, which is what 151 species needed
     uint8_t oldDex[19] = {0};
     // byte b bit k is dex b*8 + k + 1, so dex 151 is byte 18 bit 6
     oldDex[0] = 0xFF; oldDex[1] = 0xFF; oldDex[7] = 0x40; oldDex[18] = 0x40;
+    oldDex[(DEX_COUNT - 1) >> 3] |= 1 << ((DEX_COUNT - 1) & 7);   // StarGotchi's last companion
     p.putBytes("dexreg", oldDex, sizeof(oldDex));
     uint8_t oldShiny[19] = {0};
     oldShiny[3] = 0x08;
@@ -118,10 +119,10 @@ int main(){
   ck(pet.badgeMask(1, false) == 0 && pet.badgeMask(2, false) == 0,
      "and the new regions start empty rather than inheriting them");
 
-  // the Pokedex: a 19-byte blob must land in the front of the 49-byte array
+  // the Databank: a 19-byte blob must land in the front of the 49-byte array
   ck(pet.isRegistered(1) && pet.isRegistered(8) && pet.isRegistered(16),
-     "the old Pokedex bits keep their meaning");
-  ck(pet.isRegistered(151), "including the very last Kanto species");
+     "the old Databank bits keep their meaning");
+  ck(pet.isRegistered(DEX_COUNT), "including the very last companion");
   ck(pet.isShinyRegistered(28), "and the shiny registrations");
   bool strayGen2 = false;
   for (int d = 152; d <= DEX_COUNT; d++) if (pet.isRegistered(d)) strayGen2 = true;
@@ -174,16 +175,16 @@ int main(){
   //
   // So flashing a build with a smaller DEX_COUNT over a newer save leaves
   // dexReg, dexShinyReg, the badge arrays and eggByRegion ENTIRELY ZERO: the
-  // Pokedex, every badge past Kanto and the egg memory, gone. The creature
+  // Databank, every badge past Kanto and the egg memory, gone. The creature
   // survives, because it is all scalars. That is what "it rolled my game back"
   // looks like from the player's side.
   {
     Preferences pr;
-    pr.begin("tamapoke", false);
+    pr.begin("stargotchi", false);
     // a dex bitmap from a build whose DEX_COUNT was larger than ours
     std::vector<uint8_t> big(sizeof(((Pet*)nullptr)->dexReg) + 24, 0);
-    big[(25 - 1) >> 3] |= 1 << ((25 - 1) & 7);      // PIKACHU registered
-    big[(151 - 1) >> 3] |= 1 << ((151 - 1) & 7);    // MEW registered
+    big[(25 - 1) >> 3] |= 1 << ((25 - 1) & 7);      // a mid-table companion
+    big[(DEX_COUNT - 1) >> 3] |= 1 << ((DEX_COUNT - 1) & 7);   // and the last
     pr.putBytes("dexreg", big.data(), big.size());
     std::vector<uint8_t> bigb(sizeof(((Pet*)nullptr)->badgesX) + 8, 0);
     bigb[0] = 0xFF;                                  // all eight Johto badges
@@ -192,9 +193,9 @@ int main(){
 
     // and a party/box blob from a build with MORE slots at the same stride
     {
-      Preferences pr2; pr2.begin("tamapoke", false);
+      Preferences pr2; pr2.begin("stargotchi", false);
       std::vector<uint8_t> bigp(sizeof(PartyMon) * (PARTY_SLOTS + 3), 0);
-      PartyMon m; m.dex = 149; m.level = 100;
+      PartyMon m; m.dex = DEX_KRAYT_DRAGON; m.level = 100;
       snprintf(m.nick, sizeof(m.nick), "DRAGO");
       memcpy(bigp.data(), &m, sizeof(m));
       pr2.putBytes("party", bigp.data(), bigp.size());
@@ -204,14 +205,14 @@ int main(){
       pr2.putBytes("box", bigb2.data(), bigb2.size());
       pr2.end();
       Party pq; pq.begin();
-      ck(pq.slots[0].dex == 149 && pq.slots[0].level == 100,
+      ck(pq.slots[0].dex == DEX_KRAYT_DRAGON && pq.slots[0].level == 100,
          "a party written by a build with MORE slots keeps its first six");
       ck(pq.box[0].dex == 6, "and so does the box");
     }
 
     Pet q; q.begin();
-    ck(q.isRegistered(25) && q.isRegistered(151),
-       "a Pokedex written by a LATER build still loads after downgrading");
+    ck(q.isRegistered(25) && q.isRegistered(DEX_COUNT),
+       "a Databank written by a LATER build still loads after downgrading");
     ck(q.badgeCountIn(1, false) == 8,
        "and so do the badges it recorded for a region this build still has");
   }

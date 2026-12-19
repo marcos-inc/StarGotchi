@@ -13,7 +13,7 @@ int FakeSerial::available() { return 0; }
 String FakeSerial::readStringUntil(char) { return String(""); }
 void setup(); void render();
 bool drawCellName(int x, int y, const char *s, uint16_t color, int maxW);
-#define CELL_W 170   // PARTY_CELL_W (TamaPoke.ino)
+#define CELL_W 170   // PARTY_CELL_W (StarGotchi.ino)
 int main() {
   setup(); render();
   int bad = 0, n = 0;

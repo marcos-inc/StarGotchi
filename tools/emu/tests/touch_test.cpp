@@ -7,6 +7,7 @@
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
 #include "pet.h"
+#include "uienums.h"
 #include "audio.h"
 #include "party.h"
 #include "moves.h"
@@ -136,13 +137,15 @@ int main(int argc, char **argv) {
   if (!pet.awaitingStarter()) { printf("FAIL: not on the starter screen\n"); return 1; }
   printf("on starter screen, awaitingStarter=1\n");
 
-  // First boot is two steps now: the region, then its starters. Pick KANTO so
-  // row 0 below is Bulbasaur, exactly as it was before the region step existed.
-  click(233, 108 + 30);
+  // First boot is three steps: the side, the class, then its starters. Pick
+  // LIGHT and CREATURE so row 0 below is that side's first creature.
+  click(233, 145);
   pump(2);
-  if (pet.region != 0) { printf("FAIL: region tap did not land\n"); return 1; }
-  if (!pet.awaitingStarter()) { printf("FAIL: the region tap chose a starter\n"); return 1; }
-  printf("picked KANTO, still on the starter flow\n");
+  if (pet.side() != SIDE_LIGHT) { printf("FAIL: side tap did not land\n"); return 1; }
+  click(233, 145);
+  pump(2);
+  if (!pet.awaitingStarter()) { printf("FAIL: the side or class tap chose a starter\n"); return 1; }
+  printf("picked LIGHT and CREATURE, still on the starter flow\n");
 
   // Negative control: below the three rows (they span y 110..344). If this
   // "selects" a starter the test proves nothing about coordinate routing.
@@ -150,7 +153,7 @@ int main(int argc, char **argv) {
   if (!pet.awaitingStarter()) { printf("FAIL: off-row click selected a starter\n"); return 1; }
   printf("click at (233,420) off the rows: correctly ignored\n");
 
-  // row 0 == Kanto's first starter == Bulbasaur. Centre of the row: x 70..396, y 110..180.
+  // row 0 == the Light side's first creature. Centre of the row: x 70..396, y 110..180.
   click(233, 145);
   printf("click at (233,145) on row 0: awaitingStarter=%d\n", (int)pet.awaitingStarter());
 
@@ -456,7 +459,7 @@ int main(int argc, char **argv) {
     printf("PASS: sleep menu -> nap; asleep the light button wakes it\n");
   }
 
-  // places: the map button, the Pokemon Center, the garden, the store's shop
+  // places: the map button, the companion Center, the garden, the store's shop
   {
     pump(10);
     uint32_t seedBefore = g_seed;
@@ -464,7 +467,7 @@ int main(int argc, char **argv) {
     if (mapOpen) { printf("FAIL: the old map spot still opens the map\n"); return 1; }
     drawerTo(T_MAP);                       // the map: a tile in the home drawer on the ball
     if (!mapOpen) { printf("FAIL: the map tile did not open GO OUT\n"); return 1; }
-    click(155, 214);                     // map tile 2: the Pokemon Center (rows 128 + 60 r)
+    click(155, 214);                     // map tile 2: the companion Center (rows 128 + 60 r)
     if (placeScene != 3) { printf("FAIL: the center row did not open the center\n"); return 1; }
     pet.sickness = SICK_COLD; pet.centerDay = 0;
     click(110 + 58, 380 + 22);             // HEAL
@@ -480,7 +483,7 @@ int main(int argc, char **argv) {
     }
     click(240 + 58, 380 + 22);             // BACK
     if (placeScene) { printf("FAIL: BACK did not leave the center\n"); return 1; }
-    printf("PASS: map -> Pokemon Center -> heal -> back\n");
+    printf("PASS: map -> companion Center -> heal -> back\n");
 
     pet.seedCount = 1; pet.plantEpoch = 0;
     drawerTo(T_MAP);
@@ -593,7 +596,7 @@ int main(int argc, char **argv) {
 
     // the parents' page: a bedtime that stops the games
     openClock();
-    settingsPage = 5;                      // SET_PARENT
+    settingsPage = SET_PARENT;
     click(233, 130 + 32);                  // bedtime row: OFF -> 19:00
     if (pet.parentBed != 19) { printf("FAIL: the bedtime row did not set 19:00 (%u)\n", pet.parentBed); return 1; }
     clockOpen = false;
@@ -709,7 +712,7 @@ int main(int argc, char **argv) {
 
     // the alarm: set from the settings page; when it rings, a tap stops it
     openClock();
-    settingsPage = 4;                      // SET_ALARM
+    settingsPage = SET_ALARM;
     pet.alarmOn = false;
     click(199, 219);                       // hour +: sets it, and switches it on
     if (!pet.alarmOn) { printf("FAIL: setting the alarm time did not switch it on\n"); return 1; }
@@ -1059,22 +1062,28 @@ int main(int argc, char **argv) {
   printf("PASS: the fight concludes and closes\n");
 
   // ---- a trainer fight: the foe's squad must chain, and winning awards a badge
-  pet.ageMinutes = 100 * MINUTES_PER_LEVEL;   // strong enough to sweep Brock
+  // a final form: the ladder caps your level to the leader's, so this is about the creature
+  pet.dbgHatchAs(DEX_KRAYT_DRAGON, false);
+  pet.ageMinutes = 100 * MINUTES_PER_LEVEL;   // strong enough to sweep the first rung
   pet.relearnFromLevel();
   pet.hpPct = 100;                            // and healed at the Center first: damage stays after a fight now
   while (pet.hasLearnOffer()) pet.declineLearn();
   bool hadBadge = pet.hasBadge(0, 0, false);
   startTrainerBattle(0, false);
   if (!battleOpen) { printf("FAIL: trainer battle did not start\n"); return 1; }
-  printf("PASS: gym battle starts (squad of %u vs BROCK)\n", btlSquadN);
+  printf("PASS: gym battle starts (squad of %u vs the first rung)\n", btlSquadN);
 
   int taps = 0;
   uint8_t sawFoeAt = 0;
   while (battleOpen && taps < 200) {
     taps++;
     if (btlMsgCount) { click(233, 320); continue; }
-    int slot = -1;
-    for (int i = 0; i < MOVE_SLOTS; i++) if (btlYou.moves[i]) { slot = i; break; }
+    // the strongest attack it knows: slot 0 may be a status ability (HOWL), and
+    // a creature that only ever howls never wins anything
+    int slot = -1, best = -1;
+    for (int i = 0; i < MOVE_SLOTS; i++)
+      if (btlYou.moves[i] && btlYou.moves[i] < MOVE_COUNT && (int)MOVE_TBL[btlYou.moves[i]].power > best) {
+        best = MOVE_TBL[btlYou.moves[i]].power; slot = i; }
     if (slot < 0) break;
     click(BTL_CELL_X(slot) + 40, BTL_CELL_Y(slot) + 20);
     if (btlFoeAt > sawFoeAt) sawFoeAt = btlFoeAt;
@@ -1082,18 +1091,20 @@ int main(int argc, char **argv) {
   printf("     %d taps, foe reached team index %u, won=%d\n", taps, sawFoeAt, (int)btlWon);
   if (sawFoeAt == 0) { printf("FAIL: the second gym creature never came out\n"); return 1; }
   printf("PASS: the trainer sends out its next creature on a faint\n");
-  if (!btlWon) { printf("FAIL: a L100 creature lost to Brock\n"); return 1; }
+  if (!btlWon) { printf("FAIL: a L100 creature lost to the first rung\n"); return 1; }
   if (!pet.hasBadge(0, 0, false) || hadBadge) { printf("FAIL: no badge awarded\n"); return 1; }
   printf("PASS: beating a leader awards its badge (%u/8)\n", pet.badgeCount(false));
 
   // ---- hard mode caps the team to the opponent's size AND level
   battleOpen = false;
   pet.ageMinutes = 100 * MINUTES_PER_LEVEL;   // a level 100 creature
-  startTrainerBattle(0, true);                // BROCK: 2 mons, top level 14
-  printf("     hard vs BROCK: squad %u, your lead is L%u (pet is L%u)\n",
+  startTrainerBattle(0, true);                // the first rung
+  uint8_t topLv = 0;                          // its highest level, read from the ladder
+  { const Trainer &tr = TRAINER_SETS[btlRegion].list[0]; for (int i = 0; i < tr.count; i++) if (tr.team[i].level > topLv) topLv = tr.team[i].level; }
+  printf("     hard vs the first rung: squad %u, your lead is L%u (pet is L%u)\n",
          btlSquadN, btlYou.level, pet.level());
-  if (btlYou.level != 14) {
-    printf("FAIL: level not capped to the leader's top (got %u, want 14)\n", btlYou.level);
+  if (btlYou.level != topLv || topLv >= 100) {
+    printf("FAIL: level not capped to the leader's top (got %u, want %u)\n", btlYou.level, topLv);
     return 1;
   }
   printf("PASS: hard mode caps your level to the leader's best\n");
@@ -1150,7 +1161,7 @@ int main(int argc, char **argv) {
     extern bool gymCardOpen, gymPick;
     bool gymButtonHit(int16_t, int16_t);
     extern bool cardOpen;
-    battleOpen = false; pickOpen = false; gymOpen = false; cardOpen = false;   // back to the pet
+    battleOpen = false; pickOpen = false; gymOpen = false; cardOpen = false; movePickOpen = false;   // back to the pet
     pet.badges = 0; pet.region = 0; pet.gymSteps = 0; pet.gymLastWinDay = 0;
     pump(4);
     drawerTo(T_GYMS);                   // not walked yet: the gyms tile is the ladder, not a challenge
@@ -1276,7 +1287,9 @@ int main(int argc, char **argv) {
 
   // easy caps the level too -- it just does not cap the team size
   startTrainerBattle(0, false);
-  if (btlYou.level != 14) { printf("FAIL: easy mode did not cap the level\n"); return 1; }
+  { uint8_t top = 0; const Trainer &tr = TRAINER_SETS[btlRegion].list[0];
+    for (int i = 0; i < tr.count; i++) if (tr.team[i].level > top) top = tr.team[i].level;
+    if (btlYou.level != top) { printf("FAIL: easy mode did not cap the level (L%u, want L%u)\n", btlYou.level, top); return 1; } }
   printf("PASS: easy mode caps the level as well\n");
   battleOpen = false; pickOpen = false;
 

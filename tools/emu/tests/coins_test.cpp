@@ -397,7 +397,7 @@ int main(){
     ck(again, "a new day, new finds");
   }
 
-  // --- the Pokemon Center: free once a day, then CENTER_PRICE
+  // --- the companion Center: free once a day, then CENTER_PRICE
   {
     Pet p; fresh(p, 20000);
     p.centerDay = 0; p.coins = 0;

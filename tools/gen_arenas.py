@@ -5,7 +5,7 @@
 
 Eight 240x112 scenes, the size of the battle backgrounds, so drawBack() shows
 them unchanged. Gym, Elite 4 and Champion fights use them (see battleArena() in
-TamaPoke.ino).
+StarGotchi.ino).
 
 The drawing code is from Thibault Tubiana's fork, tools/gen_scenes.py
 (https://github.com/tubiana/TamaPoke), MIT licensed:

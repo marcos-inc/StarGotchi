@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Packs the SD sprites (tools/sdcard/mons/*.bin) into one .pak PER
-REGION so the web installer can upload them in one click.
+SECTOR (the code says region) so the web installer can upload them in one click.
 
 ONE FILE PER REGION, not one big one, and that is forced rather than chosen:
 Kanto alone is already ~40 MB, so all three would be ~100 MB -- exactly GitHub's
@@ -25,15 +25,12 @@ HERE = os.path.dirname(__file__)
 MONS = os.path.join(HERE, 'sdcard', 'mons')
 WEB = os.path.join(HERE, '..', 'web')
 
-# DERIVED from dex_data.py, never a second copy of it. The old line here said
-# "Must match REGIONS in dex_data.py" and then silently did not: Sinnoh landed
-# in the dex and this still stopped at Hoenn, so no sinnoh pack was ever built
-# and the installer could not offer one. Same trap as gen_moves.py keeping its
-# own DEX_COUNT = 151 while dex.h had grown.
+# DERIVED from sw_data.py, never a second copy of it (a helper with its own
+# region list is how a whole region once had no pack at all).
 import sys as _sys
 _sys.path.insert(0, HERE)
-from dex_data import REGIONS as _DEX_REGIONS
-REGIONS = [(name.lower(), lo, hi) for name, lo, hi, _starters in _DEX_REGIONS]
+from sw_data import regions as _regions
+REGIONS = [(name.lower(), lo, hi) for name, lo, hi, _starters in _regions()]
 
 GITHUB_LIMIT = 100 * 1024 * 1024
 
