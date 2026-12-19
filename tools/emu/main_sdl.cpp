@@ -208,6 +208,7 @@ static void writePPM(const char *path) {
 }
 
 static long g_shotEpoch = -1;  // --epoch s: photograph at that moment (a season, a holiday)
+static bool g_shotSettle = false;   // --settle: run the game a few seconds before the photo
 static int g_shotHour = -1;   // --hour h: photograph at that hour of the day
 static int g_shotSteps = -1;  // --steps n: photograph with n steps walked today
 static const char *g_shotSerial = nullptr;   // --serial "A;B": console commands to run before the photo
@@ -279,6 +280,12 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   if (!strcmp(screen, "starter")) onTap(233, 110 + 35);                                       // CREATURE
   if (!strcmp(screen, "starterd") || !strcmp(screen, "starterr")) onTap(233, 110 + 2 * 78 + 35);   // RECRUIT
   for (int i = 0; i < 2; i++) loop();          // pick up the sprite for the new species
+  if (g_shotSettle) {   // --settle: let the game run a few seconds so toasts and speech bubbles clear
+    emuSetTimeScale(400);
+    uint32_t t0 = millis();
+    while (millis() - t0 < 12000) loop();
+    emuSetTimeScale(1);
+  }
   cardOpen = galleryOpen = clockOpen = kbOpen = false;
   menuOpen = partyOpen = partyPick = trainOpen = movePickOpen = false;
   if (!strcmp(screen, "playdate")) {   // with the emulator's stand-in friend; a few seconds in so both are walking
@@ -521,6 +528,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--iv") && i + 1 < argc) shotIv = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--dex") && i + 1 < argc) shotDex = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--hour") && i + 1 < argc) g_shotHour = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--settle")) g_shotSettle = true;
     else if (!strcmp(argv[i], "--steps") && i + 1 < argc) g_shotSteps = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--sprites") && i + 1 < argc) emuSetSpriteDir(argv[++i]);
     else if (!strcmp(argv[i], "--serial") && i + 1 < argc) g_shotSerial = argv[++i];

@@ -173,6 +173,24 @@ def shop(p):             # inside the sandcrawler: riveted rusty walls, salvage 
         p.rect(80, y + 6, 386, y + 9, (70, 44, 28))
         for x in (84, 380):
             p.rect(x, y + 6, x + 4, y + 30, (70, 44, 28))
+        for k in range(8):                                # salvage: droid heads, canisters, power cells
+            x = 96 + k * 37
+            kind = noise(k + y, 3) % 4
+            if kind == 0:
+                p.d.pieslice([x, y - 26, x + 24, y - 2], 180, 360, fill=(190, 196, 206))
+                p.rect(x, y - 14, x + 24, y, (150, 156, 170))
+                p.rect(x + 8, y - 22, x + 14, y - 17, (60, 110, 200))
+            elif kind == 1:
+                p.rect(x + 4, y - 30, x + 20, y, (176, 92, 60))
+                p.rect(x + 4, y - 30, x + 20, y - 26, (210, 130, 86))
+                p.rect(x + 4, y - 16, x + 20, y - 13, (120, 60, 40))
+            elif kind == 2:
+                for q in range(3):
+                    p.rect(x + q * 8, y - 18, x + q * 8 + 6, y, (90, 96, 104))
+                    p.rect(x + q * 8 + 1, y - 16, x + q * 8 + 5, y - 13, (120, 230, 140))
+            else:
+                p.ell(x + 12, y - 10, 11, 10, (130, 136, 120))
+                p.ell(x + 12, y - 10, 5, 5, (230, 190, 70))
     p.floor(G - 60, (120, 90, 64), (90, 66, 46), (76, 54, 36), 70)
     p.rect(60, 290, 406, 316, (130, 80, 48))               # the counter
     p.rect(60, 290, 406, 296, (164, 108, 66))
@@ -280,8 +298,8 @@ def lake(p):             # a lake on Naboo: the far shore and its palace, a pier
 
 def kitchen(p):          # the cantina kitchen: adobe, shelves of jars and pots, a stove
     p.adobe(0, 0, 466, G, (214, 186, 146))
-    p.arch(233, 30, 120, 150, (150, 110, 76))
-    p.arch(233, 40, 100, 150, (60, 46, 40))
+    p.arch(233, 90, 110, 200, (150, 110, 76))
+    p.arch(233, 98, 92, 200, (60, 46, 40))
     for y in (110, 170):
         p.rect(20, y, 160, y + 6, (124, 84, 52))
         p.rect(306, y, 446, y + 6, (124, 84, 52))
@@ -318,7 +336,9 @@ def beach(p):            # Scarif: turquoise sea, palms, a tall tower on the hor
 
 
 def library(p):          # the holocron library: tall shelves of glowing holocrons
-    p.rect(0, 0, 466, G, (70, 62, 80))
+    p.rect(0, 0, 466, G, (206, 192, 166))
+    for x in range(0, 466, 66):
+        p.rect(x, 0, x + 4, G, (180, 164, 138))
     p.rect(60, 100, 406, 300, (110, 84, 60))
     for y in range(120, 300, 44):
         p.rect(60, y + 30, 406, y + 36, (80, 58, 40))
@@ -326,7 +346,7 @@ def library(p):          # the holocron library: tall shelves of glowing holocro
             col = ((90, 170, 255), (110, 230, 160), (250, 200, 90), (220, 90, 90))[noise(x + y, 5) % 4]
             p.holocron(x, y + 18, 7, col)
     for x in (20, 446):
-        p.rect(x - 10, 60, x + 10, G, (90, 80, 100))
+        p.rect(x - 10, 60, x + 10, G, (164, 148, 122))
     p.floor(G - 60, (120, 86, 60), (92, 64, 44), (80, 56, 38), 52)
 
 
@@ -358,7 +378,7 @@ def contest(p):          # the Senate gala: a grand hall, long banners, a stage 
 
 
 def jobs(p):             # cargo runs and bounties: crates, and a big board of postings
-    p.panels(0, 0, 466, G, (120, 126, 120), 64, (90, 96, 90))
+    p.panels(0, 0, 466, G, (184, 190, 182), 64, (150, 156, 148))
     p.rect(73, 104, 393, 334, (40, 52, 60))                  # the board the jobs are listed on
     p.rect(79, 110, 387, 328, (60, 86, 100))
     p.rect(73, 98, 393, 104, (180, 150, 60))

@@ -21,7 +21,7 @@ SECTORS="tatooine naboo hoth endor mustafar coruscant korriban"
 # a companion from each sector (THEME.md), so the scene is its own home
 DEXES="1 15 32 45 58 72 84"
 HOURS="12:day 19:dusk 23:night"
-LVL="--lvl 5"   # under level 10, so no medal toast covers the scene
+LVL="--settle"   # let toasts and speech bubbles clear, so nothing covers the scene
 
 shot() {   # name, emulator args...
   local name=$1; shift

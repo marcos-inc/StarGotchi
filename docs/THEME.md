@@ -105,15 +105,18 @@ stuns (paralysis). Each is immune to its own effect.
 Seven sectors replace the seven regions. Each has its own Databank page, its own sprite pack
 and its own boss ladder per side.
 
-| Sector | Home scene (placeholder until thread 5) | Final scene |
-|---|---|---|
-| Tatooine | beach | desert, twin suns, moisture vaporators |
-| Naboo | meadow | plains and lake, domed palace |
-| Hoth | snow | ice plains, echo base |
-| Endor | forest | forest moon, ewok village |
-| Mustafar | volcano | lava rivers, mining facility |
-| Coruscant | mountain | city skyline, air traffic |
-| Korriban | graveyard | Valley of the Dark Lords, Sith tombs |
+| # | Sector | Home scene (drawn in code: `sectors.h`, `tools/worlds.py`) | Residents | Weather there |
+|---|---|---|---|---|
+| 0 | Tatooine | dunes, mesas, moisture vaporators, a domed homestead, **twin suns** | dewback (day), womp rat (night) | rain is a sandstorm |
+| 1 | Naboo | plains and a lake, the domed palace on a cliff with a waterfall, a boat | kaadu chick (day), fireflies | as it is |
+| 2 | Hoth | ice plains, snowy peaks, Echo Base's hangar, a shield generator, always light snow, aurora | tauntaun calf | rain is snow |
+| 3 | Endor | giant trees, a village of huts on decks with a rope bridge, ferns, a fallen log | porg, blurrgling (day), boarwolf pup (night) | as it is |
+| 4 | Mustafar | black spires, a lava fall, a lava river, a mining facility on stilts, embers and ash | emberling | rain is ash fall |
+| 5 | Coruscant | towers to the horizon, the Senate dome, three lanes of speeder traffic, a landing deck | loth-kit (day), mynock (night) | as it is |
+| 6 | Korriban | the Valley of the Dark Lords: canyon walls, carved tombs glowing red, hooded statues, braziers, dust devils | tuk'ata pup (day), tuk'ata (night) | rain is a sandstorm |
+
+The scene number is the sector number. Battle backdrops and the scenery-pack landscapes are the
+same worlds painted by `tools/worlds.py`.
 
 ## The roster
 
@@ -461,6 +464,11 @@ thread 6 splits them by class.
 | room | quarters |
 | park | landing platform |
 | Pokemon Center | Medbay |
+
+Every place has a code-drawn backdrop (`tools/gen_places.py`, packed as `web/sprites-places.pak`):
+the training yard (minigames), the quarters in four wall colours, a holo-call panorama of Naboo
+for the playdate, and the school drawn twice: the Jedi Temple archives for the Light side, the
+Imperial Academy for the Dark side.
 
 ### Minigames
 

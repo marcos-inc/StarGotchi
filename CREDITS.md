@@ -79,7 +79,7 @@ Huge thanks to that whole community for an enormous amount of work.
 | Mega Evolution (stone, 24 h timer, Tournament bonus) | Idea from Mu-Muu/TamaPoke (MIT); re-implemented here. The Mega sprites (`web/sprites-mega.pak`) are SpriteCollab's, same credit and licence as all our sprites |
 | Training fruits | Idea from the Fun tab of Mu-Muu/TamaPoke (MIT); numbers and the fruit icons are ours |
 | The Mine (shards, fossils, tap-to-dig) | Idea from the Fun tab of Mu-Muu/TamaPoke (MIT); the rules, numbers and the cave drawn with plain shapes are ours, none of its art is used |
-| Region landscapes (`tools/assets/scenery`, `web/sprites-scenery.pak`) | Generated for this project with a local [ComfyUI](https://github.com/comfyanonymous/ComfyUI) and the DreamShaper 8 checkpoint (CreativeML Open RAIL-M); the prompts are in `tools/gen_scenery.py` and name no Pokemon, characters or places from the games. The idea of a landscape per region comes from Mu-Muu/TamaPoke; none of its art is used |
+| Sector worlds: home scenes, battle backdrops, landscapes, place backdrops | Original, drawn in code for this project: `sectors.h` (firmware), `tools/worlds.py`, `tools/gen_places.py` (Pillow). No photographs, imported or generated art |
 | Web installer | [ESP Web Tools](https://esphome.github.io/esp-web-tools/) (Nabu Casa) |
 | 5x7 bitmap font in `tools/emu/font.cpp` | [Adafruit_GFX](https://github.com/adafruit/Adafruit-GFX-Library) © 2012 Adafruit Industries, BSD licence |
 
@@ -122,23 +122,10 @@ rather than `cries.h`; it needs only `curl`.
 
 ## Battle backgrounds
 
-`tools/backs/*.png` — twelve 240x112 scenes, one day and one night per biome,
-packed into `backs.h` by `tools/gen_backs.py`.
-
-**Provenance not established.** These were supplied for the project rather than
-sourced by it. Before this repo goes public, confirm where they came from and
-under what licence, the same way the PMD sprites are accounted for above — and
-replace them if that cannot be answered.
-
-`tools/backs/ARENA *.png` are the eight gym arenas, drawn by code in
-`tools/gen_arenas.py` (from tubiana's fork, MIT, see above).
-
-**Replacement in progress.** `tools/gen_battle.py` paints a new set the same way as
-the region landscapes (local ComfyUI, DreamShaper 8, CreativeML Open RAIL-M; prompts
-name no Pokemon, characters or places from the games): seven route scenes with
-night versions (adding a real forest, volcano and graveyard) and the eight arenas.
-Once those PNGs are committed, the unlicensed scenes above are gone; `PATH` and
-`CAVE` are then unused by `gen_backs.py` and can be deleted.
+The fourteen 240x112 battle backdrops (one day and one night per sector) are drawn in code by
+`tools/worlds.py` and packed into `backs.h` by `tools/gen_backs.py`; the painted scenes of unknown
+provenance that used to be here are deleted. `tools/backs/ARENA *.png` are the eight gym arenas,
+drawn by code in `tools/gen_arenas.py` (from tubiana's fork, MIT, see above).
 
 ## Gym badge artwork
 
