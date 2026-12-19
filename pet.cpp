@@ -57,6 +57,7 @@ void Pet::begin() {
   for (int i = 0; i < REGION_COUNT; i++) eggByRegion[i] = 0;
   gameMode = 0; dailyCycle = 1; dailyDay = 0; dailyEvos = 0; lvlBonus = 0; endedToBox = false;
   playerSide = SIDE_LIGHT; playerAlign = 0; fittedPart = PART_NONE; crystals = 0;
+  memset(partBag, 0, sizeof(partBag)); saberColour = SABER_NONE; kyberBoost = false; questChoiceWeek = 0;
   if (!prefs.getBool("init", false)) {
     prefs.putBool("init", true);
     gameMode = GAME_MODE_DEFAULT;        // a new game starts in One a day, every day;
@@ -71,6 +72,8 @@ void Pet::begin() {
 void Pet::newEgg() {
   lvlBonus = 0;
   fittedPart = PART_NONE;   // a new arrival has no part fitted
+  saberColour = SABER_NONE; // nor a crystal
+  kyberBoost = false;
   ceremony = CER_NONE;
   neglectTicks = 0;
   weight = 0;
@@ -313,6 +316,7 @@ void Pet::tick() {
   if (mistakeCooldown > 0) mistakeCooldown--;
   if (lowestStat() <= 10 && mistakeCooldown == 0) {
     careMistakes++;
+    alignEvent(AE_NEGLECT);   // neglect pulls towards the Dark side
     mistakeCooldown = 60;
     if (bond > 1) bond--;  // the mistake cools the bond, but without wrecking it:
                            // at -3 every 30 min far more was lost than could be
@@ -590,6 +594,103 @@ int16_t Pet::branchPick(int16_t from) const {
   uint8_t m = 0;
   for (uint8_t k = 0; k < n; k++) if (!isRegistered(opts[k])) fresh[m++] = opts[k];
   return m ? fresh[random(m)] : opts[random(n)];
+}
+
+// ---------- alignment, spare parts, kyber, the quest choice, Patrol ----------
+
+int8_t Pet::alignDelta(uint8_t ev, uint8_t side) {
+  switch (ev) {
+    case AE_LET_GO:   return ALIGN_D_LET_GO;
+    case AE_RECRUIT:  return ALIGN_D_RECRUIT;
+    case AE_KO:       return ALIGN_D_KO;
+    case AE_NEGLECT:  return ALIGN_D_NEGLECT;
+    case AE_SPARE:    return ALIGN_D_QUEST;
+    case AE_STRIKE:   return -ALIGN_D_QUEST;
+    case AE_BOSS_WIN: return side == SIDE_DARK ? -ALIGN_D_BOSS : ALIGN_D_BOSS;
+    default:          return 0;
+  }
+}
+
+void Pet::addPart(uint8_t part) {
+  if (part >= PART_COUNT || partBag[part] >= PART_STACK_MAX) return;
+  partBag[part]++;
+  save();
+}
+
+bool Pet::partFits(int16_t species, uint8_t part) {
+  if (part >= PART_COUNT) return false;
+  int16_t cur = species;
+  for (int guard = 0; cur >= 1 && cur <= DEX_COUNT && guard < 6; guard++) {
+    if (DEX_TBL[cur].cls != CLS_DROID) return false;
+    bool fork = false;
+    for (uint8_t i = 0; i < BRANCH_COUNT; i++) {
+      if (BRANCH_TBL[i].from != cur || BRANCH_TBL[i].kind != BR_PART) continue;
+      fork = true;
+      if (BRANCH_TBL[i].tag == part) return true;
+    }
+    if (fork) return false;                // the line's fork is here, and it is not this part
+    cur = DEX_TBL[cur].evolvesTo;
+  }
+  return false;
+}
+
+FitResult Pet::fitPart(uint8_t part) {
+  if (isEgg() || DEX_TBL[speciesId].cls != CLS_DROID) return FIT_NOT_DROID;
+  if (part >= PART_COUNT || !partBag[part]) return FIT_NONE_LEFT;
+  if (!partFits(speciesId, part)) return FIT_WRONG_PART;
+  if (fittedPart == part) return FIT_OK;   // already in: nothing to swap
+  partBag[part]--;
+  if (fittedPart < PART_COUNT && partBag[fittedPart] < PART_STACK_MAX) partBag[fittedPart]++;   // the old one comes back out
+  fittedPart = part;
+  save();
+  return FIT_OK;
+}
+
+uint8_t Pet::partForRoll(uint8_t roll, uint8_t pick) const {
+  if (roll < 50 && !isEgg()) {
+    uint8_t mine[PART_COUNT], n = 0;
+    for (uint8_t p = 0; p < PART_COUNT; p++) if (partFits(speciesId, p)) mine[n++] = p;
+    if (n) return mine[pick % n];
+  }
+  return (uint8_t)(pick % PART_COUNT);
+}
+
+bool Pet::saberAllowed(uint8_t colour, int8_t align) {
+  switch (colour) {
+    case SABER_BLUE: case SABER_GREEN: case SABER_YELLOW: return align >= 0;
+    case SABER_RED: return align < 0;
+    case SABER_PURPLE: return align > -ALIGN_GRAY && align < ALIGN_GRAY;
+    default: return false;
+  }
+}
+
+KyberResult Pet::useKyber(uint8_t colour) {
+  if (isEgg() || DEX_TBL[speciesId].cls != CLS_RECRUIT) return KY_NOT_RECRUIT;
+  if (!crystals) return KY_NONE_LEFT;
+  if (!saberAllowed(colour, playerAlign)) return KY_COLOUR_LOCKED;
+  crystals--;
+  saberColour = colour;
+  kyberBoost = true;
+  save();
+  return KY_OK;
+}
+
+bool Pet::questChoice(bool spare) {
+  if (!questChoicePending()) return false;
+  questChoiceWeek = questWeek;
+  alignEvent(spare ? AE_SPARE : AE_STRIKE);
+  save();
+  return true;
+}
+
+uint8_t Pet::patrolSector() const {
+  if (region < REGION_COUNT && region != REGION_ALL) return region;
+  if (!isEgg()) {
+    uint8_t r = regionOfDex(speciesId);
+    if (r < REGION_COUNT && r != REGION_ALL) return r;
+  }
+  for (uint8_t r = 0; r < REGION_COUNT; r++) if (r != REGION_ALL) return r;
+  return 0;
 }
 
 uint8_t Pet::eggRarity() const {
@@ -1064,7 +1165,7 @@ static uint16_t calcStat(uint8_t base, uint8_t iv, uint8_t lvl, uint8_t tr) {
 }
 
 uint16_t Pet::atkStat() const {
-  return isEgg() ? 0 : calcStat(DEX_TBL[speciesId].bAtk, ivAtk, level(), trAtk);
+  return isEgg() ? 0 : calcStat(DEX_TBL[speciesId].bAtk, ivAtk, level(), trAtk) + (kyberBoost ? KYBER_ATK : 0);
 }
 uint16_t Pet::defStat() const {
   return isEgg() ? 0 : calcStat(DEX_TBL[speciesId].bDef, ivDef, level(), trDef);
@@ -1954,7 +2055,7 @@ void Pet::statusTick() {
   if (isSick()) {
     fullness = clamp100((int)fullness - 1);
     joy = clamp100((int)joy - 1);
-    if (++sickTicks % SICK_MISTAKE_TICKS == 0) careMistakes++;
+    if (++sickTicks % SICK_MISTAKE_TICKS == 0) { careMistakes++; alignEvent(AE_NEGLECT); }
   }
   if (boredTicks < 0xFFFF && (!toyOut() || ageMinutes % 2 == 0)) boredTicks++;   // a toy keeps it company
   if (isBored()) joy = clamp100((int)joy - 1);
@@ -3299,7 +3400,7 @@ uint8_t Pet::mineTaps() const {
 }
 
 Pet::MineFind Pet::mineDig() {
-  MineFind f = { ML_COINS, 0, 0, false };
+  MineFind f = { ML_COINS, 0, 0, false, 0 };
   if (!canMine()) return f;
   if (mineDay != today()) { mineDay = today(); mineToday = 0; }
   if (mineToday < 255) mineToday++;
@@ -3312,8 +3413,9 @@ Pet::MineFind Pet::mineDig() {
     mineShards = s.shards; crystals = s.stones; f.stone = s.stone;
   } else if (k == ML_FOSSIL) {
     fossilDex = (uint16_t)fossilPick((uint8_t)random(255)); f.dex = fossilDex;
-  } else if (k == ML_SEEDS) {
-    if (seedCount < FOOD_STACK_MAX) seedCount++;
+  } else if (k == ML_PART) {                                   // a spare part for the droid bag
+    f.part = partForRoll((uint8_t)random(100), (uint8_t)random(255));
+    if (partBag[f.part] < PART_STACK_MAX) partBag[f.part]++;
   } else if (k == ML_SNACK) {
     if (foodCount[FOOD_ONIGIRI] < FOOD_STACK_MAX) foodCount[FOOD_ONIGIRI]++;
   } else {
@@ -3781,6 +3883,10 @@ void Pet::save() {
   prefs.putUChar("side", playerSide);
   prefs.putChar("algn", playerAlign);
   prefs.putUChar("dprt", fittedPart);
+  prefs.putBytes("pbag", partBag, sizeof(partBag));
+  prefs.putUChar("sabr", saberColour);
+  prefs.putBool("kyb", kyberBoost);
+  prefs.putUInt("qchw", questChoiceWeek);
   prefs.putUChar(SAVE_SCHEMA_KEY, SAVE_SCHEMA);
   prefs.putUChar("cpc", carePace);
   prefs.putUChar("pgam", parentGames);
@@ -4090,6 +4196,12 @@ void Pet::load() {
   setAlignment(prefs.getChar("algn", 0));
   fittedPart = prefs.getUChar("dprt", PART_NONE);
   if (fittedPart != PART_NONE && fittedPart >= PART_COUNT) fittedPart = PART_NONE;
+  memset(partBag, 0, sizeof(partBag));
+  loadBlob(prefs, "pbag", partBag, sizeof(partBag));
+  for (uint8_t &n : partBag) if (n > PART_STACK_MAX) n = PART_STACK_MAX;
+  saberColour = prefs.getUChar("sabr", SABER_NONE); if (saberColour >= SABER_COUNT) saberColour = SABER_NONE;
+  kyberBoost = prefs.getBool("kyb", false);
+  questChoiceWeek = prefs.getUInt("qchw", 0);
   dozeStart = prefs.getUChar("dzs", 21);
   if (dozeStart != 0 && (dozeStart < 21 || dozeStart > 23)) dozeStart = 21;
   carePace = prefs.getUChar("cpc", CARE_PACE_DEFAULT);

@@ -55,6 +55,10 @@ extern float evH, evVY;
 extern bool evAir;
 extern uint32_t evInvUntil;
 bool startWildBattle();
+extern uint32_t btlScanUntil;
+// The Patrol scanner holds taps for 1.6 s; these flows tap at once (patrol_test covers the sweep).
+static bool startPatrol() { bool ok = startWildBattle(); btlScanUntil = 0; return ok; }
+#define startWildBattle() startPatrol()
 void battleTap(int16_t x, int16_t y);
 void startFunPackGame(uint8_t g);
 void mergeSwipe(uint8_t dir);

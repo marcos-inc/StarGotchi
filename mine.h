@@ -1,9 +1,10 @@
 #pragma once
 #include <stdint.h>
 
-// The Mine (map page 3): tap the rock until it breaks. Strong miners break it in fewer taps.
-// A dig costs energy and there are a few a day. The loot: coins, food, seeds, crystal shards
-// (SHARDS_PER_STONE make a crystal, kept to CRYSTAL_MAX) and, rarely, a fossil egg.
+// Kessel (the old Mine, map page 3): tap the rock until it breaks. Strong miners break it in
+// fewer taps. A dig costs energy and there are a few a day. The loot: credits, a ration,
+// spare parts for the droid bag, kyber shards (SHARDS_PER_STONE make a kyber crystal, kept to
+// CRYSTAL_MAX) and, rarely, an ancient egg (ML_FOSSIL keeps the engine's old name).
 // The idea follows Mu-Muu/TamaPoke (MIT, see CREDITS.md); the rules, the numbers and the art are ours.
 //
 // Pure logic with host tests (mine_test.cpp). The ancient-egg species come from dex.h
@@ -30,14 +31,14 @@ static inline uint8_t mineTapsFor(uint8_t type1, uint8_t type2, uint16_t atk) {
   return (uint8_t)base;
 }
 
-enum MineKind : uint8_t { ML_COINS = 0, ML_SHARD, ML_SNACK, ML_SEEDS, ML_FOSSIL };
+enum MineKind : uint8_t { ML_COINS = 0, ML_SHARD, ML_SNACK, ML_PART, ML_FOSSIL };
 
 // roll 0..99
 static inline MineKind mineLootKind(uint8_t roll) {
   if (roll < 3) return ML_FOSSIL;
   if (roll < 28) return ML_SHARD;
   if (roll < 73) return ML_COINS;
-  if (roll < 88) return ML_SEEDS;
+  if (roll < 88) return ML_PART;
   return ML_SNACK;
 }
 

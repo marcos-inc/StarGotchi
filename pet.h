@@ -448,6 +448,23 @@ enum : uint8_t { SIDE_LIGHT = 0, SIDE_DARK = 1 };
 #define ALIGN_START 10     // where it starts, towards the side picked
 #define PART_NONE 0xFF     // no droid part fitted
 #define BRANCH_MAX 4       // most branches one fork can have
+
+// What moves the alignment meter (+ is Light, - is Dark). README "Alignment" lists them.
+#define ALIGN_D_LET_GO 3     // Patrol: the contact is let go
+#define ALIGN_D_RECRUIT (-1) // Patrol: it is recruited (taken in)
+#define ALIGN_D_KO (-2)      // Patrol: it is knocked out
+#define ALIGN_D_NEGLECT (-3) // a care mistake
+#define ALIGN_D_QUEST 5      // a quest's last choice: SPARE is +, STRIKE is -
+#define ALIGN_D_BOSS 1       // a boss-ladder win: towards the side you chose
+enum AlignEvent : uint8_t { AE_LET_GO = 0, AE_RECRUIT, AE_KO, AE_NEGLECT, AE_SPARE, AE_STRIKE, AE_BOSS_WIN, AE_KINDS };
+
+// Spare parts (the droid bag) and kyber crystals (recruits).
+#define PART_STACK_MAX 9     // of each part
+#define KYBER_ATK 3          // the one-off ATK a recruit gets from its first crystal
+#define ALIGN_GRAY 25        // |alignment| below this: the purple (gray) crystal is open
+enum SaberColour : uint8_t { SABER_NONE = 0, SABER_BLUE, SABER_GREEN, SABER_YELLOW, SABER_PURPLE, SABER_RED, SABER_COUNT };
+enum FitResult : uint8_t { FIT_OK = 0, FIT_NONE_LEFT, FIT_NOT_DROID, FIT_WRONG_PART };
+enum KyberResult : uint8_t { KY_OK = 0, KY_NONE_LEFT, KY_NOT_RECRUIT, KY_COLOUR_LOCKED };
 #include "save.h"   // SAVE_SCHEMA, the "sgv" key
 
 enum PetMood : uint8_t { MOOD_HAPPY, MOOD_SAD, MOOD_EATING, MOOD_SLEEPING };
@@ -927,7 +944,7 @@ public:
   uint8_t mineToday = 0, mineShards = 0;
   uint16_t fossilDex = 0;
   bool eggFossil = false;              // the waiting egg is the fossil's (not rerolled by a region change)
-  struct MineFind { MineKind kind; uint8_t coins; uint16_t dex; bool stone; };
+  struct MineFind { MineKind kind; uint8_t coins; uint16_t dex; bool stone; uint8_t part; };
   uint8_t mineDigsLeft() const { return ::mineDigsLeft(mineDay, mineToday, today()); }
   bool canMine() const { return !isEgg() && !sleeping && ceremony == CER_NONE && !atWork() && energy >= MINE_MIN_ENERGY && mineDigsLeft() > 0; }
   uint8_t mineTaps() const;            // taps this companion needs to break a rock
@@ -1300,9 +1317,40 @@ public:
   void setAlignment(int v) { playerAlign = (int8_t)(v < -ALIGN_MAX ? -ALIGN_MAX : v > ALIGN_MAX ? ALIGN_MAX : v); }
   void addAlignment(int delta) { setAlignment((int)playerAlign + delta); }
   bool alignedLight() const { return playerAlign >= 0; }
+  // What moves the meter: one table (alignDelta), one door (alignEvent). A boss win
+  // pulls towards the side the player chose; everything else has a fixed direction.
+  static int8_t alignDelta(uint8_t ev, uint8_t side);
+  void alignEvent(uint8_t ev) { addAlignment(alignDelta(ev, playerSide)); }
   // The droid part fitted for the next upgrade (PART_NAMES in dex.h), 0xFF = none.
   // Per companion: a new arrival starts with none.
   uint8_t fittedPart = PART_NONE;
+  // The spare-parts bag, player-wide: Kessel and knocked-out droid contacts fill it.
+  uint8_t partBag[PART_COUNT] = { 0 };
+  void addPart(uint8_t part);
+  // Does `part` decide a fork anywhere ahead in `species`' line (itself included)?
+  static bool partFits(int16_t species, uint8_t part);
+  // Fit one from the bag to the live droid. A part already fitted goes back in the bag.
+  FitResult fitPart(uint8_t part);
+  // The part a find gives: half the time one this droid's line can use, else any.
+  uint8_t partForRoll(uint8_t roll, uint8_t pick) const;
+  // Kyber crystals (`crystals`, from Kessel): a recruit's saber colour, and once per
+  // companion a small ATK boost. Which colours are open depends on the alignment.
+  uint8_t saberColour = SABER_NONE;   // per companion
+  bool kyberBoost = false;            // per companion: the +KYBER_ATK has been given
+  static bool saberAllowed(uint8_t colour, int8_t align);
+  KyberResult useKyber(uint8_t colour);
+  // The quest's last step asks SPARE or STRIKE (once per finished quest).
+  uint32_t questChoiceWeek = 0;       // questWeek of the last quest whose choice was made
+  bool questChoicePending() const { return questStep >= QUEST_STEPS && questWeek && questChoiceWeek != questWeek; }
+  bool questChoice(bool spare);
+  // Patrol: the sector contacts come from. The one picked on the pill, or with
+  // "all" picked, the companion's own (an egg's: the first sector).
+  uint8_t patrolSector() const;
+  // The class of the live companion (an egg's: what it will hatch into). Care words follow it.
+  uint8_t companionClass() const {
+    int16_t d = isEgg() ? eggTarget : speciesId;
+    return d >= 1 && d <= DEX_COUNT ? DEX_TBL[d].cls : (uint8_t)CLS_CREATURE;
+  }
   uint8_t lowestStat() const { return min(min(fullness, joy), min(energy, hygiene)); }
   PetMood mood() const;
   // progress of the farewell/runaway ceremony, 0..1 (to animate it)

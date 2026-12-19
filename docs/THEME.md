@@ -64,9 +64,21 @@ On first boot you pick a **side** (Light or Dark), then a **class**, then one of
 
 Alignment is player-wide, from **-100 (Dark) to +100 (Light)**. Picking a side starts it at
 +10 or -10 (`ALIGN_START`). Accessors are on `Pet`: `side()`, `alignment()`,
-`setAlignment()` (clamped), `addAlignment()`, `alignedLight()`. Quest choices, how you treat
-your companion and Patrol outcomes move it (thread 6). It decides recruit branches, unlocks
-side-only gear, and gets a page on the player card.
+`setAlignment()` (clamped), `addAlignment()`, `alignedLight()`. What moves it goes through one
+door, `Pet::alignEvent()`, with the amounts in `pet.h` (`ALIGN_D_*`): Patrol LET GO +3, recruit -1,
+knock-out -2, a care mistake -3, a quest's SPARE/STRIKE +-5, a boss win +1 towards your side. It
+decides recruit branches and which kyber colours are open, will unlock side-only gear, and has the
+last page of the player card.
+
+### Care by class
+
+Same four stats, same numbers; the words and icons follow the class (`classtext.h`, one table):
+
+| | Food | Bath | Sleep | Medbay |
+|---|---|---|---|---|
+| Creature | FOOD / eat | WASH | SLEEP | Medbay (BACTA) |
+| Droid | CHARGE (POWER bar) | OIL BATH | REPAIR | repair bay |
+| Recruit | RATIONS | SHOWER | MEDITATE | Medbay (BACTA) |
 
 ### First-boot starters
 
@@ -432,8 +444,9 @@ PALPATINE, LEIA ORGANA.
 
 ### Recruit items (3 tiers per class)
 
-Replace the three ball tiers. Today the firmware shows neutral placeholders (Lure Mk1-3);
-thread 6 splits them by class.
+Replace the three ball tiers. There is **one stock per tier** (`pet.wildBalls`); the item takes
+its name and icon from the CONTACT's class (`recruitItemName()` in `classtext.h`). The shop sells
+them as Recruit Kit I-III.
 
 | Tier | Creature (treats) | Droid (restraining bolts) | Recruit (credits/invites) |
 |---|---|---|---|

@@ -33,6 +33,10 @@ extern Combatant btlFoe, btlYou, btlSquad[7];
 extern bool btlPetIn;
 extern uint32_t fpToastUntil, lastInteract;
 bool startWildBattle();
+extern uint32_t btlScanUntil;
+// The Patrol scanner holds taps for 1.6 s; these flows tap at once (patrol_test covers the sweep).
+static bool startPatrol() { bool ok = startWildBattle(); btlScanUntil = 0; return ok; }
+#define startWildBattle() startPatrol()
 void btlThrowWith(uint8_t kind, uint8_t roll);
 void battleTap(int16_t x, int16_t y);
 void startTrainerBattle(uint8_t idx, bool hard);

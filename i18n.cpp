@@ -60,13 +60,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // foods
     "FOOD", "MEALS", "SWEETS", "DRINKS", "MEDICINE", "SANDWICH", "CURRY", "SOUP", "RICE BALL", "CAKE", "COOKIE", "ICE CREAM", "MILK", "JUICE", "None left: try the shop", "x%u",
     // bath and sleep menus
-    "BATH", "QUICK WASH", "BUBBLE BATH", "SCRUB", "BRUSH", "Rub the dirt off!", "Squeaky clean!", "You need soap", "Buy a brush first", "SLEEP", "BEDTIME", "30 MIN NAP", "LULLABY", "CARE", "SOAP", "BRUSH",
+    "WASH", "QUICK WASH", "BUBBLE BATH", "SCRUB", "BRUSH", "Rub the dirt off!", "Squeaky clean!", "You need soap", "Buy a brush first", "SLEEP", "BEDTIME", "30 MIN NAP", "LULLABY", "CARE", "SOAP", "BRUSH",
     // places, garden, seasonal gifts
-    "GO OUT", "PARK", "MEDBAY", "GARDEN", "WALK", "GO IN", "BACK", "HEAL", "Free today", "Good as new!", "It found %u credits!", "It found a berry!", "A wild %s says hi!", "What a nice walk", "Too tired", "PLANT", "HARVEST", "Buy some seeds", "Growing... %u%%", "SEED", "You picked: %s", "A Halloween gift!", "A Christmas gift!", "Happy New Year!", "A Valentine gift!",
+    "GO OUT", "PARK", "MEDBAY", "GARDEN", "WALK", "GO IN", "BACK", "BACTA", "Free today", "Good as new!", "It found %u credits!", "It found a berry!", "A stray %s says hi!", "What a nice walk", "Too tired", "PLANT", "HARVEST", "Buy some seeds", "Growing... %u%%", "SEED", "You picked: %s", "A Halloween gift!", "A Christmas gift!", "Happy New Year!", "A Valentine gift!",
     // capsules, scenery, trophies, teeth, school, quiz, parents, talk
     "SCENERY", "MEADOW", "BEACH", "FOREST", "VOLCANO", "MOUNTAIN", "SNOW", "GRAVEYARD", "TROPHIES", "New trophy! +10", "100 meals", "50 games", "30 baths", "25 walks", "5 harvests", "1000 credits", "5 hats", "6 decorations", "7-day streak", "Level 20", "10 study times", "14 brushings", "Perfect quiz", "10 capsules", "CAPSULE", "%u left today", "You got: %s!", "2 soaps!", "2 seeds!", "%u credits!", "Come back tomorrow", "BRUSH TEETH", "Sparkly teeth!", "Already brushed twice today", "Tap to brush", "SCHOOL", "STUDY", "MATH", "How long?", "%u min", "Studying...", "Great work! +%u", "Great work!", "STOP", "%u out of 10!", "PARENTS", "Bedtime", "Games a day", "OFF", "Tap to change", "It's bedtime", "Enough games for today", "I'm hungry!", "I need a bath", "I'm sleepy...", "I don't feel well...", "Let's play!", "It's raining!", "It's snowing!", "The garden is ready!", "I love you!", "What a great day!", "Shall we study?",
     // adventures, lake, kitchen, chores, piggy bank, diary, alarm
-    "BERRY PIE", "STEW", "PARFAIT", "LAKE", "ADVENTURE", "KITCHEN", "FISH", "Waiting...", "A bite! Tap now!", "Too soon...", "It got away...", "You caught: %s", "an old boot", "a shell", "a pearl", "Prizes left today: %u", "Just for fun now", "FOREST PATH", "SUNNY BEACH", "MOUNTAIN TRAIL", "VOLCANO CAVE", "OPEN", "%u steps to go", "A chest! %u credits", "It found: %s", "Route complete! +10", "Walk with the ball!", "Missing ingredients", "Tap to stir!", "Ready: %s!", "CHORES", "PIGGY BANK", "DIARY", "Make the bed", "Do homework", "Tidy the room", "Help at home", "Read a little", "Brush my teeth", "Thank you! +4", "Saved", "TAKE OUT", "+%u in %u days", "Save and earn interest every week", "Today", "Yesterday", "Ate %u times", "Played %u games", "Had %u baths", "Went for %u walks", "Went fishing %u times", "Studied %u times", "You did %u chores", "Earned %u credits", "We cooked together", "We went on an adventure", "Won a trophy!", "A rare capsule!", "A quiet day", "ALARM", "ON", "Good morning!", "Tap to stop", "Time for bed!", "20 fish", "First route", "MEDBAY",
+    "BERRY PIE", "STEW", "PARFAIT", "LAKE", "HYPERSPACE", "KITCHEN", "FISH", "Waiting...", "A bite! Tap now!", "Too soon...", "It got away...", "You caught: %s", "an old boot", "a shell", "a pearl", "Prizes left today: %u", "Just for fun now", "TATOOINE RUN", "NABOO RUN", "HOTH RUN", "MUSTAFAR RUN", "OPEN", "%u steps to go", "A cargo pod! %u credits", "It found: %s", "Route done! +10", "Walk to make the jump!", "Missing ingredients", "Tap to stir!", "Ready: %s!", "CHORES", "PIGGY BANK", "DIARY", "Make the bed", "Do homework", "Tidy the room", "Help at home", "Read a little", "Brush my teeth", "Thank you! +4", "Saved", "TAKE OUT", "+%u in %u days", "Save and earn interest every week", "Today", "Yesterday", "Ate %u times", "Played %u games", "Had %u baths", "Went for %u walks", "Went fishing %u times", "Studied %u times", "You did %u chores", "Earned %u credits", "We cooked together", "We jumped to hyperspace", "Won a trophy!", "A rare capsule!", "A quiet day", "ALARM", "ON", "Good morning!", "Tap to stop", "Time for bed!", "20 fish", "First route", "MEDBAY",
     // phase 12 games
     "MEMORY", "SIMON SAYS", "FLAPPY FLIGHT", "TILT MAZE", "Find the pairs", "Repeat the sequence", "Watch...", "Tap to fly", "Tilt the ball or drag",
     // phase 13: hats and the room
@@ -80,11 +80,11 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // phase 17
     "BEACH", "LIBRARY", "MUSIC HALL", "CONTEST", "ARCADE", "JOBS", "CASTLE", "A shell! +1", "No more shells today", "A sandcastle!", "Already built one today", "READ", "Enough reading today", "Enough music today", "BATTLE", "VICTORY", "LULLABY", "ENTER", "Come back next week", "No ribbon this time... +2", "Bronze ribbon! +5", "Silver ribbon! +10", "Gold ribbon! +20", "Outfit, bond and joy count", "CAFE", "FLOWER SHOP", "POST OFFICE", "3 h   +15", "It's at work", "Back at %u:%02u", "Home from work! +15", "More work tomorrow", "MAIL", "No letters", "The quartermaster: 5 credits for you.", "A trader: a free cookie for you!", "A farmer: a seed for your garden.", "A droid: beep boop! (a soap)", "Grandma: 8 credits for your savings.", "A friend: I miss you, let's play!",
     // phase 19
-    "QUEST", "A lost helmet", "A trader's lunch", "A lost egg", "A song for the cantina", "Search the park", "Search the beach", "Ask at the library", "Catch something at the lake", "Cook a dish", "Eat something home-made", "Open an adventure stop", "Visit the Medbay", "Have a bath", "Play a song", "Play a game", "Study at school", "The next step tomorrow", "Quest complete! A new hat", "Trick or treat! A cookie", "A free hot cocoa!", "One year together! +50",
+    "QUEST", "A lost helmet", "A trader's lunch", "A lost egg", "A song for the cantina", "Search the park", "Search the beach", "Ask at the library", "Catch something at the lake", "Cook a dish", "Eat something home-made", "Reach a hyperspace stop", "Visit the Medbay", "Have a bath", "Play a song", "Play a game", "Study at school", "The next step tomorrow", "Quest complete! A new hat", "Trick or treat! A cookie", "A free hot cocoa!", "One year together! +50",
     // the photo album
     "ALBUM", "No photos yet", "Photo saved to the album!", "PHOTO",
     // the Nursery
-    "NURSERY", "A day together: 40 credits", "LEAVE TWO", "Pick two friends", "PAY 40", "That one can't go", "See you tomorrow!", "Come back next week", "Ready in", "TAKE EGG", "An egg! It will be your next", "Your next egg", "GIVE BACK", "Tap again to give it back", "Their egg is at home now", "From the Nursery",
+    "CREATURE PENS", "A day together: 40 credits", "LEAVE TWO", "Pick two friends", "PAY 40", "That one can't go", "See you tomorrow!", "Come back next week", "Ready in", "TAKE EGG", "An egg! It will be your next", "Your next egg", "GIVE BACK", "Tap again to give it back", "Their egg is at home now", "From the pens",
     // Wi-Fi
     "No Wi-Fi yet: set it up on the install page", "Wi-Fi: connecting...", "Clock set by Wi-Fi", "Wi-Fi: could not connect",
     // snow from New York
@@ -115,14 +115,14 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "How mysterious...", "It's snowing!", "Let's build a snowman!", "Snowflakes!", "Snowball fight!", "Snow all the way from New York!",
     "It's cold in New York!", "It's so hot!", "An ice cream, please!", "I need cold water", "Brr, it's cold!", "I need a scarf",
     "Hot cocoa?", "The garden is ready to pick!", "Something yummy grew!", "Let's go harvest!", "Shall we study a bit?", "I love numbers",
-    "Let's do the quiz!", "Let's go to the arcade!", "I want more tickets!", "Shall we beat a record?", "I want a gold insignia!", "An egg is waiting at the Nursery!",
+    "Let's do the quiz!", "Let's go to the arcade!", "I want more tickets!", "Shall we beat a record?", "I want a gold insignia!", "An egg is waiting at the pens!",
     "What will hatch?", "A letter came for us!", "Shall we read the mail?", "Shall we continue our quest?", "One more quest step today!", "I worked hard today!",
     "I earned credits for us", "It's our birthday month!", "Is there cake?", "Thanks for another month together", "Trick or treat!", "Boo! Did I scare you?",
     "I love pumpkins", "Happy holidays!", "Will there be presents?", "I love the lights", "Let's hunt for eggs!", "A colourful egg!",
     "Let's go to the beach!", "Hooray for summer!", "I'll always be with you", "I trust you", "Together we're strong", "You're the best pilot",
     "I feel like I'm about to change...", "Something is happening to me!",
     // phase 31
-    "A bubble bath", "Brush its teeth", "A nap or a lullaby", "Eat a home-cooked dish", "Win %u tickets", "Spin the capsule", "Play the affinity quiz", "Enter the contest", "A walk in the park", "Reach an adventure stop", "Fish %u times", "Play at the beach", "Visit the Medbay", "Cook a dish", "Plant or harvest", "Do %u chores", "Read a book", "Study for a while", "Play a song", "Open a letter", "Save in the piggy bank", "Buy some food", "Buy something", "Decorate its home", "Help with a chore", "Buy at the shop", "Win arcade tickets", "Walk 3000 steps", "The farmer's garden", "A droid's headache", "A big nap", "A birthday party", "A beach day", "It wants to fly", "A night under two moons", "First day at the academy",
+    "A bubble bath", "Brush its teeth", "A nap or a lullaby", "Eat a home-cooked dish", "Win %u tickets", "Spin the capsule", "Play the affinity quiz", "Enter the contest", "A walk in the park", "Reach a hyperspace stop", "Fish %u times", "Play at the beach", "Visit the Medbay", "Cook a dish", "Plant or harvest", "Do %u chores", "Read a book", "Study for a while", "Play a song", "Open a letter", "Save in the piggy bank", "Buy some food", "Buy something", "Decorate its home", "Help with a chore", "Buy at the shop", "Win arcade tickets", "Walk 3000 steps", "The farmer's garden", "A droid's headache", "A big nap", "A birthday party", "A beach day", "It wants to fly", "A night under two moons", "First day at the academy",
     // phase 32
     "Sweep the poop", "Nothing to sweep", "Sweep the poop too!", "+%u clean", "All swept!",
     // phase 32b
@@ -132,7 +132,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // phase 34
     "%s challenges you!", "Insignia %u of 8", "Elite %u of 4", "The final: the sector boss", "FIGHT!", "LATER",
     // phase 35
-    "STEPS", "Today", "Last 7 days", "Steps to reach the boss", "Adventure route", "Total: %u steps", "Ready! Let's fight!", "MTWTFSS", "Every boss beaten!",
+    "STEPS", "Today", "Last 7 days", "Steps to reach the boss", "Hyperspace route", "Total: %u steps", "Ready! Let's fight!", "MTWTFSS", "Every boss beaten!",
     // phase 36
     "Steps done! The challenge comes in %u days", "Steps done! The challenge comes tomorrow",
     // phase 36
@@ -142,13 +142,13 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // phase 43
     "2500 steps! A snack", "5000 steps! A great walk", "10000 steps! Stronger", "Beginner", "Stroller", "Walker", "Hiker", "Trekker", "Route Guide", "Globetrotter", "Trail Ace", "Legend",
     // phase 44
-    "Patrol", "LURES", "Lure Mk1", "Lure Mk2", "Lure Mk3", "A wild %s!", "You caught %s!", "It went to the box.", "%s broke free!", "Team and box are full", "No lures: buy some in the shop", "You found a lure!", "The scanner picks something up!", "Walk %u more steps", "It's asleep right now", "Nothing on the scanner", "Use them on a Patrol",
+    "Patrol", "RECRUIT", "Recruit Kit I", "Recruit Kit II", "Recruit Kit III", "Contact: %s!", "%s joined the squad!", "It went to the box.", "%s broke free!", "Squad and box are full", "No recruit items: try the shop", "Salvage: a recruit item!", "The scanner picks something up!", "Walk %u more steps", "It's asleep right now", "Nothing on the scanner", "Use them on a Patrol",
     // phase 45
-    "Trip", "On a trip", "Back home!", "%s set off on a trip!", "No more trips today", "Too late: try tomorrow", "Call back", "Call it back? No story", "%s went to the river", "and found %u credits!", "%s looked under a bush", "and found a lure!", "%s met %s", "and they shared a snack!", "%s walked through town", "and was given a cookie!", "%s played in a garden", "and found a seed!", "%s splashed in puddles", "and brought home soap!", "%s saw something move", "out on patrol!", "%s climbed a hill", "and found a Lure Mk2!",
+    "Supply run", "On a supply run", "Back home!", "%s left on a supply run!", "No more runs today", "Too late: try tomorrow", "Recall", "Recall it? No story", "%s flew to Mos Eisley", "and earned %u credits!", "%s searched a wreck", "and found a recruit item!", "%s met %s", "and they shared a ration!", "%s stopped at a cantina", "and was given a cookie!", "%s helped a moisture farmer", "and was paid in seeds!", "%s flew through a nebula", "and brought home soap!", "%s picked up a signal", "a new Patrol contact!", "%s traded with Jawas", "and got a Recruit Kit II!",
     // battle damage that stays
     "Needs the Medbay", "HP healed! The rest costs credits",
     // phase 46: new games, swing to throw, the secret game
-    "Merge", "Brick Bash", "Marble Roll", "Loth-cat Run", "Swipe to slide. Same numbers merge!", "Drag or tilt the paddle", "Tilt to roll. Get berries, skip holes", "Tap to jump!", "Swing to throw!", "or tap the screen", "A secret game woke up!", "Tap wake", "Dozes off at", "CARE", "Care pace", "Normal", "Relaxed", "Slow", "Screen-off saver", "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT", "Stadium", "Tournament", "100 m", "Hurdles", "50 m swim", "Long jump", "High jump", "Weights", "Climbing", "Diving", "Skating", "Torch run", "Trail run", "Too tired to compete", "GOLD!", "SILVER", "BRONZE", "NEW RECORD!", "First gold today: +%u credits", "+%u credits", "Best", "Tournament gold",
+    "Merge", "Brick Bash", "Marble Roll", "Loth-cat Run", "Swipe to slide. Same numbers merge!", "Drag or tilt the paddle", "Tilt to roll. Get berries, skip holes", "Tap to jump!", "Swing to send!", "or tap the screen", "A secret game woke up!", "Tap wake", "Dozes off at", "CARE", "Care pace", "Normal", "Relaxed", "Slow", "Screen-off saver", "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT", "Stadium", "Tournament", "100 m", "Hurdles", "50 m swim", "Long jump", "High jump", "Weights", "Climbing", "Diving", "Skating", "Torch run", "Trail run", "Too tired to compete", "GOLD!", "SILVER", "BRONZE", "NEW RECORD!", "First gold today: +%u credits", "+%u credits", "Best", "Tournament gold",
     // Mega Evolution
 
     // swap the companion with a party member
@@ -156,7 +156,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // battery saver
     "Battery saver", "Auto", "Always", "Normal", "Saving", "Critical", "%d%% %d.%02dV  %s",
     // the mine
-    "Mine", "TAP THE ROCK!", "Digs left: %u", "Shards %u/10", "Too tired to dig", "No digs left today", "A crystal shard!", "Ten shards: a crystal!", "A fossil! %s egg next",
+    "Kessel", "TAP THE ROCK!", "Digs left: %u", "Kyber %u/10", "Too tired to dig", "No digs left today", "A kyber shard!", "Ten shards: a kyber crystal!", "An ancient egg! %s next",
     // training fruits
     "Power Fruit", "Guard Fruit", "Swift Fruit", "Training +%u", "Already at its best",
     // screen timeout and standby clock
@@ -179,6 +179,14 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CHOOSE YOUR SIDE", "LIGHT SIDE", "DARK SIDE", "Jedi, rebels and heroes", "Sith, the Empire and rogues",
     "WHO WILL YOU RAISE?", "CREATURE", "DROID", "RECRUIT",
     "grows up", "gets upgraded", "earns its rank",
+    // thread 6: care, the Medbay and the pens by class (classtext.h picks the variant)
+    "Charging...", "Rations down!", "POWER", "RATIONS", "Low on power!", "Needs oil!", "Needs a shower!", "CHARGE", "RATIONS", "OIL BATH", "SHOWER", "QUICK OIL", "QUICK RINSE", "OIL SOAK", "HOT SHOWER", "REPAIR", "MEDITATE", "SHUT DOWN", "MEDITATE", "Oiled up!", "Fresh and clean!", "REPAIR BAY", "Needs the repair bay", "REPAIR", "Fully repaired!", "DROID WORKSHOP",
+    // thread 6: Patrol, recruit items (one stock per tier, named by the contact class)
+    "Womp Jerky", "Nerf Steak", "Krayt Pearl", "Scrap Bolt", "Restraining Bolt", "Master Bolt", "Credit Chit", "Holo-Invite", "Holocron Invite", "Distress call: %s!", "Target acquired: %s!", "%s is safe with you!", "%s is captured!", "Scanning...", "LET GO", "You let it go", "Alignment %+d",
+    // thread 6: the alignment page, the quest choice, the GEAR card page, Kessel
+    "ALIGNMENT", "SITH", "DARK", "GRAY", "LIGHT", "JEDI", "Patrols, quests, care and bosses move it", "Recruits grow Light or Dark from it", "SPARE", "STRIKE", "The end: spare or strike?", "GEAR", "SPARE PARTS", "FITTED", "Tap a part to fit it", "Wrong part for this droid", "Part fitted!", "No parts: dig on Kessel", "KYBER CRYSTAL", "Crystals %u  Shards %u/10", "Tap a colour to use a crystal", "Saber colour set! ATK up", "Saber colour set!", "Your alignment forbids it", "No crystals: dig on Kessel", "Parts and kyber are for droids and recruits", "BLUE", "GREEN", "YELLOW", "PURPLE", "RED", "Spare part: %s", "Saber: %s",
+    // thread 6: the pens tile on the map (round bezel: short)
+    "PENS", "WORKSHOP",
   }
 };
 

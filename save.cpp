@@ -102,6 +102,8 @@ const SaveField SAVE_FIELDS[] = {
   // carried in a backup (see isLocalKey)
   // StarGotchi v1: crystals, the side, the alignment, the fitted droid part, the schema
   { "cry", SK_U8 }, { "side", SK_U8 }, { "algn", SK_I8 }, { "dprt", SK_U8 }, { "sgv", SK_U8 },
+  // thread 6: the spare-parts bag, the saber colour, the kyber boost, the quest choice
+  { "pbag", SK_BYTES }, { "sabr", SK_U8 }, { "kyb", SK_BOOL }, { "qchw", SK_U32 },
   { SAVE_CUT_KEY, SK_BOOL }, { SAVE_RECOVERED_KEY, SK_U16 },
 };
 const uint16_t SAVE_FIELD_COUNT = sizeof(SAVE_FIELDS) / sizeof(SAVE_FIELDS[0]);

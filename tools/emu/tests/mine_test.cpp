@@ -26,7 +26,7 @@ int main() {
   // the loot table by roll
   int cnt[5] = { 0 };
   for (int r = 0; r < 100; r++) cnt[mineLootKind((uint8_t)r)]++;
-  ck(cnt[ML_FOSSIL] == 3 && cnt[ML_SHARD] == 25 && cnt[ML_COINS] == 45 && cnt[ML_SEEDS] == 15 && cnt[ML_SNACK] == 12, "loot odds: 3 % fossil, 25 % shard, 45 % coins, 15 % seeds, 12 % snack");
+  ck(cnt[ML_FOSSIL] == 3 && cnt[ML_SHARD] == 25 && cnt[ML_COINS] == 45 && cnt[ML_PART] == 15 && cnt[ML_SNACK] == 12, "loot odds: 3 % fossil, 25 % shard, 45 % coins, 15 % spare parts, 12 % snack");
   bool coinsOk = true; for (int r = 0; r < 256; r++) { int c = mineCoinsFor((uint8_t)r); if (c < 2 || c > 5) coinsOk = false; }
   ck(coinsOk, "a coin find is 2 to 5 coins");
 

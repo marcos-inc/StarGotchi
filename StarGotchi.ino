@@ -26,6 +26,8 @@
 #define RING_HOME
 #endif
 #include "species.h"
+#include "mechicons.h"   // care by class, recruit items, scanner, kyber, parts (tools/gen_mech_icons.py)
+#include "classtext.h"   // the care words by class, recruit item names, saber colours
 #include "dex.h"
 #include "types.h"
 #include "moves.h"
@@ -69,7 +71,7 @@
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
 extern PaintedScene gPainted;   // the painted picture on screen (drawPainted)
 
-#define FW_VERSION "0.1-stargotchi"
+#define FW_VERSION "0.2-stargotchi"
 #define PET_CRY_GAP_MS 6000  // minimum time between cries from petting
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
@@ -225,7 +227,7 @@ enum : uint8_t { KB_PET = 0, KB_TRAINER };
 uint8_t kbTarget = KB_PET;          // keyboard for renaming the creature
 char nameBuf[12] = "";
 uint8_t nameLen = 0;
-#define CARD_PAGES 4   // profile, stats, moves, progress -- medals moved to
+#define CARD_PAGES 5   // profile, stats, moves, progress, gear -- medals moved to
                        // the player card, where the totals already live
 uint8_t cardPage = 0;         // 0 profile, 1 stats+medals
 // Menu overlay: opened by tapping the pet's name on the main screen. The
@@ -723,7 +725,8 @@ bool playerOpen = false;
 // one page, and the page you are on IS the region -- no extra control needed,
 // and horizontal paging already works everywhere else.
 uint8_t playerPage = 0;
-#define PLAYER_PAGES (GYM_REGIONS + 1)
+#define PLAYER_PAGES (GYM_REGIONS + 2)   // a ladder a sector, the medals, the alignment
+#define PLAYER_PAGE_ALIGN (GYM_REGIONS + 1)
 #define playerBadgeRegion (playerPage % GYM_REGIONS)
 uint8_t gymPage = 0;
 #define GYM_ROWS 5
@@ -910,6 +913,23 @@ Btn buttons[BTN_COUNT] = {
 };
 #endif
 static inline bool uiButtonShown(int i) { return buttons[i].cx >= 0; }
+// The care icons follow the companion's class (classtext.h has the words): a droid's FOOD is a
+// power cell, its BATH an oil can, its LIGHT a wrench; a recruit's a ration, a shower, meditation.
+const char *const *btnIcon(int i) {
+  static const char *const *const CARE_ICON[CLS_COUNT][3] = {
+    { SPR_ICON_FOOD, SPR_ICON_LIGHT, SPR_ICON_CLEAN },
+    { SPR_ICON_CHARGE, SPR_ICON_WRENCH, SPR_ICON_OILCAN },
+    { SPR_ICON_RATION, SPR_ICON_MEDITATE, SPR_ICON_SHOWER },
+  };
+  uint8_t cls = pet.companionClass();
+  if (cls >= CLS_COUNT) cls = CLS_CREATURE;
+  if (i == BTN_FOOD) return CARE_ICON[cls][0];
+  if (i == BTN_LIGHT) return CARE_ICON[cls][1];
+  if (i == BTN_BATH) return CARE_ICON[cls][2];
+  return buttons[i].icon;
+}
+// The word for the live companion's class (classtext.h).
+static inline const char *TC(StrId s) { return T(classStr(s, pet.companionClass())); }
 #define BTN_HALF 26  // 52x52 button
 #define BTN_HIT 30   // touch radius: about half the spacing, so neighbours never share a tap
 
@@ -2947,7 +2967,7 @@ void onTap(int16_t x, int16_t y) {
         return;
       }
       sfxPlay(SFX_TAP);
-      if (!fitToFight()) { sfxPlay(SFX_DENY); fpShowToast(S_NEEDS_CENTER, UI_BAR_WARN); return; }
+      if (!fitToFight()) { sfxPlay(SFX_DENY); fpShowToast(classStr(S_NEEDS_CENTER, pet.companionClass()), UI_BAR_WARN); return; }
       gymOpen = false;
       pickTrainer = idx;
       pickHard = gymHard;
@@ -3065,6 +3085,9 @@ void onTap(int16_t x, int16_t y) {
       choiceKind = 3; choiceUntil = millis() + 12000;
     }
 #endif
+    else if (cardPage == 4 && cardGearTap(x, y)) {
+      // a part fitted or a crystal used: the card stays open
+    }
     else if (cardPage == 2) {
       for (int i = 0; i < MOVE_SLOTS; i++) {   // tap a slot to change it
         int ry = MOVE_ROW_Y(i);
@@ -3135,6 +3158,17 @@ void onTap(int16_t x, int16_t y) {
   if (missionsOpen) {                                       // the tabs: missions | adventure
     int tab = missionTabHit(x, y);
     if (tab >= 0) { questView = tab == 1; sfxPlay(SFX_TAP); return; }
+    if (questView) {
+      int qc = questChoiceHit(x, y);
+      if (qc) {
+        bool spare = qc == 1;
+        pet.questChoice(spare);
+        sfxPlay(spare ? SFX_HEART : SFX_HIT);
+        fpShowToast(S_ALIGN_SHIFT_FMT, UI_BAR_OK);
+        snprintf(fpToastText, sizeof(fpToastText), T(S_ALIGN_SHIFT_FMT), (int)Pet::alignDelta(spare ? AE_SPARE : AE_STRIKE, pet.side()));
+        return;
+      }
+    }
   }
   if (missionsOpen || walletOpen) { missionsOpen = walletOpen = false; return; }
   if (hatPadTap(x, y)) return;
@@ -7406,7 +7440,7 @@ void startTrainerBattle(uint8_t idx, bool hard) {
   // size cap on top, plus a smarter AI and better opposing IVs.
   buildSquad(top, hard ? tr.count : TRAINER_TEAM_MAX, squadMask);
   if (!btlSquadN) {
-    if (!fitToFight()) { sfxPlay(SFX_DENY); fpShowToast(S_NEEDS_CENTER, UI_BAR_WARN); }
+    if (!fitToFight()) { sfxPlay(SFX_DENY); fpShowToast(classStr(S_NEEDS_CENTER, pet.companionClass()), UI_BAR_WARN); }
     return;
   }
   btlTrainer = (int8_t)idx;
@@ -7493,27 +7527,42 @@ void startBattle(int16_t dex, uint8_t lvl) { startBattleAs(dex, lvl, false, null
 
 // ---------- wild encounters (phase 44) ----------
 // The rules are in wild.h. Only a species with sprites on the card can appear.
-static bool wildSpeciesOk(int16_t d) {
+bool wildSpeciesOk(int16_t d) {
   return regionAvailable(regionOfDex(d)) && (!thumbs.loaded || thumbs.get(d));
 }
 
-// The Tall Grass tile. Says why and uses nothing if it cannot start.
+// Patrol: the scanner sweep plays over the battle for this long before it can be touched.
+#define PATROL_SCAN_MS 1600
+uint32_t btlScanUntil = 0;
+
+// The species a Patrol contact is: from the patrol sector (Pet::patrolSector), and only
+// if that sector has nobody at all to show, from any sector on the card. wild_test drives it.
+int16_t patrolPick(uint8_t tier, uint32_t roll) {
+  uint8_t r = pet.patrolSector();
+  uint16_t lo = REGIONS[r].lo, hi = REGIONS[r].hi;
+  int16_t dex = wildPickSpecies(lo, hi, tier, roll, wildSpeciesOk);
+  if (!dex) dex = wildPickSpecies(lo, hi, R_COMUN, roll, wildSpeciesOk);
+  if (!dex) dex = wildPickSpecies(lo, hi, R_EVO, roll, wildSpeciesOk);
+  if (!dex) dex = wildPickSpecies(1, DEX_COUNT, tier, roll, wildSpeciesOk);
+  if (!dex) dex = wildPickSpecies(1, DEX_COUNT, R_COMUN, roll, wildSpeciesOk);
+  if (!dex) dex = wildPickSpecies(1, DEX_COUNT, R_EVO, roll, wildSpeciesOk);
+  return dex;
+}
+
+// The Patrol tile (the old Tall Grass). Says why and uses nothing if it cannot start.
 bool startWildBattle() {
   if (pet.isEgg() || pet.ceremony != CER_NONE || pet.awaitingStarter()) { sfxPlay(SFX_DENY); return false; }
   if (pet.sleeping) { sfxPlay(SFX_DENY); fpShowToast(S_WILD_ASLEEP, UI_BAR_WARN); return false; }
   if (fpBlockedBySick()) return false;
-  if (!fitToFight()) { sfxPlay(SFX_DENY); fpShowToast(S_NEEDS_CENTER, UI_BAR_WARN); return false; }
+  if (!fitToFight()) { sfxPlay(SFX_DENY); fpShowToast(classStr(S_NEEDS_CENTER, pet.companionClass()), UI_BAR_WARN); return false; }
   if (!pet.wildCount()) {
     sfxPlay(SFX_DENY);
     fpShowToast(S_WILD_WALK_FMT, UI_BAR_WARN);
     fpToastNum = (int16_t)pet.wildStepsLeft();
     return false;
   }
-  uint16_t lo = 1, hi = DEX_COUNT;   // every region with its sprite pack on the card (wildSpeciesOk filters)
   uint8_t tier = wildTierForRoll((uint8_t)random(100));
-  int16_t dex = wildPickSpecies(lo, hi, tier, (uint32_t)random(100000), wildSpeciesOk);
-  if (!dex) dex = wildPickSpecies(lo, hi, R_COMUN, (uint32_t)random(100000), wildSpeciesOk);
-  if (!dex) dex = wildPickSpecies(lo, hi, R_EVO, (uint32_t)random(100000), wildSpeciesOk);
+  int16_t dex = patrolPick(tier, (uint32_t)random(100000));
   if (!dex) { sfxPlay(SFX_DENY); fpShowToast(S_WILD_NONE, UI_BAR_WARN); return false; }
   uint8_t lv = pet.level(), lmin = wildLevelMin(lv), lmax = wildLevelMax(lv, MAX_LEVEL);
   uint8_t foeLv = (uint8_t)(lmin + random(lmax - lmin + 1));
@@ -7526,7 +7575,8 @@ bool startWildBattle() {
   if (!startBattleAs(dex, foeLv, shiny, ivs)) { sfxPlay(SFX_DENY); return false; }
   pet.wildSpend();
   btlWild = true;
-  btlSay(T(S_WILD_APPEARS), btlFoe.name);
+  btlScanUntil = millis() + PATROL_SCAN_MS;          // the scanner sweep first
+  btlSay(T(pet.side() == SIDE_DARK ? S_PATROL_HUNT : S_PATROL_RESCUE), btlFoe.name);   // Light rescues, Dark hunts
   return true;
 }
 
@@ -7571,8 +7621,8 @@ void drawTripTale() {
   const uint8_t *th = t == TALE_FRIEND && pet.tripFriend > 0 ? thumbs.get(pet.tripFriend) : nullptr;
   if (th) drawThumb(th, CX - 40, 156, 2, false);
   else {
-    const char *const *ic = t == TALE_BALL ? SPR_BALLS[0] : t == TALE_GREAT ? SPR_BALLS[1] : t == TALE_COOKIE ? SPR_FOODS[FOOD_COOKIE]
-                          : t == TALE_SEED ? SPR_PLACE_SEED : t == TALE_SOAP ? SPR_CARE_SOAP : t == TALE_GRASS ? SPR_PLACE_GRASS
+    const char *const *ic = t == TALE_BALL ? SPR_RECRUIT_ITEM[pet.companionClass()][0] : t == TALE_GREAT ? SPR_RECRUIT_ITEM[pet.companionClass()][1] : t == TALE_COOKIE ? SPR_FOODS[FOOD_COOKIE]
+                          : t == TALE_SEED ? SPR_PLACE_SEED : t == TALE_SOAP ? SPR_CARE_SOAP : t == TALE_GRASS ? SPR_PLACE_SCANNER
                           : t == TALE_FRIEND ? SPR_ICON_MISSION : SPR_ICON_COIN;
     drawMap(ic, 16, CX - 32, 164, 4, false);
   }
@@ -7619,8 +7669,10 @@ void btlThrowWith(uint8_t kind, uint8_t roll) {
   btlCommitHp();
   audioMusic(MUS_VICTORY);
   sfxPlay(SFX_MEDAL);
-  btlSay(T(S_WILD_CAUGHT), btlFoe.name);
+  btlSay(T(pet.side() == SIDE_DARK ? S_PATROL_CAPTURED : S_PATROL_RESCUED), btlFoe.name);
   if (!toTeam) btlSay("%s", T(S_WILD_TO_BOX));
+  pet.alignEvent(AE_RECRUIT);
+  btlSay(T(S_ALIGN_SHIFT_FMT), (int)Pet::alignDelta(AE_RECRUIT, pet.side()));
 }
 
 // The guest's whole turn: copy in what the host resolved and play the same
@@ -7810,6 +7862,7 @@ static void btlResolve(uint8_t yourMove) {
     btlCommitHp();
     btlNewBadge = false;
     btlTrainGain = 0;
+    if (btlWon && btlTrainer >= 0) pet.alignEvent(AE_BOSS_WIN);   // serving your side pulls you towards it
     if (btlWon && btlTrainer >= 0 && !pet.hasBadge(btlRegion, btlTrainer, btlHard)) {
       pet.winBadge(btlRegion, btlTrainer, btlHard);
       btlNewBadge = true;
@@ -7833,9 +7886,19 @@ static void btlResolve(uint8_t yourMove) {
     if (btlLink) { btlSay("%s", btlWon ? T(S_BTL_WIN) : T(S_BTL_LOSE)); return; }
     if (btlWon && btlTrainer >= 0) { btlWinUntil = millis() + 60000; return; }
     btlSay("%s", btlWon ? T(S_BTL_WIN) : T(S_BTL_LOSE));
-    if (btlWon && btlWild && random(100) < WILD_DROP_PCT) {
-      pet.addBall(0);
-      btlSay("%s", T(S_WILD_DROP));
+    if (btlWon && btlWild) {                    // knocked out: the hunt's way, and it pulls Dark
+      pet.alignEvent(AE_KO);
+      btlSay(T(S_ALIGN_SHIFT_FMT), (int)Pet::alignDelta(AE_KO, pet.side()));
+      if (random(100) < WILD_DROP_PCT) {
+        if (DEX_TBL[btlFoe.dex].cls == CLS_DROID) {   // a droid leaves a spare part behind
+          uint8_t part = pet.partForRoll((uint8_t)random(100), (uint8_t)random(255));
+          pet.addPart(part);
+          btlSay(T(S_MINE_PART_FMT), PART_NAMES[part]);
+        } else {
+          pet.addBall(0);
+          btlSay("%s", T(S_WILD_DROP));
+        }
+      }
     }
   }
 }
@@ -7991,8 +8054,37 @@ void renderWin() {
   gfx->flush();
 }
 
+// The ship's scanner, before a Patrol contact shows itself: a radar disc, a beam that
+// sweeps round leaving a fading trail, and a blip that the beam finds and locks on to.
+static void drawPatrolScan(uint32_t now) {
+  uint32_t left = timeOn(now, btlScanUntil) ? btlScanUntil - now : 0;
+  uint32_t el = left > PATROL_SCAN_MS ? 0 : PATROL_SCAN_MS - left;
+  const uint16_t BG = C565(4, 14, 10), RIM = C565(60, 200, 110), DIM = C565(20, 80, 46);
+  gfx->fillScreen(RGB565_BLACK);
+  gfx->fillCircle(CX, CY, 168, BG);
+  for (int r = 42; r <= 168; r += 42) gfx->drawCircle(CX, CY, r, r == 168 ? RIM : DIM);
+  gfx->drawFastHLine(CX - 168, CY, 336, DIM);
+  gfx->drawFastVLine(CX, CY - 168, 336, DIM);
+  float a0 = el * 0.0062f;                                  // about one turn a second
+  for (int k = 14; k >= 0; k--) {                           // the trail, faint to bright
+    float a = a0 - k * 0.045f;
+    uint16_t col = lerp565(BG, RIM, (uint8_t)(15 - k), 15);
+    gfx->drawLine(CX, CY, CX + (int)(cosf(a) * 164), CY + (int)(sinf(a) * 164), col);
+  }
+  // the contact: found at 55 %, then it pulses where the beam left it
+  const int bx = CX + 78, by = CY - 52;
+  if (el > PATROL_SCAN_MS * 55 / 100) {
+    int pr = 6 + (int)((el / 90) % 4);
+    gfx->fillCircle(bx, by, 6, UI_WHITE);
+    gfx->drawCircle(bx, by, pr + 6, RIM);
+    gfx->drawCircle(bx, by, pr + 12, DIM);
+  }
+  uiTextFit(UIF_SMALL, CX, 410, T(S_SCANNING), RIM, 1, 260);
+}
+
 void renderBattle() {
   if (btlWinUntil) { renderWin(); return; }
+  if (btlWild && timeOn(millis(), btlScanUntil)) { drawPatrolScan(millis()); gfx->flush(); return; }
   if (btlMenu == 5) {                     // waiting for a swing: no ball is spent if it never comes
     if (gMotion.takeSwing()) btlThrowWith(btlSwingKind, (uint8_t)random(100));
     else if (timeUp(millis(), btlSwingUntil)) btlMenu = 4;
@@ -8055,7 +8147,7 @@ void renderBattle() {
       gfx->drawRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H, 10, UI_INK);
       uiText(UIF_SMALL, CX, BTL_GRID_Y + 28, T(S_FIGHT), UI_INK, 1);
     }
-    const char *low[2] = { T(S_BTL_SWITCH), T(S_BTL_RUN) };
+    const char *low[2] = { T(S_BTL_SWITCH), T(btlWild ? S_LET_GO : S_BTL_RUN) };
     for (int i = 0; i < 2; i++) {
       int x = BTL_CELL_X(i + 2), y = BTL_CELL_Y(i + 2);
       gfx->fillRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, UI_TRACK_TEXT);
@@ -8064,22 +8156,22 @@ void renderBattle() {
     }
   } else if (btlMenu == 4) {             // which ball
     drawBtlBack();
-    static const StrId BALL_NAME[WILD_BALL_KINDS] = { S_BALL_POKE, S_BALL_GREAT, S_BALL_ULTRA };
+    uint8_t fcls = DEX_TBL[btlFoe.dex].cls;   // the items take the contact's class: treats, bolts, invites
     for (uint8_t i = 0; i < WILD_BALL_KINDS; i++) {
       int x = BTL_CELL_X(i), y = BTL_CELL_Y(i);
       bool have = pet.wildBalls[i] > 0;
       gfx->fillRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, have ? UI_BG_DAY : UI_TRACK_TEXT);
       gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, have ? UI_INK : 0x8410);
-      drawMap(SPR_BALLS[i], 16, x + 4, y + 6, 2, false);
+      drawMap(SPR_RECRUIT_ITEM[fcls % CLS_COUNT][i], 16, x + 4, y + 6, 2, false);
       char c[8];
       snprintf(c, sizeof(c), "x%u", (unsigned)pet.wildBalls[i]);
-      uiTextFit(UIF_TINY, x + 40, y + 19, T(BALL_NAME[i]), have ? UI_INK : 0x8410, 0, BTL_CELL_W - 46);
+      uiTextFit(UIF_TINY, x + 40, y + 19, T(recruitItemName(fcls, i)), have ? UI_INK : 0x8410, 0, BTL_CELL_W - 46);
       uiText(UIF_TINY, x + 40, y + 37, c, have ? UI_INK : 0x8410, 0);
     }
   } else if (btlMenu == 5) {             // the swing window
     gfx->fillRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H * 2 + 14, 12, UI_WHITE);
     gfx->drawRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H * 2 + 14, 12, UI_INK);
-    drawMap(SPR_BALLS[btlSwingKind < WILD_BALL_KINDS ? btlSwingKind : 0], 16, BTL_GRID_X + 18, BTL_GRID_Y + 12, 3, false);
+    drawMap(SPR_RECRUIT_ITEM[DEX_TBL[btlFoe.dex].cls % CLS_COUNT][btlSwingKind < WILD_BALL_KINDS ? btlSwingKind : 0], 16, BTL_GRID_X + 18, BTL_GRID_Y + 12, 3, false);
     uiTextFit(UIF_SMALL, BTL_GRID_X + 200, BTL_GRID_Y + 38, T(S_SWING_THROW), UI_INK, 1, 230);
     uiTextFit(UIF_SMALL, BTL_GRID_X + 200, BTL_GRID_Y + 64, T(S_SWING_OR_TAP), UI_TRACK_TEXT, 1, 230);
     uint32_t nowS = millis(), leftS = timeOn(nowS, btlSwingUntil) ? btlSwingUntil - nowS : 0;
@@ -8089,7 +8181,7 @@ void renderBattle() {
     gfx->fillRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H, 10, UI_BG_DAY);
     gfx->drawRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H, 10, UI_INK);
     char q[24];
-    snprintf(q, sizeof(q), "%s?", T(S_BTL_RUN));
+    snprintf(q, sizeof(q), "%s?", T(btlWild ? S_LET_GO : S_BTL_RUN));
     uiText(UIF_SMALL, CX, BTL_GRID_Y + 28, q, UI_INK, 1);
     const char *yn[2] = { T(S_YES), T(S_NO) };
     for (int i = 0; i < 2; i++) {
@@ -8223,6 +8315,11 @@ static bool btlBackTap(int16_t x, int16_t y) {
 // another device the peer is told, so it does not sit waiting for a move that
 // will never come.
 static void btlRun() {
+  if (btlWild && !btlOver) {                  // a Patrol contact let go: the Light side's way
+    pet.alignEvent(AE_LET_GO);
+    fpShowToast(S_LET_GO_DONE, UI_BAR_OK);
+    snprintf(fpToastText, sizeof(fpToastText), "%s  %+d", T(S_LET_GO_DONE), (int)Pet::alignDelta(AE_LET_GO, pet.side()));
+  }
   btlCommitHp();
   sfxPlay(SFX_DENY);
   btlFreeSprites();
@@ -8233,6 +8330,7 @@ static void btlRun() {
 }
 
 void battleTap(int16_t x, int16_t y) {
+  if (btlWild && timeOn(millis(), btlScanUntil)) return;   // the scanner is still sweeping
   if (btlWinUntil) {          // dismiss the win screen and leave the fight
     btlWinUntil = 0;
     btlFreeSprites();
@@ -8447,10 +8545,63 @@ static void renderPlayerMedals() {
   uiTextFit(UIF_SMALL, CX, 350, tot, UI_TRACK_TEXT, 1, 300);
 }
 
+// The recruit fork ahead of the live companion (itself or a later stage), and what the
+// alignment would make of it today. 0 when there is none: not a recruit, or past its fork.
+int16_t alignForkAhead(int16_t *target) {
+  if (pet.isEgg()) return 0;
+  int16_t cur = pet.speciesId;
+  for (int guard = 0; cur >= 1 && cur <= DEX_COUNT && guard < 6; guard++) {
+    if (DEX_TBL[cur].cls != CLS_RECRUIT) return 0;
+    for (uint8_t i = 0; i < BRANCH_COUNT; i++)
+      if (BRANCH_TBL[i].from == cur && BRANCH_TBL[i].kind == BR_ALIGN) { *target = pet.branchPick(cur); return cur; }
+    cur = DEX_TBL[cur].evolvesTo;
+  }
+  return 0;
+}
+
+// The alignment page: the side picked, the meter from Dark (red) to Light (blue), its band,
+// and for a recruit with a fork ahead, what it would grow into today.
+#define ALIGN_BAR_X 83
+#define ALIGN_BAR_W 300
+#define ALIGN_BAR_Y 214
+void renderPlayerAlign() {
+  int8_t a = pet.alignment();
+  uiTextFit(UIF_MID, CX, 70, T(S_ALIGN_TITLE), UI_INK, 1, 260);
+  uiTextFit(UIF_SMALL, CX, 108, T(pet.side() == SIDE_DARK ? S_SIDE_DARK : S_SIDE_LIGHT), UI_TRACK_TEXT, 1, 260);
+  const uint16_t RED = C565(200, 48, 60), GRAY = C565(150, 150, 160), BLUE = C565(80, 160, 240);
+  char n[8];
+  snprintf(n, sizeof(n), "%+d", (int)a);
+  uint16_t tone = a < -ALIGN_GRAY ? RED : a >= ALIGN_GRAY ? BLUE : GRAY;
+  uiText(UIF_BIG, CX - 60, 172, n, tone, 1);
+  uiTextFit(UIF_MID, CX + 60, 172, T(alignBand(a)), tone, 1, 140);
+  for (int x = 0; x < ALIGN_BAR_W; x++) {                  // red .. gray .. blue
+    int half = ALIGN_BAR_W / 2;
+    uint16_t c = x < half ? lerp565(RED, GRAY, x, half) : lerp565(GRAY, BLUE, x - half, half);
+    gfx->drawFastVLine(ALIGN_BAR_X + x, ALIGN_BAR_Y, 22, c);
+  }
+  gfx->drawRoundRect(ALIGN_BAR_X - 2, ALIGN_BAR_Y - 2, ALIGN_BAR_W + 4, 26, 6, UI_INK);
+  int mx = ALIGN_BAR_X + (int)(a + ALIGN_MAX) * (ALIGN_BAR_W - 1) / (2 * ALIGN_MAX);
+  gfx->fillTriangle(mx - 9, ALIGN_BAR_Y - 14, mx + 9, ALIGN_BAR_Y - 14, mx, ALIGN_BAR_Y - 2, UI_INK);
+  gfx->fillRect(mx - 1, ALIGN_BAR_Y, 3, 22, UI_INK);
+  uiText(UIF_TINY, ALIGN_BAR_X, ALIGN_BAR_Y + 44, T(S_ALIGN_DARK), RED, 0);
+  uiText(UIF_TINY, ALIGN_BAR_X + ALIGN_BAR_W, ALIGN_BAR_Y + 44, T(S_ALIGN_LIGHT), BLUE, 2);
+  int16_t to = 0;
+  char l[48];
+  int16_t fork = alignForkAhead(&to);
+  if (fork && to > 0) {
+    snprintf(l, sizeof(l), "%s > %s", DEX_TBL[fork].name, DEX_TBL[to].name);
+    uiTextFit(UIF_SMALL, CX, 300, l, UI_INK, 1, 300);
+  } else {
+    uiTextFit(UIF_TINY, CX, 300, T(S_ALIGN_BRANCH), UI_INK, 1, 300);
+  }
+  uiTextFit(UIF_TINY, CX, 334, T(S_ALIGN_HINT), UI_TRACK_TEXT, 1, 300);
+}
+
 void renderPlayer() {
   gfx->fillScreen(RGB565_BLACK);
   fillPageBg(UI_BG_DAY);
   if (playerPage < GYM_REGIONS) renderPlayerBadges();
+  else if (playerPage == PLAYER_PAGE_ALIGN) renderPlayerAlign();
   else renderPlayerMedals();
 
   for (uint8_t i = 0; i < PLAYER_PAGES; i++) {
@@ -9256,12 +9407,124 @@ void renderCardProgress() {
   uiTextFit(UIF_SMALL, CX, 326, ms, pet.careMistakes > 0 ? UI_BAR_BAD : UI_INK, 1, 300);
 }
 
+// ---------- the GEAR page (card page 5): spare parts for a droid, kyber for a recruit ----------
+#define GEAR_CELL_W 150
+#define GEAR_CELL_H 36
+#define GEAR_X(c) ((c) ? CX + 5 : CX - 155)
+#define GEAR_Y(r) (86 + (r) * 42)
+#define KYB_Y 240
+#define KYB_X(i) (CX + ((i) - 2) * 66)
+StrId gearMsg = S_FIT_HINT;
+uint32_t gearMsgUntil = 0;
+
+static void drawSaber(int x, int y, uint8_t colour) {
+  gfx->fillRoundRect(x, y - 7, 56, 14, 4, C565(150, 150, 160));     // the hilt
+  gfx->fillRect(x + 12, y - 7, 4, 14, C565(60, 60, 70));
+  gfx->fillRect(x + 28, y - 7, 4, 14, C565(60, 60, 70));
+  if (colour == SABER_NONE || colour >= SABER_COUNT) return;
+  uint16_t c = SABER_RGB[colour];
+  gfx->fillRoundRect(x + 56, y - 8, 190, 16, 8, lerp565(c, UI_WHITE, 2, 8));   // the glow
+  gfx->fillRoundRect(x + 58, y - 4, 184, 8, 4, UI_WHITE);                    // the white core
+}
+
+void renderCardGear() {
+  uint8_t cls = pet.companionClass();
+  uint32_t now = millis();
+  bool msg = timeOn(now, gearMsgUntil);
+  if (pet.isEgg() || cls == CLS_CREATURE) {
+    uiTextFit(UIF_MID, CX, 70, T(S_GEAR_TITLE), UI_INK, 1, 260);
+    uiTextFit(UIF_TINY, CX, 150, T(S_GEAR_CREATURE), UI_INK, 1, 330);
+    char b[40];
+    snprintf(b, sizeof(b), T(S_KYBER_FMT), (unsigned)pet.crystals, (unsigned)pet.mineShards);
+    drawMap(SPR_ICON_KYBER, 16, CX - 120, 196, 2, false);
+    uiTextFit(UIF_SMALL, CX + 10, 222, b, UI_INK, 1, 230);
+    unsigned parts = 0;
+    for (uint8_t p = 0; p < PART_COUNT; p++) parts += pet.partBag[p];
+    snprintf(b, sizeof(b), "%s x%u", T(S_PARTS_TITLE), parts);
+    drawMap(SPR_ICON_PART, 16, CX - 120, 250, 2, false);
+    uiTextFit(UIF_SMALL, CX + 10, 276, b, UI_INK, 1, 230);
+    return;
+  }
+  if (cls == CLS_DROID) {
+    uiTextFit(UIF_MID, CX, 64, T(S_PARTS_TITLE), UI_INK, 1, 260);
+    bool any = false;
+    for (uint8_t p = 0; p < PART_COUNT; p++) {
+      int x = GEAR_X(p % 2), y = GEAR_Y(p / 2);
+      bool fits = Pet::partFits(pet.speciesId, p), fitted = pet.fittedPart == p, have = pet.partBag[p] > 0;
+      any = any || have;
+      uint16_t bg = fitted ? lerp565(UI_BAR_OK, UI_WHITE, 3, 8) : fits && have ? UI_BG_DAY : UI_TRACK_TEXT;
+      gfx->fillRoundRect(x, y, GEAR_CELL_W, GEAR_CELL_H, 8, bg);
+      gfx->drawRoundRect(x, y, GEAR_CELL_W, GEAR_CELL_H, 8, fits ? UI_INK : 0x8410);
+      uint16_t ink = fits ? UI_INK : 0x8410;
+      uiTextFit(UIF_TINY, x + 8, y + 16, PART_NAMES[p], ink, 0, GEAR_CELL_W - 16);
+      char c[12];
+      if (fitted) snprintf(c, sizeof(c), "%s", T(S_PART_FITTED));
+      else snprintf(c, sizeof(c), "x%u", (unsigned)pet.partBag[p]);
+      uiText(UIF_TINY, x + GEAR_CELL_W - 8, y + 32, c, ink, 2);
+    }
+    uiTextFit(UIF_TINY, CX, 362, T(msg ? gearMsg : any ? S_FIT_HINT : S_PARTS_NONE), msg && gearMsg != S_FIT_OK ? UI_BAR_BAD : UI_TRACK_TEXT, 1, 300);
+    return;
+  }
+  // a recruit: the kyber crystal
+  uiTextFit(UIF_MID, CX, 64, T(S_KYBER_TITLE), UI_INK, 1, 260);
+  char b[40];
+  snprintf(b, sizeof(b), T(S_KYBER_FMT), (unsigned)pet.crystals, (unsigned)pet.mineShards);
+  uiTextFit(UIF_SMALL, CX, 100, b, UI_INK, 1, 300);
+  drawSaber(CX - 150, 150, pet.saberColour);
+  if (pet.saberColour != SABER_NONE) {
+    snprintf(b, sizeof(b), T(S_SABER_FMT), T(SABER_NAME[pet.saberColour % SABER_COUNT]));
+    uiTextFit(UIF_TINY, CX, 190, b, UI_INK, 1, 300);
+  }
+  for (uint8_t i = 0; i < 5; i++) {
+    uint8_t col = (uint8_t)(SABER_BLUE + i);
+    bool ok = Pet::saberAllowed(col, pet.alignment());
+    int x = KYB_X(i);
+    gfx->fillCircle(x, KYB_Y, 24, ok ? SABER_RGB[col] : lerp565(SABER_RGB[col], UI_TRACK_TEXT, 6, 8));
+    gfx->drawCircle(x, KYB_Y, 24, pet.saberColour == col ? UI_INK : 0x8410);
+    if (pet.saberColour == col) gfx->drawCircle(x, KYB_Y, 27, UI_INK);
+    if (!ok) gfx->drawLine(x - 14, KYB_Y + 14, x + 14, KYB_Y - 14, UI_INK);
+    uiTextFit(UIF_TINY, x, KYB_Y + 44, T(SABER_NAME[col]), ok ? UI_INK : 0x8410, 1, 64);
+  }
+  uiTextFit(UIF_TINY, CX, 330, T(msg ? gearMsg : pet.crystals ? S_KYBER_HINT : S_KYBER_NONE),
+            msg && gearMsg != S_KYBER_OK && gearMsg != S_KYBER_SET ? UI_BAR_BAD : UI_TRACK_TEXT, 1, 300);
+}
+
+// A tap on the GEAR page. True if it landed on a part or a colour (the card stays open).
+bool cardGearTap(int16_t x, int16_t y) {
+  uint8_t cls = pet.companionClass();
+  if (pet.isEgg() || cls == CLS_CREATURE) return false;
+  if (cls == CLS_DROID) {
+    for (uint8_t p = 0; p < PART_COUNT; p++) {
+      int cx = GEAR_X(p % 2), cy = GEAR_Y(p / 2);
+      if (x < cx || x > cx + GEAR_CELL_W || y < cy || y > cy + GEAR_CELL_H) continue;
+      FitResult r = pet.fitPart(p);
+      gearMsg = r == FIT_OK ? S_FIT_OK : r == FIT_WRONG_PART ? S_FIT_WRONG : S_PARTS_NONE;
+      gearMsgUntil = millis() + 2500;
+      sfxPlay(r == FIT_OK ? SFX_MEDAL : SFX_DENY);
+      return true;
+    }
+    return false;
+  }
+  for (uint8_t i = 0; i < 5; i++) {
+    int dx = x - KYB_X(i), dy = y - KYB_Y;
+    if (dx * dx + dy * dy > 32 * 32) continue;
+    bool first = !pet.kyberBoost;
+    KyberResult r = pet.useKyber((uint8_t)(SABER_BLUE + i));
+    gearMsg = r == KY_OK ? (first ? S_KYBER_OK : S_KYBER_SET) : r == KY_COLOUR_LOCKED ? S_KYBER_LOCKED : S_KYBER_NONE;
+    gearMsgUntil = millis() + 2500;
+    sfxPlay(r == KY_OK ? SFX_MEDAL : SFX_DENY);
+    return true;
+  }
+  return false;
+}
+
 void renderCard() {
   gfx->fillScreen(RGB565_BLACK);
   fillPageBg(UI_BG_DAY);
   if (cardPage == 0) renderCardProfile();
   else if (cardPage == 1) renderCardStats();
   else if (cardPage == 2) renderCardMoves();
+  else if (cardPage == 4) renderCardGear();
   else renderCardProgress();
 
   // page indicator + help
@@ -10641,7 +10904,7 @@ void drawSweep() {
 }
 
 void drawBars() {
-  drawBar(78, 318, T(S_BAR_FOOD), pet.fullness);
+  drawBar(78, 318, TC(S_BAR_FOOD), pet.fullness);
   drawBar(244, 318, T(S_BAR_JOY), pet.joy);
   drawBar(78, 340, T(S_BAR_ENE), pet.energy);       // 22 px under the top row, clear of the buttons
   drawBar(244, 340, T(S_BAR_HYG), pet.hygiene);
@@ -10674,7 +10937,7 @@ void drawButtons() {
       gfx->drawRoundRect(bx + 1, by + 1, bs - 2, bs - 2, 13, accent[i]);
     }
     gfx->drawRoundRect(bx, by, bs, bs, 14, inkColor());
-    if (!off) drawMap(buttons[i].icon, 16, buttons[i].cx - 24, buttons[i].cy - 24, 3, false);   // 48 px in a 52 px tile
+    if (!off) drawMap(btnIcon(i), 16, buttons[i].cx - 24, buttons[i].cy - 24, 3, false);   // 48 px in a 52 px tile
   }
 }
 
@@ -10758,12 +11021,12 @@ const char *statusMsg() {
   if (pet.evolving()) return T(S_EVOLVING);
   if (bathUntil) return "Splish splash!";  // universal onomatopoeia
   if (pet.sleeping) return pet.lightOn ? T(S_ST_LIGHT) : pet.isRestHour() ? T(S_ST_RESTING) : "";   // the Zs say the rest
-  if (pet.eating()) return T(S_EATING);
+  if (pet.eating()) return TC(S_EATING);
   if (pet.showHeart()) return T(S_LIKES);
   if (pet.sickness == SICK_STOMACH) return T(S_ST_STOMACH);
   if (pet.sickness == SICK_COLD) return T(S_ST_COLD);
-  if (pet.fullness < 25) return T(S_HUNGRY);
-  if (pet.hygiene < 25) return T(S_NEEDS_BATH);
+  if (pet.fullness < 25) return TC(S_HUNGRY);
+  if (pet.hygiene < 25) return TC(S_NEEDS_BATH);
   if (pet.energy < 25) return T(S_EXHAUSTED);
   if (pet.joy < 25) return T(S_SAD);
   if (pet.isLonely()) return T(S_ST_LONELY);
@@ -12003,7 +12266,7 @@ void drawRingButtons() {
     gfx->fillCircle(bx, by, RING_BTN_R, off ? UI_TRACK_TEXT : tint[i]);
     gfx->drawCircle(bx, by, RING_BTN_R, UI_INK);
     gfx->drawCircle(bx, by, RING_BTN_R - 1, UI_INK);
-    if (!off) drawMap(buttons[i].icon, 16, bx - 16, by - 16, 2, false);
+    if (!off) drawMap(btnIcon(i), 16, bx - 16, by - 16, 2, false);
   }
 }
 
@@ -12415,7 +12678,7 @@ void gymCardTap(int16_t x, int16_t y) {
   uint8_t rg = pet.gymChallengeRegion();
   int8_t i = pet.gymChallengeIdx();
   if (rg >= GYM_REGIONS || i < 0) { gymCardOpen = false; return; }
-  if (!fitToFight()) { sfxPlay(SFX_DENY); fpShowToast(S_NEEDS_CENTER, UI_BAR_WARN); return; }
+  if (!fitToFight()) { sfxPlay(SFX_DENY); fpShowToast(classStr(S_NEEDS_CENTER, pet.companionClass()), UI_BAR_WARN); return; }
   sfxPlay(SFX_TAP);
   gymCardOpen = false;
   gymRegion = rg; gymPick = false; gymHard = false; gymPage = (uint8_t)(i / GYM_ROWS);
@@ -12784,7 +13047,7 @@ static StrId decorName(uint8_t d) {
 }
 static StrId foodName(uint8_t f);
 static const char *const *catIcon(uint8_t c, uint8_t id) {
-  if (c == CAT_BALLS) return SPR_BALLS[id % WILD_BALL_KINDS];
+  if (c == CAT_BALLS) return SPR_RECRUIT_ITEM[pet.companionClass()][id % WILD_BALL_KINDS];
   if (c == CAT_GARDEN && id >= 3) return SPR_FRUIT[(id - 3) % FRUIT_KINDS];
   if (CARE_LIKE(c)) return id == 0 ? SPR_CARE_SOAP : id == 1 ? SPR_CARE_BRUSH : SPR_PLACE_SEED;
   if (c == CAT_SCENE) return id == SCENERY_ROOM ? SPR_FURN_WINDOW : SPR_PLACE_TREE;
@@ -12881,7 +13144,7 @@ static void catUse(uint8_t c, uint8_t id) {
 static void drawCatList(StrId title) {
   drawPanelBase();
   uiTextFit(UIF_MID, CX, PANEL_Y + 34, T(title), UI_INK, 1, PANEL_W - 80);
-  static const char *const *const ICON[CAT_COUNT] = { SPR_HAT_CAP, SPR_DEC_BALL, SPR_DEC_PLANT, SPR_FOOD_SANDWICH, SPR_CARE_SOAP, SPR_PLACE_SEED, SPR_PLACE_TREE, SPR_FURN_SOFA, SPR_BALL_POKE };
+  static const char *const *const ICON[CAT_COUNT] = { SPR_HAT_CAP, SPR_DEC_BALL, SPR_DEC_PLANT, SPR_FOOD_SANDWICH, SPR_CARE_SOAP, SPR_PLACE_SEED, SPR_PLACE_TREE, SPR_FURN_SOFA, SPR_RI_BOLT };
   if (catListPage >= CATL_PAGES) catListPage = 0;
   for (int r = 0; r < CATL_PER_PAGE; r++) {
     int c = catListPage * CATL_PER_PAGE + r;
@@ -13228,7 +13491,7 @@ static void drawFoodRow(int i, const char *const *icon, const char *label, uint1
 void renderFood() {
   drawPanelBase();
   if (foodCat < 0) {
-    uiTextFit(UIF_MID, CX, PANEL_Y + 34, T(S_FOOD_TITLE), UI_INK, 1, PANEL_W - 80);
+    uiTextFit(UIF_MID, CX, PANEL_Y + 34, TC(S_FOOD_TITLE), UI_INK, 1, PANEL_W - 80);
     static const char *const *const QUICK[4] = { SPR_ICON_FOOD, SPR_ICON_BERRY_B, SPR_ICON_BERRY_G, SPR_ICON_CANDY };
     for (int j = 0; j < 4; j++) {          // the free ones, one tap each
       int x = FOOD_QUICK_X(j), y = FOOD_ROW_Y(0);
@@ -13351,16 +13614,16 @@ static void drawBathTile(int i, const char *const *icon, const char *label, cons
 }
 
 void renderBathMenu() {
-  drawMenuTitle(S_BATH_TITLE);
+  drawMenuTitle(classStr(S_BATH_TITLE, pet.companionClass()));
   char n[12];
   snprintf(n, sizeof(n), pet.poops ? T(S_COUNT_FMT) : "", (unsigned)pet.poops);
   drawBathTile(BR_SWEEP, SPR_CARE_BROOM, T(S_SWEEP), n, pet.poops ? UI_BG_DAY : UI_TRACK_TEXT);
   snprintf(n, sizeof(n), "+%u", (unsigned)WASH_SHOWER);
-  drawBathTile(BR_SHOWER, SPR_ICON_CLEAN, T(S_QUICK_WASH), n, UI_BG_DAY);
+  drawBathTile(BR_SHOWER, btnIcon(BTN_BATH), TC(S_QUICK_WASH), n, UI_BG_DAY);
   snprintf(n, sizeof(n), "+%u", (unsigned)WASH_SCRUB);
   drawBathTile(BR_SCRUB, SPR_CARE_SPONGE, T(S_SCRUB), n, UI_BG_DAY);
   snprintf(n, sizeof(n), pet.soapCount ? T(S_COUNT_FMT) : "", (unsigned)pet.soapCount);
-  drawBathTile(BR_BUBBLE, SPR_CARE_SOAP, T(S_BUBBLE_BATH), n, pet.soapCount ? UI_BG_DAY : UI_TRACK_TEXT);
+  drawBathTile(BR_BUBBLE, SPR_CARE_SOAP, TC(S_BUBBLE_BATH), n, pet.soapCount ? UI_BG_DAY : UI_TRACK_TEXT);
   drawBathTile(BR_BRUSH, SPR_CARE_BRUSH, T(S_BRUSH), "", pet.brushOwned ? UI_BG_DAY : UI_TRACK_TEXT);
   snprintf(n, sizeof(n), pet.teethLeftToday() ? T(S_COUNT_FMT) : "", (unsigned)pet.teethLeftToday());
   drawBathTile(BR_TEETH, SPR_ICON_CLEAN, T(S_TEETH), n, pet.teethLeftToday() ? UI_BG_DAY : UI_TRACK_TEXT);
@@ -13840,8 +14103,8 @@ void tourSwipe(int dir) {
 // ---------- the sleep menu ----------
 
 void renderSleepMenu() {
-  drawMenuTitle(S_SLEEP_TITLE);
-  drawFoodRow(0, SPR_ICON_LIGHT, T(S_SLEEP_NOW), 0, UI_BG_DAY);
+  drawMenuTitle(classStr(S_SLEEP_TITLE, pet.companionClass()));
+  drawFoodRow(0, btnIcon(BTN_LIGHT), TC(S_SLEEP_NOW), 0, UI_BG_DAY);
   drawFoodRow(1, SPR_CARE_CLOCK, T(S_NAP), 0, UI_BG_DAY);
   drawFoodRow(2, SPR_CARE_NOTE, T(S_LULLABY), 0, UI_BG_DAY);
   gfx->flush();
@@ -13935,7 +14198,7 @@ void renderScrub() {
     }
   }
   if (scrubDoneUntil) {
-    uiTextFit(UIF_BIG, CX, 140, T(S_CLEAN_DONE), UI_BAR_OK, 1, 320);
+    uiTextFit(UIF_BIG, CX, 140, TC(S_CLEAN_DONE), UI_BAR_OK, 1, 320);
     for (int k = 0; k < 8; k++) {
       float a = now * 0.004f + k * 0.785f;
       int sx = CX + (int)(cosf(a) * 110), sy = 240 + (int)(sinf(a) * 80);
@@ -14114,7 +14377,7 @@ static void drawPlaceFx() {
   uint32_t now = millis(), e = now - placeFxAt;
   switch (placeFx) {
     case FX_HEAL: {                     // sparkles and hearts rise around it; the machine is in the scene
-      if (e >= HEAL_MS) { placeFx = FX_NONE; placeSay(T(centerHpOnly ? S_CENTER_HP_ONLY : S_HEALED)); centerHpOnly = false; return; }
+      if (e >= HEAL_MS) { placeFx = FX_NONE; placeSay(centerHpOnly ? T(S_CENTER_HP_ONLY) : TC(S_HEALED)); centerHpOnly = false; return; }
       if (e > 1700) {
         float t = (e - 1700) / 1800.0f;
         for (int k = 0; k < 7; k++) {
@@ -14400,7 +14663,7 @@ void renderPlace() {
     case PLACE_STORE: storeScene(); act = S_ENTER; break;
     case PLACE_CENTER: {
       centerScene();
-      act = S_HEAL;
+      act = classStr(S_HEAL, pet.companionClass());
       if (!placeMsgUntil) {
         char b[24];
         if (pet.centerFreeToday()) snprintf(b, sizeof(b), "%s", T(S_FREE_TODAY));
@@ -14427,7 +14690,7 @@ void renderPlace() {
   }
   uint16_t ink = fpInk();
   StrId title = placeScene == PLACE_PARK ? S_PLACE_PARK : placeScene == PLACE_STORE ? S_SHOP
-              : placeScene == PLACE_CENTER ? S_PLACE_CENTER : S_PLACE_GARDEN;
+              : placeScene == PLACE_CENTER ? classStr(S_PLACE_CENTER, pet.companionClass()) : S_PLACE_GARDEN;
   uiTextFit(UIF_MID, CX, 52, T(title), placeScene == PLACE_STORE || placeScene == PLACE_CENTER ? UI_INK : ink, 1, 260);
   drawPlaceButtons(act, on);
   drawPlaceMsg();
@@ -15632,12 +15895,12 @@ void renderMapGrid() {
   drawMenuTitle(S_MAP_TITLE);
   static const char *const *const ICON[MAP_PAGES][MAP_TILES] = {
     { SPR_PLACE_TREE, SPR_ICON_COIN, SPR_PLACE_CROSS, SPR_PLACE_SPROUT, SPR_ICON_MISSION, SPR_PLACE_FISH, SPR_PLACE_FLAG, SPR_PLACE_POT },
-    { SPR_DEC_DUCK, SPR_ICON_DIARY, SPR_CARE_NOTE, SPR_ACC_MEDAL, SPR_CAT_ARCADE, SPR_FURN_CLOCK, SPR_PLACE_NURSERY, SPR_PLACE_GRASS },
+    { SPR_DEC_DUCK, SPR_ICON_DIARY, SPR_CARE_NOTE, SPR_ACC_MEDAL, SPR_CAT_ARCADE, SPR_FURN_CLOCK, SPR_PLACE_NURSERY, SPR_PLACE_SCANNER },
     { SPR_PLACE_TRIP, SPR_PLACE_STADIUM, SPR_PLACE_MINE, SPR_PLACE_PLAYDATE },
   };
   static const StrId NAME[MAP_PAGES][MAP_TILES] = {
     { S_PLACE_PARK, S_SHOP, S_CENTER_SHORT, S_PLACE_GARDEN, S_PLACE_SCHOOL, S_PLACE_LAKE, S_PLACE_ADVENTURE, S_PLACE_KITCHEN },
-    { S_PLACE_BEACH, S_PLACE_LIBRARY, S_PLACE_MUSIC, S_PLACE_CONTEST, S_PLACE_ARCADE, S_PLACE_JOBS, S_PLACE_NURSERY, S_PLACE_GRASS },
+    { S_PLACE_BEACH, S_PLACE_LIBRARY, S_PLACE_MUSIC, S_PLACE_CONTEST, S_PLACE_ARCADE, S_PLACE_JOBS, S_NURSERY_SHORT, S_PLACE_GRASS },
     { S_PLACE_TRIP, S_PLACE_STADIUM, S_PLACE_MINE, S_PLACE_PLAYDATE },
   };
   uint16_t lit = lerp565(UI_BAR_OK, UI_WHITE, 4, 8);
@@ -15647,7 +15910,7 @@ void renderMapGrid() {
     bool hot = (pg == 0 && ((i == 3 && pet.gardenReady()) || (i == 6 && pet.advReady()))) || (pg == 1 && i == 6 && pet.nurseryReady());
     if (MAP_PLACE[pg][i] == PLACE_GRASS) hot = pet.wildCount() > 0;
     if (MAP_PLACE[pg][i] == PLACE_TRIP) hot = pet.tripsLeft() > 0 && !pet.tripBlocked() && !Pet::tripTooLate(pet.lastSeenEpoch);
-    drawTile(TILE_X(i % 2), MAP_TILE_Y(i / 2), ICON[pg][i], NAME[pg][i], hot ? lit : UI_BG_DAY);
+    drawTile(TILE_X(i % 2), MAP_TILE_Y(i / 2), ICON[pg][i], classStr(NAME[pg][i], pet.companionClass()), hot ? lit : UI_BG_DAY);
     if ((MAP_PLACE[pg][i] == PLACE_GRASS || MAP_PLACE[pg][i] == PLACE_TRIP) && hot) {   // how many are waiting
       int bx = TILE_X(i % 2) + TILE_W - 8, by = MAP_TILE_Y(i / 2) + 8;
       gfx->fillCircle(bx, by, 10, UI_BAR_BAD);
@@ -16151,7 +16414,7 @@ static void mineTap() {
   switch (f.kind) {
     case ML_SHARD:  snprintf(b, sizeof(b), "%s", T(f.stone ? S_MINE_STONE : S_MINE_SHARD)); break;
     case ML_FOSSIL: snprintf(b, sizeof(b), T(S_MINE_FOSSIL_FMT), DEX_TBL[f.dex].name); break;
-    case ML_SEEDS:  snprintf(b, sizeof(b), "%s", T(S_CAP_SEED)); break;
+    case ML_PART:   snprintf(b, sizeof(b), T(S_MINE_PART_FMT), PART_NAMES[f.part % PART_COUNT]); break;
     case ML_SNACK:  snprintf(b, sizeof(b), T(S_ADV_FOOD_FMT), T(foodName(FOOD_ONIGIRI))); break;
     default:        snprintf(b, sizeof(b), "+%u %s", (unsigned)f.coins, T(S_COINS)); break;
   }
@@ -19011,7 +19274,7 @@ bool renderPlaceTown() {
     case PLACE_CONTEST: contestScene(now); act = S_ENTER_CONTEST; on = !pet.contestDoneThisWeek(); title = S_PLACE_CONTEST; break;
     case PLACE_JOBS: jobsScene(now); title = S_PLACE_JOBS; buttons = false; break;
     case PLACE_NURSERY:
-      nurseryScene(now); title = S_PLACE_NURSERY; buttons = nurHasAct();
+      nurseryScene(now); title = classStr(S_PLACE_NURSERY, pet.companionClass()); buttons = nurHasAct();
       act = nurPick ? S_NUR_PAY : pet.nurseryBusy() ? S_NUR_TAKE : pet.nurseryHasEgg() ? S_NUR_GIVE : S_NUR_PICK;
       on = nurPick ? (nurSelA >= 0 && nurSelB >= 0) : (pet.nurseryBusy() || pet.nurseryHasEgg() || !pet.nurseryWeekUsed());
       break;
@@ -19177,6 +19440,10 @@ void drawAwaySign() {
 // Halloween and winter decorations on the main screen.
 // ===========================================================================
 
+#define QCH_W 130
+#define QCH_H 38
+#define QCH_Y (PANEL_Y + 276)
+#define QCH_X(i) (CX - QCH_W - 10 + (i) * (QCH_W + 20))
 void renderQuest() {
   pet.questRoll();
   static const StrId QT[QUEST_COUNT] = { S_QUEST_1, S_QUEST_2, S_QUEST_3, S_QUEST_4, S_QUEST_5, S_QUEST_6,
@@ -19192,7 +19459,7 @@ void renderQuest() {
   for (uint8_t i = 0; i < QUEST_STEPS; i++)
     if (uiTextWidth(UIF_SMALL, T(QK[Pet::questStepKind(q, i) % QK_COUNT])) > PANEL_W - 80) rf = &UIF_TINY;
   fpThumb(WHO[q], PANEL_X + 36, PANEL_Y + 72, 1, false);
-  uiTextFit(UIF_SMALL, PANEL_X + 62, uiMidY(UIF_SMALL, PANEL_Y + 52, 38), T(QT[q]), UI_INK, 0, PANEL_W - 80);
+  uiTextFit(UIF_SMALL, PANEL_X + 62, uiMidY(UIF_SMALL, PANEL_Y + 52, 38), T(pet.questChoicePending() ? S_QUEST_CHOICE : QT[q]), UI_INK, 0, PANEL_W - 80);
   for (uint8_t i = 0; i < QUEST_STEPS; i++) {
     int y = PANEL_Y + 92 + i * 46;
     bool done = pet.questStep > i, next = pet.questStep == i;
@@ -19205,7 +19472,23 @@ void renderQuest() {
   }
   if (pet.questStep < QUEST_STEPS && !pet.questStepReady())
     uiTextFit(UIF_TINY, CX, uiMidY(UIF_TINY, PANEL_Y + 276, 22), T(S_QUEST_NEXT_DAY), UI_TRACK_TEXT, 1, PANEL_W - 60);
+  if (pet.questChoicePending()) {               // the story's last choice: it moves the alignment
+    for (int i = 0; i < 2; i++) {
+      int x = QCH_X(i);
+      gfx->fillRoundRect(x, QCH_Y, QCH_W, QCH_H, 12, i ? UI_BAR_BAD : UI_BAR_OK);
+      gfx->drawRoundRect(x, QCH_Y, QCH_W, QCH_H, 12, UI_INK);
+      uiTextFit(UIF_SMALL, x + QCH_W / 2, uiMidY(UIF_SMALL, QCH_Y, QCH_H), T(i ? S_STRIKE : S_SPARE), UI_WHITE, 1, QCH_W - 10);
+    }
+  }
   gfx->flush();
+}
+
+// The SPARE / STRIKE buttons under a finished quest: 1 SPARE, 2 STRIKE, 0 neither.
+int questChoiceHit(int16_t x, int16_t y) {
+  if (!pet.questChoicePending() || y < QCH_Y - 6 || y > QCH_Y + QCH_H + 6) return 0;
+  for (int i = 0; i < 2; i++)
+    if (x >= QCH_X(i) - 6 && x <= QCH_X(i) + QCH_W + 6) return i + 1;
+  return 0;
 }
 
 void drawSeasonDecor() {
@@ -19575,7 +19858,7 @@ void renderVisit() {
   drawVisitMon(pmd, visit.me, view, now);
   if (visit.paired()) {             // the toy the two pass to each other
     int bx = (int)visit.ballDrawX - view;
-    if (bx > -20 && bx < VISIT_SCREEN_W + 20) drawMap(SPR_BALL_POKE, 16, bx - 16, VISIT_GROUND - 30, 2, false);
+    if (bx > -20 && bx < VISIT_SCREEN_W + 20) drawMap(SPR_DEC_BALL, 16, bx - 16, VISIT_GROUND - 30, 2, false);
   }
 
   drawExitBtn();

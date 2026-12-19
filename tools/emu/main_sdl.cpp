@@ -164,6 +164,13 @@ uint8_t squadCap(uint8_t, bool);
 #include "link.h"
 extern Link lan;
 void startLinkBattle();
+// thread 6: Patrol, the alignment page, the GEAR card page, the quest choice
+bool startWildBattle();
+extern uint32_t btlScanUntil;
+extern uint8_t mapPage;
+extern bool battleOpen, btlWild, questView;
+extern uint8_t btlMenu, btlMsgCount;
+extern Combatant btlFoe;
 extern uint8_t playerPage;
 extern bool gymHard, pickOpen;
 extern uint8_t partyDetail;
@@ -287,7 +294,45 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   if (!strcmp(screen, "battle"))      { cardOpen = true; cardPage = 1; }
   else if (!strcmp(screen, "profile")){ cardOpen = true; cardPage = 0; }
   else if (!strcmp(screen, "medals")) { cardOpen = true; cardPage = 3; }
-  else if (!strcmp(screen, "progress")){cardOpen = true; cardPage = 4; }
+  else if (!strcmp(screen, "progress")){cardOpen = true; cardPage = 3; }
+  else if (!strcmp(screen, "gear")) {          // the GEAR page: parts for a droid, kyber for a recruit (--dex picks)
+    cardOpen = true; cardPage = 4;
+    pet.crystals = 2; pet.mineShards = 6;
+    for (uint8_t p = 0; p < PART_COUNT; p++) pet.partBag[p] = (uint8_t)(p % 3);
+    for (uint8_t p = 0; p < PART_COUNT; p++) if (Pet::partFits(pet.speciesId, p)) { pet.partBag[p] = 2; }
+    for (uint8_t p = 0; p < PART_COUNT; p++) if (Pet::partFits(pet.speciesId, p)) { pet.fitPart(p); break; }
+    if (pet.companionClass() == CLS_RECRUIT) { pet.setAlignment(42); pet.useKyber(SABER_GREEN); }
+  }
+  else if (!strcmp(screen, "align") || !strcmp(screen, "aligndark")) {   // the player card's alignment page
+    bool dark = !strcmp(screen, "aligndark");
+    pet.chooseSide(dark ? SIDE_DARK : SIDE_LIGHT);
+    pet.setAlignment(dark ? -48 : 37);
+    playerOpen = true; playerPage = GYM_REGIONS + 1;
+  }
+  else if (!strcmp(screen, "map2")) { mapOpen = true; mapPage = 1; pet.wildFreeDay = 0; pet.wildCharges = 2; }   // the Patrol tile
+  else if (!strcmp(screen, "questchoice")) {   // a finished quest asks SPARE or STRIKE
+    pet.questRoll(); pet.questStep = QUEST_STEPS; pet.questChoiceWeek = 0;
+    missionsOpen = true; questView = true;
+  }
+  else if (!strncmp(screen, "patrol", 6) || !strncmp(screen, "recruit", 7)) {
+    // patrolscan (mid-sweep), patrol (Light: a distress call), patrolhunt (Dark: a target),
+    // recruit / recruitd / recruitr: the item menu for a creature, a droid, a recruit contact
+    bool dark = !strcmp(screen, "patrolhunt");
+    pet.chooseSide(dark ? SIDE_DARK : SIDE_LIGHT);
+    int want = !strcmp(screen, "recruitd") ? CLS_DROID : !strcmp(screen, "recruitr") ? CLS_RECRUIT
+             : !strcmp(screen, "recruit") ? CLS_CREATURE : -1;
+    pet.wildBalls[0] = 6; pet.wildBalls[1] = 2; pet.wildBalls[2] = 1;
+    for (int t = 0; t < 400; t++) {
+      pet.wildFreeDay = 0; pet.wildCharges = 0; battleOpen = false;
+      if (want >= 0) pet.region = (uint8_t)(t % 7);
+      if (!startWildBattle()) continue;
+      if (want < 0 || DEX_TBL[btlFoe.dex].cls == want) break;
+    }
+    pet.region = 0;
+    if (!strcmp(screen, "patrolscan")) btlScanUntil = millis() + 560;   // the blip is found
+    else btlScanUntil = 0;
+    if (want >= 0) { btlMsgCount = 0; btlMenu = 4; }
+  }
   else if (!strcmp(screen, "gallery")) {
     // The grid is static and guarded by galleryDirty, so setting galleryOpen
     // alone leaves the screenshot black -- the real UI sets both.
