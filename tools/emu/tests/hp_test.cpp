@@ -1,4 +1,4 @@
-// Health that stays until the Pokemon Center, on the real sketch.
+// Health that stays until the companion Center, on the real sketch.
 #include "Arduino.h"
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
@@ -33,6 +33,10 @@ extern Combatant btlFoe, btlYou, btlSquad[7];
 extern bool btlPetIn;
 extern uint32_t fpToastUntil, lastInteract;
 bool startWildBattle();
+extern uint32_t btlScanUntil;
+// The Patrol scanner holds taps for 1.6 s; these flows tap at once (patrol_test covers the sweep).
+static bool startPatrol() { bool ok = startWildBattle(); btlScanUntil = 0; return ok; }
+#define startWildBattle() startPatrol()
 void btlThrowWith(uint8_t kind, uint8_t roll);
 void battleTap(int16_t x, int16_t y);
 void startTrainerBattle(uint8_t idx, bool hard);
@@ -63,7 +67,7 @@ static PartyMon mon(int16_t dex, uint16_t lvl) {
   PartyMon m;
   m.dex = dex; m.level = lvl;
   m.ivAtk = m.ivDef = m.ivSpe = m.ivHp = 15;
-  m.moves[0] = MV_TACKLE;
+  m.moves[0] = MV_STRIKE;
   return m;
 }
 static int pctNow(const Combatant &c) { return c.maxHp ? (int)((c.hp * 100u + c.maxHp - 1) / c.maxHp) : 0; }
@@ -77,7 +81,7 @@ static void storageTests() {
   p.boxAdd(mon(7, 12));
   p.boxHpPct[0] = 70;
   p.swapPartyBox(0, 0);
-  ck(p.slots[0].dex == 7 && p.hpPct[0] == 70 && p.box[0].dex == 4 && p.boxHpPct[0] == 40, "a Pokemon takes its health between the team and the box");
+  ck(p.slots[0].dex == 7 && p.hpPct[0] == 70 && p.box[0].dex == 4 && p.boxHpPct[0] == 40, "a companion takes its health between the team and the box");
   p.swapPartyBox(0, 0);
   ck(p.hpPct[0] == 40 && p.boxHpPct[0] == 70, "and back again");
   p.releaseAt(0);
@@ -97,15 +101,15 @@ static void storageTests() {
   a.boxAdd(mon(9, 20)); a.boxHpPct[0] = 55; a.boxSave();
   Party b; b.begin();
   ck(b.hpPct[0] == 35 && b.boxHpPct[0] == 55, "health is saved and loaded");
-  { Preferences pr; pr.begin("tamapoke", false); pr.remove("phpp");   // such a save has the old "box" key and no health
+  { Preferences pr; pr.begin("stargotchi", false); pr.remove("phpp");   // such a save has the old "box" key and no health
     PartyMon old[BOX_LEGACY_SLOTS]; old[0] = mon(9, 20); pr.putBytes("box", old, sizeof(old)); pr.end(); }
   Party c; c.begin();
   ck(c.hpPct[0] == 100 && c.boxHpPct[0] == 100, "a save from before this loads everyone at full");
-  { Preferences pr; pr.begin("tamapoke", false); uint8_t junk[PARTY_SLOTS] = { 250, 3, 3, 3, 3, 3 }; pr.putBytes("phpp", junk, sizeof(junk)); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", false); uint8_t junk[PARTY_SLOTS] = { 250, 3, 3, 3, 3, 3 }; pr.putBytes("phpp", junk, sizeof(junk)); pr.end(); }
   Party d; d.begin();
   ck(d.hpPct[0] == 100 && d.hpPct[1] == 3, "a damaged value is capped at 100");
   a.releaseAt(0); a.boxReleaseAt(0);
-  { Preferences pr; pr.begin("tamapoke", false); pr.remove("phpp"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", false); pr.remove("phpp"); pr.end(); }
 }
 
 static void centerTests() {
@@ -119,7 +123,7 @@ static void centerTests() {
   p.hpPct = 20; party.hpPct[0] = 30; party.boxHpPct[0] = 40;
   p.centerDay = 0; p.coins = 0;
   ck(p.centerHeal() == CENTER_FREE, "the first visit of the day is free");
-  ck(p.hpPct == 100 && party.hpPct[0] == 100 && party.boxHpPct[0] == 100, "and heals the live Pokemon, the team and the box");
+  ck(p.hpPct == 100 && party.hpPct[0] == 100 && party.boxHpPct[0] == 100, "and heals the live companion, the team and the box");
 
   p.hpPct = 10; party.hpPct[0] = 10;
   p.coins = 0;
@@ -166,7 +170,7 @@ static void fightTests() {
   btlYou.hp = (uint16_t)(btlYou.maxHp * 50 / 100);
   runAway();
   ck(!battleOpen, "she runs");
-  ck(pet.hpPct >= 49 && pet.hpPct <= 51, "and her Pokemon stays at about half health");
+  ck(pet.hpPct >= 49 && pet.hpPct <= 51, "and her companion stays at about half health");
   Pet saved; saved.begin();
   ck(saved.hpPct == pet.hpPct, "which is saved at once");
 
@@ -178,7 +182,7 @@ static void fightTests() {
   ck(pct >= 49 && pct <= 52, "the next fight starts with that health");
   closeBattle();
 
-  // a Pokemon nobody touched keeps exactly what it had, with no drift
+  // a companion nobody touched keeps exactly what it had, with no drift
   readyBall();
   pet.hpPct = 33;
   startWildBattle();
@@ -201,7 +205,7 @@ static void fightTests() {
   party.add(mon(4, 12));
   pet.hpPct = 0;
   ck(fitToFight(), "a team member who is fine is enough");
-  ck(startWildBattle() && !btlPetIn && btlSquadN == 1 && btlYou.dex == 4, "the live Pokemon sits out and the team member leads");
+  ck(startWildBattle() && !btlPetIn && btlSquadN == 1 && btlYou.dex == 4, "the live companion sits out and the team member leads");
   closeBattle();
 
   // a team member's damage is kept, through a catch
@@ -229,7 +233,7 @@ static void fightTests() {
   btlMsgCount = 0;
   btlYou.hp = 0;
   btlThrowWith(0, 0);
-  ck(pet.hpPct == 0, "a Pokemon that faints in a fight stays fainted");
+  ck(pet.hpPct == 0, "a companion that faints in a fight stays fainted");
   closeBattle();
 
   // nobody can fight
@@ -266,7 +270,7 @@ static void fightTests() {
   party.add(mon(4, 12));
   pet.hpPct = 0; party.hpPct[0] = 0;
   pickTrainer = 0;
-  ck(!pickExists(0) && !pickExists(1), "the team picker does not offer a fainted Pokemon");
+  ck(!pickExists(0) && !pickExists(1), "the team picker does not offer a fainted companion");
   pickTrainer = 0xFF;
   ck(pickExists(0) && pickExists(1), "but a friendly fight over the radio still does");
   pickTrainer = 0;
@@ -312,9 +316,11 @@ int main() {
   centerTests();
   setup();
   pumpMs(120);
-  click(233, 108 + 30);
+  click(233, 145);                    // first boot: Light
   pumpMs(60);
-  click(233, 145);
+  click(233, 145);                    // a creature
+  pumpMs(60);
+  click(233, 145);                    // its first starter
   if (pet.awaitingStarter()) { printf("FAIL: no starter\n"); return 1; }
   pumpMs(120);
   party.begin();

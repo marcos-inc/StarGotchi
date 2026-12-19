@@ -1,4 +1,4 @@
-# TamaPoke web installer
+# StarGotchi web installer
 
 A one-click page that flashes the firmware and loads the sprites from the browser
 (Chrome/Edge), with no Arduino or drivers. It uses
@@ -15,13 +15,13 @@ same one as `tools/send_sd.py`).
   single image at `0x0` pads the gaps with `0xFF` and so blanks the NVS
   partition at `0x9000`, which is the player's save. `tools/check_installer.py`
   fails the build if anything the manifest ships would land on it.
-- `firmware/tamapoke.bin` — the same four merged into one image for flashing a
+- `firmware/stargotchi.bin` — the same four merged into one image for flashing a
   **blank** board from the command line. Not in the manifest, because installing
   it over an existing game erases the pet.
-- `sprites-kanto.pak`, `sprites-johto.pak`, `sprites-hoenn.pak`,
-  `sprites-sinnoh.pak` — the sprites bundled (TPAK) **one file per region**, so
-  the page sends a region in one click. **Generated** by
-  `tools/pack_bundle.py`, which derives the region list from `dex_data.py`, and
+- `sprites-tatooine.pak` ... `sprites-korriban.pak` — the sprites bundled (TPAK)
+  **one file per sector**, so the page sends a sector in one click. **Generated** by
+  `tools/sprites_sw/build.py --pack` (via `tools/pack_bundle.py`, which derives the
+  sector list from `tools/sw_data.py`), and
   **committed** — see *Hosting the sprites* below for why they have to be.
 
 ## Regenerate
@@ -29,7 +29,7 @@ same one as `tools/send_sd.py`).
 After changing the firmware or the sprites:
 
 ```bash
-bash tools/build_web.sh        # recompiles -> firmware/tamapoke.bin AND rebuilds the region .paks
+bash tools/build_web.sh        # recompiles -> firmware/stargotchi.bin AND rebuilds the region .paks
 ```
 
 ## Test locally
@@ -44,7 +44,7 @@ cd web && python3 -m http.server 8000
 
 ## End-user flow
 
-1. **Install TamaPoke** → flashes the firmware (pick the USB port; tick "Erase
+1. **Install StarGotchi** → flashes the firmware (pick the USB port; tick "Erase
    device" for a fresh board).
 2. **Connect board** + a region button → downloads that region's `.pak` and copies it to
    the microSD over USB (progress bar, ~8–10 min). Close the step-1 install tab

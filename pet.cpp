@@ -42,7 +42,7 @@ static void loadBlob(Preferences &p, const char *key, void *dst, size_t n) {
 }
 
 void Pet::begin() {
-  prefs.begin("tamapoke", false);
+  prefs.begin("stargotchi", false);
   opened = true;
   // Zeroed BEFORE the branch below, not inside load(): getBytes() leaves its
   // destination untouched when the key is missing, and the fresh-install path
@@ -56,6 +56,8 @@ void Pet::begin() {
   memset(dexShinyReg, 0, sizeof(dexShinyReg));
   for (int i = 0; i < REGION_COUNT; i++) eggByRegion[i] = 0;
   gameMode = 0; dailyCycle = 1; dailyDay = 0; dailyEvos = 0; lvlBonus = 0; endedToBox = false;
+  playerSide = SIDE_LIGHT; playerAlign = 0; fittedPart = PART_NONE; crystals = 0;
+  memset(partBag, 0, sizeof(partBag)); saberColour = SABER_NONE; kyberBoost = false; questChoiceWeek = 0;
   if (!prefs.getBool("init", false)) {
     prefs.putBool("init", true);
     gameMode = GAME_MODE_DEFAULT;        // a new game starts in One a day, every day;
@@ -68,8 +70,10 @@ void Pet::begin() {
 }
 
 void Pet::newEgg() {
-  megaUntil = 0; megaDex = 0;
   lvlBonus = 0;
+  fittedPart = PART_NONE;   // a new arrival has no part fitted
+  saberColour = SABER_NONE; // nor a crystal
+  kyberBoost = false;
   ceremony = CER_NONE;
   neglectTicks = 0;
   weight = 0;
@@ -129,7 +133,6 @@ static uint8_t dropTo(uint8_t v, uint8_t d, uint8_t fl) {
 
 void Pet::setClock(uint32_t nowEpoch, bool trusted) {
   lastSeenEpoch = nowEpoch;
-  if (megaUntil && nowEpoch && !megaRunning(megaUntil, nowEpoch)) endMega(megaDex == speciesId);
   // A clock change never erases steps. Treating every earlier date as a new start
   // wiped a real day's walk when the hour was set on a clock that had lost its date.
   if (nowEpoch && trusted) {
@@ -313,6 +316,7 @@ void Pet::tick() {
   if (mistakeCooldown > 0) mistakeCooldown--;
   if (lowestStat() <= 10 && mistakeCooldown == 0) {
     careMistakes++;
+    alignEvent(AE_NEGLECT);   // neglect pulls towards the Dark side
     mistakeCooldown = 60;
     if (bond > 1) bond--;  // the mistake cools the bond, but without wrecking it:
                            // at -3 every 30 min far more was lost than could be
@@ -382,7 +386,6 @@ void Pet::reviveFrom(const PartyMon &m) {
 // A banked companion comes out growing again: with the state it was swapped out with, or, when it has
 // none (it was retired in an earlier version), at its banked level with its needs at 80.
 void Pet::restoreFrom(const PartyMon &m, const PartyExt &x, uint8_t hp) {
-  endMega(false);
   reviveFrom(m);
   frozen = false;
   bornDay = today();
@@ -548,9 +551,8 @@ bool Pet::lineHasUnregistered(int16_t base) const {
   int16_t cur = base;
   for (int guard = 0; cur >= 1 && cur <= DEX_COUNT && guard < 6; guard++) {
     if (!isRegistered(cur)) return true;
-    if (cur == DEX_EEVEE) {
-      int16_t opts[EEVEE_EVO_COUNT];
-      uint8_t n = eeveeOptions(opts);
+    int16_t opts[BRANCH_MAX];
+    if (uint8_t n = branchOptions(cur, opts)) {
       for (uint8_t i = 0; i < n; i++)
         if (!isRegistered(opts[i])) return true;
       return false;
@@ -560,16 +562,135 @@ bool Pet::lineHasUnregistered(int16_t base) const {
   return false;
 }
 
-uint8_t Pet::eeveeOptions(int16_t *out) const {
+uint8_t Pet::branchOptions(int16_t from, int16_t *out) const {
   uint8_t n = 0;
-  for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) {
-    int16_t b = EEVEE_EVOS[i];
+  for (uint8_t i = 0; i < BRANCH_COUNT && n < BRANCH_MAX; i++) {
+    if (BRANCH_TBL[i].from != from) continue;
+    int16_t b = BRANCH_TBL[i].to;
     if (b < 1 || b > DEX_COUNT) continue;
     if (!speciesHasArt(b)) continue;                     // no art anywhere
     if (!regionAvailable(regionOfDex(b))) continue;      // pack not on the card
     out[n++] = b;
   }
   return n;
+}
+
+int16_t Pet::branchPick(int16_t from) const {
+  int16_t opts[BRANCH_MAX];
+  uint8_t n = branchOptions(from, opts);
+  if (!n) return 0;
+  // the rule of the fork: what this player's alignment or the fitted part asks for
+  for (uint8_t i = 0; i < BRANCH_COUNT; i++) {
+    const BranchEntry &b = BRANCH_TBL[i];
+    if (b.from != from) continue;
+    bool want = b.kind == BR_ALIGN ? (b.tag == (alignedLight() ? BRT_LIGHT : BRT_DARK))
+                                   : (fittedPart != PART_NONE && b.tag == fittedPart);
+    if (!want) continue;
+    for (uint8_t k = 0; k < n; k++) if (opts[k] == b.to) return b.to;
+  }
+  // a part fork with no part fitted (or whose branch is not on the card): one still
+  // missing from the Databank, which makes a droid line a collection goal
+  int16_t fresh[BRANCH_MAX];
+  uint8_t m = 0;
+  for (uint8_t k = 0; k < n; k++) if (!isRegistered(opts[k])) fresh[m++] = opts[k];
+  return m ? fresh[random(m)] : opts[random(n)];
+}
+
+// ---------- alignment, spare parts, kyber, the quest choice, Patrol ----------
+
+int8_t Pet::alignDelta(uint8_t ev, uint8_t side) {
+  switch (ev) {
+    case AE_LET_GO:   return ALIGN_D_LET_GO;
+    case AE_RECRUIT:  return ALIGN_D_RECRUIT;
+    case AE_KO:       return ALIGN_D_KO;
+    case AE_NEGLECT:  return ALIGN_D_NEGLECT;
+    case AE_SPARE:    return ALIGN_D_QUEST;
+    case AE_STRIKE:   return -ALIGN_D_QUEST;
+    case AE_BOSS_WIN: return side == SIDE_DARK ? -ALIGN_D_BOSS : ALIGN_D_BOSS;
+    default:          return 0;
+  }
+}
+
+void Pet::addPart(uint8_t part) {
+  if (part >= PART_COUNT || partBag[part] >= PART_STACK_MAX) return;
+  partBag[part]++;
+  save();
+}
+
+bool Pet::partFits(int16_t species, uint8_t part) {
+  if (part >= PART_COUNT) return false;
+  int16_t cur = species;
+  for (int guard = 0; cur >= 1 && cur <= DEX_COUNT && guard < 6; guard++) {
+    if (DEX_TBL[cur].cls != CLS_DROID) return false;
+    bool fork = false;
+    for (uint8_t i = 0; i < BRANCH_COUNT; i++) {
+      if (BRANCH_TBL[i].from != cur || BRANCH_TBL[i].kind != BR_PART) continue;
+      fork = true;
+      if (BRANCH_TBL[i].tag == part) return true;
+    }
+    if (fork) return false;                // the line's fork is here, and it is not this part
+    cur = DEX_TBL[cur].evolvesTo;
+  }
+  return false;
+}
+
+FitResult Pet::fitPart(uint8_t part) {
+  if (isEgg() || DEX_TBL[speciesId].cls != CLS_DROID) return FIT_NOT_DROID;
+  if (part >= PART_COUNT || !partBag[part]) return FIT_NONE_LEFT;
+  if (!partFits(speciesId, part)) return FIT_WRONG_PART;
+  if (fittedPart == part) return FIT_OK;   // already in: nothing to swap
+  partBag[part]--;
+  if (fittedPart < PART_COUNT && partBag[fittedPart] < PART_STACK_MAX) partBag[fittedPart]++;   // the old one comes back out
+  fittedPart = part;
+  save();
+  return FIT_OK;
+}
+
+uint8_t Pet::partForRoll(uint8_t roll, uint8_t pick) const {
+  if (roll < 50 && !isEgg()) {
+    uint8_t mine[PART_COUNT], n = 0;
+    for (uint8_t p = 0; p < PART_COUNT; p++) if (partFits(speciesId, p)) mine[n++] = p;
+    if (n) return mine[pick % n];
+  }
+  return (uint8_t)(pick % PART_COUNT);
+}
+
+bool Pet::saberAllowed(uint8_t colour, int8_t align) {
+  switch (colour) {
+    case SABER_BLUE: case SABER_GREEN: case SABER_YELLOW: return align >= 0;
+    case SABER_RED: return align < 0;
+    case SABER_PURPLE: return align > -ALIGN_GRAY && align < ALIGN_GRAY;
+    default: return false;
+  }
+}
+
+KyberResult Pet::useKyber(uint8_t colour) {
+  if (isEgg() || DEX_TBL[speciesId].cls != CLS_RECRUIT) return KY_NOT_RECRUIT;
+  if (!crystals) return KY_NONE_LEFT;
+  if (!saberAllowed(colour, playerAlign)) return KY_COLOUR_LOCKED;
+  crystals--;
+  saberColour = colour;
+  kyberBoost = true;
+  save();
+  return KY_OK;
+}
+
+bool Pet::questChoice(bool spare) {
+  if (!questChoicePending()) return false;
+  questChoiceWeek = questWeek;
+  alignEvent(spare ? AE_SPARE : AE_STRIKE);
+  save();
+  return true;
+}
+
+uint8_t Pet::patrolSector() const {
+  if (region < REGION_COUNT && region != REGION_ALL) return region;
+  if (!isEgg()) {
+    uint8_t r = regionOfDex(speciesId);
+    if (r < REGION_COUNT && r != REGION_ALL) return r;
+  }
+  for (uint8_t r = 0; r < REGION_COUNT; r++) if (r != REGION_ALL) return r;
+  return 0;
 }
 
 uint8_t Pet::eggRarity() const {
@@ -600,6 +721,11 @@ bool regionAvailable(uint8_t r) {
   return (regionsInPlay() & (uint16_t)(1u << r)) != 0;
 }
 
+bool starterPickable(int16_t dex) {
+  if (dex < 1 || dex > DEX_COUNT) return false;
+  return !regionAvailable(REGION_ALL) || regionAvailable(regionOfDex(dex));
+}
+
 bool regionHasPack(uint8_t r) { return r < REGION_COUNT && r != REGION_ALL && (gRegionArt & (uint16_t)(1u << r)); }
 
 void setRegionOn(uint8_t r, bool on) {
@@ -607,7 +733,7 @@ void setRegionOn(uint8_t r, bool on) {
   if (on) gRegionOff &= (uint16_t)~(1u << r);
   else gRegionOff |= (uint16_t)(1u << r);
   Preferences p;
-  if (p.begin("tamapoke", false)) { p.putUShort("roff", gRegionOff); p.end(); }
+  if (p.begin("stargotchi", false)) { p.putUShort("roff", gRegionOff); p.end(); }
 }
 
 uint8_t regionOfDex(int16_t d) {
@@ -1039,7 +1165,7 @@ static uint16_t calcStat(uint8_t base, uint8_t iv, uint8_t lvl, uint8_t tr) {
 }
 
 uint16_t Pet::atkStat() const {
-  return isEgg() ? 0 : calcStat(DEX_TBL[speciesId].bAtk, ivAtk, level(), trAtk);
+  return isEgg() ? 0 : calcStat(DEX_TBL[speciesId].bAtk, ivAtk, level(), trAtk) + (kyberBoost ? KYBER_ATK : 0);
 }
 uint16_t Pet::defStat() const {
   return isEgg() ? 0 : calcStat(DEX_TBL[speciesId].bDef, ivDef, level(), trDef);
@@ -1454,24 +1580,12 @@ void Pet::evolve() {
 void Pet::changeForm() {
   const DexEntry &d = DEX_TBL[speciesId];
   prevSpeciesId = speciesId;
-  megaUntil = 0; megaDex = 0;
   int16_t next = d.evolvesTo;
-  if (speciesId == DEX_EEVEE) {
-    // Eevee's branch: all eight, preferring one still missing from the Pokedex,
-    // which is what makes raising Eevees a collection goal rather than a
-    // coin flip. Only ones this player can actually be shown -- see
-    // eeveeOptions(). If none qualify the table's own 134 stands, so a card with
-    // no packs at all still evolves rather than freezing.
-    int16_t opts[EEVEE_EVO_COUNT];
-    uint8_t n = eeveeOptions(opts);
-    if (n) {
-      int16_t fresh[EEVEE_EVO_COUNT];
-      uint8_t m = 0;
-      for (uint8_t i = 0; i < n; i++)
-        if (!isRegistered(opts[i])) fresh[m++] = opts[i];
-      next = m ? fresh[random(m)] : opts[random(n)];
-    }
-  }
+  // A fork (a recruit's Light/Dark promotion, a droid's part upgrade): branchPick()
+  // is the one rule. If no branch is on the card the table's own evolvesTo stands,
+  // so a card with no packs at all still grows rather than freezing.
+  if (int16_t b = branchPick(speciesId)) next = b;
+  fittedPart = PART_NONE;   // the part is used up by the upgrade
   speciesId = next;
   registerSpecies(speciesId);
   checkLearnGates();   // the new form may gate a move at this very level
@@ -1902,33 +2016,11 @@ Pet::TourPay Pet::tourFinish(uint8_t ev, uint8_t place, uint16_t mark) {
     tourGoldDay = today();
     r.coins += TOUR_DAILY_BONUS;
     r.bonus = true;
-    MegaProgress mp = megaGoldDay(megaGoldDays, megaStones);   // the same gold counts towards a Mega Stone
-    megaGoldDays = mp.days; megaStones = mp.stones; r.stone = mp.earned;
   }
   if (eventRecord(ev, tourBest[ev], mark)) { tourBest[ev] = mark; r.record = true; }
   earnCoins(r.coins, false);
   save();
   return r;
-}
-
-bool Pet::startMega() {
-  if (!canMega()) return false;
-  megaStones--;
-  megaDex = (uint16_t)speciesId;
-  megaUntil = lastSeenEpoch + MEGA_SECS;
-  megaEnded = false;
-  megaSeen[(speciesId - 1) >> 3] |= (uint8_t)(1 << ((speciesId - 1) & 7));
-  sfxPlay(SFX_EVOLVE);
-  evolveUntil = millis() + EVOLVE_ANIM_MS;
-  save();
-  return true;
-}
-
-void Pet::endMega(bool animate) {
-  if (!megaUntil) return;
-  megaUntil = 0; megaDex = 0;
-  if (animate && !isEgg()) { megaEnded = true; evolveUntil = millis() + EVOLVE_ANIM_MS; }
-  save();
 }
 
 void Pet::autoCare() {
@@ -1963,7 +2055,7 @@ void Pet::statusTick() {
   if (isSick()) {
     fullness = clamp100((int)fullness - 1);
     joy = clamp100((int)joy - 1);
-    if (++sickTicks % SICK_MISTAKE_TICKS == 0) careMistakes++;
+    if (++sickTicks % SICK_MISTAKE_TICKS == 0) { careMistakes++; alignEvent(AE_NEGLECT); }
   }
   if (boredTicks < 0xFFFF && (!toyOut() || ageMinutes % 2 == 0)) boredTicks++;   // a toy keeps it company
   if (isBored()) joy = clamp100((int)joy - 1);
@@ -2884,14 +2976,14 @@ bool Pet::nurseryCanPair(const PartyMon &a, const PartyMon &b) {
 }
 
 // Back along evolvesTo to the start of the line, then forward to the first form
-// an egg can hold here (has art, its pack is on the card). Eevee's eight
-// branches all lead back to Eevee, which the table only links to Vaporeon.
+// an egg can hold here (has art, its pack is on the card). A fork's branches all
+// lead back to their parent through BRANCH_TBL, since evolvesTo names only the first.
 int16_t Pet::lineBase(int16_t dex) const {
   if (dex < 1 || dex > DEX_COUNT) return 0;
   int16_t cur = dex;
   for (int guard = 0; guard < 4; guard++) {
     int16_t prev = 0;
-    for (uint8_t i = 0; i < EEVEE_EVO_COUNT; i++) if (EEVEE_EVOS[i] == cur) prev = DEX_EEVEE;
+    for (uint8_t i = 0; i < BRANCH_COUNT; i++) if (BRANCH_TBL[i].to == cur) prev = BRANCH_TBL[i].from;
     for (int16_t d = 1; !prev && d <= DEX_COUNT; d++) if (DEX_TBL[d].evolvesTo == cur) prev = d;
     if (!prev) break;
     cur = prev;
@@ -2901,7 +2993,7 @@ int16_t Pet::lineBase(int16_t dex) const {
     if (e.rarity != R_EVO && e.rarity != R_LEGENDARIO && speciesHasArt(cur) && regionAvailable(regionOfDex(cur)))
       return cur;
     if (cur == dex) break;          // never past the parent itself
-    cur = (cur == DEX_EEVEE) ? 0 : (int16_t)e.evolvesTo;
+    cur = (int16_t)e.evolvesTo;   // a fork's first branch: the base is what matters here
   }
   return 0;
 }
@@ -3308,7 +3400,7 @@ uint8_t Pet::mineTaps() const {
 }
 
 Pet::MineFind Pet::mineDig() {
-  MineFind f = { ML_COINS, 0, 0, false };
+  MineFind f = { ML_COINS, 0, 0, false, 0 };
   if (!canMine()) return f;
   if (mineDay != today()) { mineDay = today(); mineToday = 0; }
   if (mineToday < 255) mineToday++;
@@ -3317,12 +3409,13 @@ Pet::MineFind Pet::mineDig() {
   MineKind k = mineLootKind((uint8_t)random(100));
   if (k == ML_FOSSIL && fossilDex) k = ML_SHARD;                 // one fossil at a time
   if (k == ML_SHARD) {
-    ShardResult s = mineAddShard(mineShards, megaStones);
-    mineShards = s.shards; megaStones = s.stones; f.stone = s.stone;
+    ShardResult s = mineAddShard(mineShards, crystals);
+    mineShards = s.shards; crystals = s.stones; f.stone = s.stone;
   } else if (k == ML_FOSSIL) {
     fossilDex = (uint16_t)fossilPick((uint8_t)random(255)); f.dex = fossilDex;
-  } else if (k == ML_SEEDS) {
-    if (seedCount < FOOD_STACK_MAX) seedCount++;
+  } else if (k == ML_PART) {                                   // a spare part for the droid bag
+    f.part = partForRoll((uint8_t)random(100), (uint8_t)random(255));
+    if (partBag[f.part] < PART_STACK_MAX) partBag[f.part]++;
   } else if (k == ML_SNACK) {
     if (foodCount[FOOD_ONIGIRI] < FOOD_STACK_MAX) foodCount[FOOD_ONIGIRI]++;
   } else {
@@ -3786,11 +3879,15 @@ void Pet::save() {
   prefs.putUShort("tms", tourSilver);
   prefs.putUShort("tmb", tourBronze);
   prefs.putUInt("tgd", tourGoldDay);
-  prefs.putUChar("mgs", megaStones);
-  prefs.putUChar("mgd", megaGoldDays);
-  prefs.putUShort("mgn", megaDex);
-  prefs.putUInt("mgu", megaUntil);
-  prefs.putBytes("mgx", megaSeen, sizeof(megaSeen));
+  prefs.putUChar("cry", crystals);
+  prefs.putUChar("side", playerSide);
+  prefs.putChar("algn", playerAlign);
+  prefs.putUChar("dprt", fittedPart);
+  prefs.putBytes("pbag", partBag, sizeof(partBag));
+  prefs.putUChar("sabr", saberColour);
+  prefs.putBool("kyb", kyberBoost);
+  prefs.putUInt("qchw", questChoiceWeek);
+  prefs.putUChar(SAVE_SCHEMA_KEY, SAVE_SCHEMA);
   prefs.putUChar("cpc", carePace);
   prefs.putUChar("pgam", parentGames);
   prefs.putUChar("gmtd", gamesToday);
@@ -4094,11 +4191,17 @@ void Pet::load() {
   tourSilver = prefs.getUShort("tms", 0);
   tourBronze = prefs.getUShort("tmb", 0);
   tourGoldDay = prefs.getUInt("tgd", 0);
-  megaStones = prefs.getUChar("mgs", 0); if (megaStones > MEGA_STONE_MAX) megaStones = MEGA_STONE_MAX;
-  megaGoldDays = prefs.getUChar("mgd", 0); if (megaGoldDays >= MEGA_STONE_DAYS) megaGoldDays = 0;
-  megaDex = prefs.getUShort("mgn", 0);
-  megaUntil = prefs.getUInt("mgu", 0);
-  loadBlob(prefs, "mgx", megaSeen, sizeof(megaSeen));
+  crystals = prefs.getUChar("cry", 0); if (crystals > CRYSTAL_MAX) crystals = CRYSTAL_MAX;
+  setSide(prefs.getUChar("side", SIDE_LIGHT));
+  setAlignment(prefs.getChar("algn", 0));
+  fittedPart = prefs.getUChar("dprt", PART_NONE);
+  if (fittedPart != PART_NONE && fittedPart >= PART_COUNT) fittedPart = PART_NONE;
+  memset(partBag, 0, sizeof(partBag));
+  loadBlob(prefs, "pbag", partBag, sizeof(partBag));
+  for (uint8_t &n : partBag) if (n > PART_STACK_MAX) n = PART_STACK_MAX;
+  saberColour = prefs.getUChar("sabr", SABER_NONE); if (saberColour >= SABER_COUNT) saberColour = SABER_NONE;
+  kyberBoost = prefs.getBool("kyb", false);
+  questChoiceWeek = prefs.getUInt("qchw", 0);
   dozeStart = prefs.getUChar("dzs", 21);
   if (dozeStart != 0 && (dozeStart < 21 || dozeStart > 23)) dozeStart = 21;
   carePace = prefs.getUChar("cpc", CARE_PACE_DEFAULT);
@@ -4185,6 +4288,25 @@ void Pet::load() {
     const char *k[3] = { "acF", "acN", "acB" };
     for (int s = 0; s < 3; s++) { int8_t v = prefs.getChar(k[s], -1); accOn[s] = (v >= 0 && v < ACC_COUNT && accSlot(v) == s && ownsAcc(v)) ? v : -1; }
   }
+  // A dex number this roster does not have (a corrupt save) would index past the end of
+  // DEX_TBL on the first draw. That companion cannot be rebuilt, so the game goes back to
+  // the first-boot picks; an egg whose species is out of range is simply rolled again.
+  if (speciesId < -1 || speciesId == 0 || speciesId > DEX_COUNT) {
+    speciesId = -1;
+    newEgg();
+    starterPick = true;
+    save();
+  }
+  for (int i = 0; i < REGION_COUNT; i++)
+    if (eggByRegion[i] < 0 || eggByRegion[i] > DEX_COUNT) eggByRegion[i] = 0;
+  if (isEgg() && (eggTarget < 1 || eggTarget > DEX_COUNT)) {
+    eggTarget = pickEggSpecies();
+    eggByRegion[region % REGION_COUNT] = eggTarget;
+  }
+  // Whatever is in this namespace is this game's (an import of anything else is refused),
+  // so a save that has not been written since it was loaded still gets the schema key,
+  // or it could not be backed up and restored.
+  if (!prefs.isKey(SAVE_SCHEMA_KEY)) prefs.putUChar(SAVE_SCHEMA_KEY, SAVE_SCHEMA);
   // seeding: the current pet counts as raised (old saves)
   if (speciesId >= 1) registerSpecies(speciesId);
 }

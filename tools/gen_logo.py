@@ -1,69 +1,93 @@
 #!/usr/bin/env python3
-"""Builds logo.h: the "TamaPoké" wordmark for the ABOUT page, from a TTF.
+"""Builds logo.h: the "STARGOTCHI" wordmark for the boot splash and the ABOUT page.
 
-The firmware font is a 5x7 bitmap with no accents, so the title is rendered
-once here and stored as a 2-bit index image: 0 clear, 1 yellow fill, 2 blue
-outline, 3 navy drop shadow. Four pixels per byte, row-major, LSB first.
+Drawn entirely in code: a hand-made blocky letterform (below, 5x7 cells scaled
+up and bevelled) so no font file is needed and nothing is borrowed. Stored as
+a 2-bit index image: 0 clear, 1 yellow fill, 2 blue outline, 3 navy drop
+shadow. Four pixels per byte, row-major, LSB first.
 
-The Pokemon logo lettering is Nintendo/TPC artwork with no official font, so
-pass a lookalike (a fan font such as "Pokemon Solid") that you have the right
-to use. The font is NOT shipped; only the generated bitmap is.
-
-    python3 tools/gen_logo.py --font /path/to/PokemonSolid.ttf
-    python3 tools/gen_logo.py --font F.ttf --preview logo.png
+    python3 tools/gen_logo.py
+    python3 tools/gen_logo.py --preview logo.png
 """
-import argparse, os
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import argparse
+import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEXT = "TamaPoké"
-W_MAX = 300          # fits the round panel at its centre line
-OUTLINE, SHADOW = 4, 4
+TEXT = "STARGOTCHI"
+CELL = 5             # pixels per letter cell
+GAP = 1              # cells between letters
+OUTLINE, SHADOW = 2, 3
+
+# 5x7 letterforms, original: wide, squared and slightly stencilled.
+GLYPHS = {
+    'S': ["#####", "#....", "#....", "#####", "....#", "....#", "#####"],
+    'T': ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+    'A': [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    'R': ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+    'G': ["#####", "#....", "#....", "#.###", "#...#", "#...#", "#####"],
+    'O': ["#####", "#...#", "#...#", "#...#", "#...#", "#...#", "#####"],
+    'C': ["#####", "#....", "#....", "#....", "#....", "#....", "#####"],
+    'H': ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    'I': ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
+}
 
 
-def render(font_path):
-    size = 120
-    while True:
-        f = ImageFont.truetype(font_path, size)
-        l, t, r, b = f.getbbox(TEXT)
-        if r - l + 2 * OUTLINE + SHADOW <= W_MAX or size < 12:
-            break
-        size -= 2
-    w, h = r - l + 2 * OUTLINE + SHADOW, b - t + 2 * OUTLINE + SHADOW
-    mask = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(mask).text((OUTLINE - l, OUTLINE - t), TEXT, 255, font=f)
-    fill = mask.point(lambda v: 255 if v > 127 else 0)
-    k = 2 * OUTLINE + 1
-    outline = fill.filter(ImageFilter.MaxFilter(k))
-    shadow = Image.new("L", (w, h), 0)
-    shadow.paste(outline, (SHADOW, SHADOW))
-    img = Image.new("P", (w, h), 0)
-    px = img.load()
+def render():
+    cols = len(TEXT) * 5 + (len(TEXT) - 1) * GAP
+    w = cols * CELL + 2 * OUTLINE + SHADOW
+    h = 7 * CELL + 2 * OUTLINE + SHADOW
+    fill = [[0] * w for _ in range(h)]
+    x = OUTLINE
+    for ch in TEXT:
+        g = GLYPHS[ch]
+        for gy, row in enumerate(g):
+            for gx, c in enumerate(row):
+                if c == '#':
+                    for yy in range(CELL):
+                        for xx in range(CELL):
+                            fill[OUTLINE + gy * CELL + yy][x + gx * CELL + xx] = 1
+        x += (5 + GAP) * CELL
+
+    def dilate(src, r):
+        out = [[0] * w for _ in range(h)]
+        for y in range(h):
+            for x in range(w):
+                if src[y][x]:
+                    for dy in range(-r, r + 1):
+                        for dx in range(-r, r + 1):
+                            if 0 <= y + dy < h and 0 <= x + dx < w:
+                                out[y + dy][x + dx] = 1
+        return out
+
+    outline = dilate(fill, OUTLINE)
+    px = [[0] * w for _ in range(h)]
     for y in range(h):
         for x in range(w):
-            if fill.getpixel((x, y)): px[x, y] = 1
-            elif outline.getpixel((x, y)): px[x, y] = 2
-            elif shadow.getpixel((x, y)): px[x, y] = 3
-    return img
+            if fill[y][x]:
+                px[y][x] = 1
+            elif outline[y][x]:
+                px[y][x] = 2
+            elif y >= SHADOW and x >= SHADOW and outline[y - SHADOW][x - SHADOW]:
+                px[y][x] = 3
+    return w, h, px
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--font", required=True)
     ap.add_argument("--preview")
     a = ap.parse_args()
-    img = render(a.font)
-    w, h = img.size
-    px = img.load()
+    w, h, px = render()
     data = bytearray((w * h + 3) // 4)
     for i in range(w * h):
-        data[i // 4] |= px[i % w, i // w] << (2 * (i % 4))
+        data[i // 4] |= px[i // w][i % w] << (2 * (i % 4))
     if a.preview:
-        pal = [(0, 0, 0), (0xFF, 0xCB, 0x05), (0x3B, 0x4C, 0xCA), (0x10, 0x15, 0x45)]
-        rgb = Image.new("RGB", (w, h), (0xF7, 0xEE, 0xE6))
+        from PIL import Image
+        pal = [(0, 0, 0), (0xFF, 0xD2, 0x2E), (0x2B, 0x5C, 0xC8), (0x10, 0x15, 0x45)]
+        rgb = Image.new("RGB", (w, h), (0x14, 0x18, 0x28))
         for y in range(h):
             for x in range(w):
-                if px[x, y]: rgb.putpixel((x, y), pal[px[x, y]])
+                if px[y][x]:
+                    rgb.putpixel((x, y), pal[px[y][x]])
         rgb.save(a.preview)
     lines = [", ".join("0x%02X" % b for b in data[i:i + 16]) for i in range(0, len(data), 16)]
     with open(os.path.join(ROOT, "logo.h"), "w") as f:

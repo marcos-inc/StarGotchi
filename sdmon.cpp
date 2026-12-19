@@ -12,14 +12,8 @@ bool sdDirty = false;
 bool sdArtDirty = false;
 SdThumbs thumbs;
 
-bool megaArtOnCard(int16_t dex) {
-  if (!sdReady || !megaHas(dex)) return false;
-  char path[28];
-  megaPath(path, sizeof(path), dex);
-  return SD_MMC.exists(path);
-}
 
-bool PmdMon::load(int16_t dexNum, bool shiny, bool mega) {
+bool PmdMon::load(int16_t dexNum, bool shiny) {
   // int16_t, NOT uint8_t. The dex reached 386 and this did not follow, so
   // everything from 256 up wrapped into Kanto: MARSHTOMP (258) opened
   // p002.bin and drew an IVYSAUR. Same trap that caught DexEntry::evolvesTo
@@ -29,10 +23,9 @@ bool PmdMon::load(int16_t dexNum, bool shiny, bool mega) {
   if (!sdReady) return false;
 
   char path[28];
-  if (mega) megaPath(path, sizeof(path), dexNum);
-  else snprintf(path, sizeof(path), "/mons/p%s%03u.bin", shiny ? "s" : "", (unsigned)dexNum);
+  snprintf(path, sizeof(path), "/mons/p%s%03u.bin", shiny ? "s" : "", (unsigned)dexNum);
   File f = SD_MMC.open(path, FILE_READ);
-  if (!f && shiny && !mega) {  // sin shiny PMD: usa el normal
+  if (!f && shiny) {  // no rare paint on the card: use the normal one
     snprintf(path, sizeof(path), "/mons/p%03u.bin", (unsigned)dexNum);
     f = SD_MMC.open(path, FILE_READ);
   }
@@ -204,7 +197,7 @@ bool sdBegin() {
 // ---------- the safety copies of the save (phase 39) ----------
 
 static void copyPath(char *out, size_t n, uint8_t slot) {
-  snprintf(out, n, "/save/safe%u.tps", (unsigned)(slot & 1));
+  snprintf(out, n, "/save/sg%u.sgs", (unsigned)(slot & 1));   // TamaPoke's safe*.tps are never read
 }
 
 bool sdCopyWrite(uint8_t slot, const uint8_t *data, size_t n) {

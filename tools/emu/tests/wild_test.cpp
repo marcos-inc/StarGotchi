@@ -34,6 +34,9 @@ extern char btlMsg[12][40];
 extern PartyMon btlWildMon;
 extern uint32_t fpToastUntil, lastInteract;
 bool startWildBattle();
+extern uint32_t btlScanUntil;
+// The scanner sweep holds taps for PATROL_SCAN_MS; these flows tap straight away (patrol_test covers the sweep).
+static bool startPatrol() { bool ok = startWildBattle(); btlScanUntil = 0; return ok; }
 uint8_t audioMusicNow();
 void btlThrowWith(uint8_t kind, uint8_t roll);
 void battleTap(int16_t x, int16_t y);
@@ -105,7 +108,7 @@ static void ruleTests() {
       if (DEX_TBL[d].rarity != R_COMUN) rightTier = false;
     }
   }
-  ck(allFound, "every region has common Pokemon");
+  ck(allFound, "every region has common companion");
   ck(inRegion, "and the pick stays in its region");
   ck(rightTier, "and of the rarity asked for");
   bool skip = true;
@@ -113,7 +116,7 @@ static void ruleTests() {
     if (wildPickSpecies(1, 151, R_COMUN, roll, noOdd) % 2) skip = false;
   ck(skip, "a species without sprites is never picked");
   ck(wildPickSpecies(1, 151, R_COMUN, 5, nobody) == 0, "nobody available: no encounter");
-  ck(wildPickSpecies(1, 9999, R_COMUN, 5, everyone) > 0, "a range past the Pokedex is safe");
+  ck(wildPickSpecies(1, 9999, R_COMUN, 5, everyone) > 0, "a range past the Databank is safe");
 }
 
 static void fresh(Pet &p) {
@@ -161,7 +164,7 @@ static void encounterTests() {
     ck(!p.wildFreeLeft(), "and is still used up");
   }
   { Pet p; fresh(p);        // the starter balls, once
-    { Preferences pr; pr.begin("tamapoke", false); pr.remove("wkit"); pr.remove("wbal"); pr.end(); }
+    { Preferences pr; pr.begin("stargotchi", false); pr.remove("wkit"); pr.remove("wbal"); pr.end(); }
     Pet q; q.begin();
     ck(q.wildBalls[0] == WILD_STARTER_BALLS && q.wildKit == 1, "a save without them gets 5 Poke Balls");
     q.wildBalls[0] = 2; q.lastSeenEpoch = D0; q.saveSteps();
@@ -204,18 +207,18 @@ static void flowTests() {
   // blocked: nothing is used
   readyBall();
   pet.sleeping = true;
-  ck(!startWildBattle() && pet.wildCount() == 1 && !battleOpen, "asleep: no encounter, nothing used");
+  ck(!startPatrol() && pet.wildCount() == 1 && !battleOpen, "asleep: no encounter, nothing used");
   ck(fpToastUntil != 0, "and it says why");
   readyBall();
   pet.sickness = SICK_COLD;
-  ck(!startWildBattle() && pet.wildCount() == 1, "too sick: the same");
+  ck(!startPatrol() && pet.wildCount() == 1, "too sick: the same");
   readyBall();
   pet.wildSpend();
-  ck(!startWildBattle() && !battleOpen && fpToastUntil != 0, "none left: it says how far to walk");
+  ck(!startPatrol() && !battleOpen && fpToastUntil != 0, "none left: it says how far to walk");
 
   // a fight
   readyBall();
-  ck(startWildBattle() && battleOpen && btlWild && btlTrainer == -1, "the tile starts a wild fight");
+  ck(startPatrol() && battleOpen && btlWild && btlTrainer == -1, "the tile starts a wild fight");
   ck(pet.wildCount() == 0, "and uses the encounter");
   uint8_t lv = pet.level();
   ck(btlFoe.level >= wildLevelMin(lv) && btlFoe.level <= wildLevelMax(lv, MAX_LEVEL), "the foe is near her level");
@@ -258,16 +261,16 @@ static void flowTests() {
   btlThrowWith(0, 0);
   ck(btlOver && btlWon, "a catch ends the fight");
   ck(party.count() == team + 1 && party.boxCount() == boxN, "it joins the team");
-  ck(pet.isRegistered(dex), "and the Pokedex");
+  ck(pet.isRegistered(dex), "and the Databank");
   ck(audioMusicNow() == MUS_VICTORY, "the win tune plays");
   battleTap(233, 330);
   while (btlMsgCount && battleOpen) battleTap(233, 330);
   ck(!battleOpen && audioMusicNow() == MUS_NONE, "tapping out of a won fight stops the music");
   closeBattle();
 
-  // team full: to the box, and shiny in the Pokedex
+  // team full: to the box, and shiny in the Databank
   readyBall();
-  startWildBattle();
+  startPatrol();
   while (!party.isFull()) { PartyMon m; m.dex = 1; m.level = 5; party.add(m); }
   boxN = party.boxCount();
   btlWildMon.shiny = 1;
@@ -276,13 +279,13 @@ static void flowTests() {
   btlMsgCount = 0;
   btlThrowWith(1, 0);
   ck(party.boxCount() == boxN + 1, "a full team sends it to the box");
-  ck(btlMsgCount == 2, "and it says so");
+  ck(btlMsgCount == 3, "and it says so (and what it did to the alignment)");
   ck(pet.isShinyRegistered(dex), "a shiny registers as shiny");
   closeBattle();
 
   // both full: the ball is safe
   readyBall();
-  startWildBattle();
+  startPatrol();
   while (party.boxCount() < BOX_SLOTS) { PartyMon m; m.dex = 1; m.level = 5; party.boxAdd(m); }
   pk = pet.wildBalls[0];
   btlMsgCount = 0;
@@ -292,7 +295,7 @@ static void flowTests() {
 
   // winning it pays no coins, and says so
   readyBall();
-  startWildBattle();
+  startPatrol();
   btlMsgCount = 0;
   btlFoe.hp = 1;
   uint32_t coins = pet.coins;
@@ -318,7 +321,7 @@ static void flowTests() {
       for (int i = 0; i < 40; i++) {
         readyBall();
         pet.wildFreeDay = 0;
-        if (!startWildBattle()) continue;
+        if (!startPatrol()) continue;
         fights++;
         bool attacks = false;
         for (int k = 0; k < MOVE_SLOTS; k++)
@@ -334,7 +337,7 @@ static void flowTests() {
   // a long turn is shown in full: 4 lines a page, and a tap turns the page
   {
     readyBall();
-    startWildBattle();
+    startPatrol();
     btlMsgCount = 0; btlMsgPage = 0;
     for (int i = 0; i < 9; i++) { snprintf(btlMsg[i], sizeof(btlMsg[0]), "line %d", i); btlMsgCount++; }
     battleTap(233, 300);
@@ -376,7 +379,7 @@ static void flowTests() {
     readyBall();
     pet.wildBalls[0] = 7; pet.wildBalls[1] = 3; pet.wildBalls[2] = 1; pet.wildCharges = 2; pet.wildStepBank = 321;
     pet.saveSteps();
-    Preferences pr; pr.begin("tamapoke", false);
+    Preferences pr; pr.begin("stargotchi", false);
     pr.putBytes("wbal", pet.wildBalls, sizeof(pet.wildBalls));
     pr.end();
     Pet q; q.begin();

@@ -92,7 +92,7 @@ const SaveField SAVE_FIELDS[] = {
   // and "pxb" stay listed so a backup from before it can still be restored.
   { BOX_KEY, SK_BYTES },
   // settings, so a restored device plays the way it did
-  { "lang", SK_U8 },    { "snd", SK_BOOL },   { "vol", SK_U8 },
+  { "snd", SK_BOOL },   { "vol", SK_U8 },
   { "vol2", SK_U8 },
   { "bri", SK_U8 }, { "h24", SK_U8 }, { "twk", SK_U8 }, { "dzs", SK_U8 }, { "cpc", SK_U8 }, { "tbst", SK_BYTES }, { "tmg", SK_U16 }, { "tms", SK_U16 }, { "tmb", SK_U16 }, { "tgd", SK_U32 }, { "sos", SK_U8 }, { "bsm", SK_U8 }, { "pxp", SK_BYTES }, { "pxb", SK_BYTES }, { "mgs", SK_U8 }, { "mgd", SK_U8 }, { "mgn", SK_U16 }, { "mgu", SK_U32 }, { "mgx", SK_BYTES }, { "mnd", SK_U32 }, { "mnn", SK_U8 }, { "msh", SK_U8 }, { "mnf", SK_U16 }, { "frt", SK_BYTES },
   // one-a-day mode
@@ -100,6 +100,10 @@ const SaveField SAVE_FIELDS[] = {
   { "gmod", SK_U8 }, { "dlen", SK_U8 }, { "dday", SK_U32 }, { "devo", SK_U8 }, { "lvlb", SK_U16 },
   // this board's own bookkeeping: listed so the table stays complete, but never
   // carried in a backup (see isLocalKey)
+  // StarGotchi v1: crystals, the side, the alignment, the fitted droid part, the schema
+  { "cry", SK_U8 }, { "side", SK_U8 }, { "algn", SK_I8 }, { "dprt", SK_U8 }, { "sgv", SK_U8 },
+  // thread 6: the spare-parts bag, the saber colour, the kyber boost, the quest choice
+  { "pbag", SK_BYTES }, { "sabr", SK_U8 }, { "kyb", SK_BOOL }, { "qchw", SK_U32 },
   { SAVE_CUT_KEY, SK_BOOL }, { SAVE_RECOVERED_KEY, SK_U16 },
 };
 const uint16_t SAVE_FIELD_COUNT = sizeof(SAVE_FIELDS) / sizeof(SAVE_FIELDS[0]);
@@ -188,7 +192,7 @@ size_t saveExportSize() {
 size_t saveExport(uint8_t *out, size_t cap) {
   if (cap < SAVE_HDR + 2) return 0;
   Preferences p;
-  p.begin("tamapoke", true);
+  p.begin("stargotchi", true);
   size_t at = SAVE_HDR;
   uint16_t count = 0;
   uint8_t val[MAX_VAL];
@@ -242,6 +246,7 @@ static const SaveField *fieldFor(const char *key, uint8_t kind) {
 
 // PASS ONE of a restore, and all of what checking a copy needs: proves the whole
 // blob parses without touching anything.
+static const uint8_t *blobFind(const uint8_t *in, size_t n, const char *key, uint16_t *vlen);
 static bool blobValid(const uint8_t *in, size_t n) {
   if (n < SAVE_HDR + 2) return false;
   if (in[0] != SAVE_MAGIC0 || in[1] != SAVE_MAGIC1 ||
@@ -270,7 +275,11 @@ static bool blobValid(const uint8_t *in, size_t n) {
     at = vat + 3 + vlen;
     seen++;
   }
-  return at == n - 2 && seen == count;
+  if (at != n - 2 || seen != count) return false;
+  // It parses; now it must be a save of THIS schema. One without "sgv" predates it.
+  uint16_t sl = 0;
+  const uint8_t *sv = blobFind(in, n, SAVE_SCHEMA_KEY, &sl);
+  return sv && sl == 1 && sv[0] == SAVE_SCHEMA;
 }
 
 // Finds a key in a blob already proved valid. Null if it is not there.
@@ -320,7 +329,7 @@ bool saveImport(const uint8_t *in, size_t n, bool *noSpace, int32_t room) {
   // Nothing is cleared first, because a cut just after a clear would be an empty
   // board with no flag left to say so; what the blob lacks is removed at the end.
   Preferences p;
-  p.begin("tamapoke", false);
+  p.begin("stargotchi", false);
   p.putBool(SAVE_CUT_KEY, true);
   // The box first: if it cannot be written, nothing else has changed yet. A backup from before the big
   // box has none, and brings its 18 slots in "box", which Party::begin() moves over.
@@ -362,7 +371,7 @@ bool saveImport(const uint8_t *in, size_t n, bool *noSpace, int32_t room) {
 
 bool saveWasCut() {
   Preferences p;
-  p.begin("tamapoke", true);
+  p.begin("stargotchi", true);
   bool cut = p.getBool(SAVE_CUT_KEY, false);
   p.end();
   return cut;
@@ -370,14 +379,14 @@ bool saveWasCut() {
 
 void saveCutClear() {
   Preferences p;
-  p.begin("tamapoke", false);
+  p.begin("stargotchi", false);
   p.putBool(SAVE_CUT_KEY, false);
   p.end();
 }
 
 uint16_t saveRecoveredCount() {
   Preferences p;
-  p.begin("tamapoke", true);
+  p.begin("stargotchi", true);
   uint16_t c = p.getUShort(SAVE_RECOVERED_KEY, 0);
   p.end();
   return c;
@@ -413,7 +422,7 @@ bool saveCopyRestore(const uint8_t *a, size_t an, const uint8_t *b, size_t bn) {
   size_t n = (w ? bn : an) - SAVE_COPY_HDR;
 
   Preferences p;
-  p.begin("tamapoke", true);
+  p.begin("stargotchi", true);
   uint32_t liveSeen = p.getUInt("seen", 0);
   uint16_t rescues = p.getUShort(SAVE_RECOVERED_KEY, 0);
   p.end();
@@ -425,7 +434,7 @@ bool saveCopyRestore(const uint8_t *a, size_t an, const uint8_t *b, size_t bn) {
 
   if (!saveImport(blob, n)) return false;
   Preferences w2;
-  w2.begin("tamapoke", false);
+  w2.begin("stargotchi", false);
   w2.putUShort(SAVE_RECOVERED_KEY, (uint16_t)(rescues + 1));
   w2.end();
   return true;

@@ -265,58 +265,40 @@ health. Friendly battles over the radio never change health.
 
 Battle messages show 4 lines at a time: tap to turn the page, and again to clear.
 
-### The Pokemon trip (phase 45)
-The **Trip** tile, on page 3 of the map, sends it off alone, twice a day, for 30 to 60
+### The supply run (was the trip)
+The **Supply run** tile, on page 3 of the map, sends it off alone, twice a day, for 30 to 60
 minutes. Its needs pause, as they do for a job, and a sign shows when it will be back. It
-comes home with a story and something it found: 5-10 coins, a Poke Ball, a friend (+10 joy
-and +3 bond), a cookie, a seed, a soap, an extra wild encounter or a Great Ball, plus +5 joy
-every time. **Call back** on the sign brings it home at once, with no story, and that trip
-still counts. It can't leave from 20:00 until 07:00, or while asleep, sick or at work.
+comes home with a story and something it found: 5-10 credits (Mos Eisley), a tier-1 recruit
+item (a wreck), a friend (+10 joy and +3 bond, a shared ration), a cookie (a cantina), a seed
+(a moisture farmer), a soap (a nebula), an extra Patrol contact (a signal) or a tier-2 recruit
+item (the Jawas), plus +5 joy every time. **Recall** on the sign brings it home at once, with
+no story, and that run still counts. It can't leave from 20:00 until 07:00, or while asleep,
+sick or at work.
 
-### Playdates (v1.70)
-Two balls side by side make one meadow twice as wide. Open **Playdate** (map, page 3) on
-both; they find each other by radio (ESP-NOW, no Wi-Fi network needed) within a few
-seconds. Each Pokemon wanders the whole meadow, so it walks off the edge of its own screen
-and onto the friend's. When the two meet they say hello with a heart, and a toy ball sits
-between them: tap it to kick it, and a Pokemon that reaches a slow ball passes it to the
-other. **SWAP SIDES** fixes which ball is on the left if they were put down the other way.
-
-- **Reward**: after a minute together with at least one meeting, +15 joy and +5 bond,
-  once a day (`PLAYDATE_JOY`, `PLAYDATE_BOND`, the day kept under `pdd`).
-- **Same rules as a trip**: not for an egg, a sleeping or sick Pokemon. The playdate ends
-  when the screen goes off.
-- **The friend goes away** after 4 seconds without hearing it; it comes back by itself if
-  the friend returns. Both balls need this version (or newer, same playdate protocol).
-- The friend is drawn with its own sprite only if its region's pack is on your SD card;
-  otherwise as a small picture or its Pokedex number.
-
-### Region landscapes (v1.46)
-With the optional **Scenery** pack on the SD card (the installer's "Scenery" button, about 0.8 MB), the main
-screen shows a landscape of the region your companion comes from behind it: a hillside town for Kanto, an autumn
-lake and pagoda for Johto, a tropical bay and volcano for Hoenn, snowy pines for Sinnoh, a city on a river for
-Unova, a palace and lavender fields for Kalos, a palm beach for Alola. Each comes in three moods by the clock: day
-(8:00 to 17:59), golden hour (6:00 to 7:59 and 18:00 to 19:59) and night (from 20:00 to 5:59). The landscapes are alive: every picture sparkles (sun glints on the
-water, lit windows, stars), and each region has something that drifts: pink petals and seed fluff over Kanto,
-maple leaves over Johto, ash by day and embers at dusk over Hoenn, snowfall over Sinnoh, birds over Unova by
-day, lavender pollen over Kalos, hibiscus petals over Alola, and fireflies in Kanto, Johto and Kalos at night.
-Rain, snow and storms from the real weather stop the drifting and draw over it. An egg, a scenery bought in the shop, or a card without the pack
-keep the drawn backgrounds. The art was generated for this project (tools/gen_scenery.py, ComfyUI with
-DreamShaper 8) and packed by tools/pack_scenery.py; the files are /mons/bg1_d.bin .. bg7_n.bin.
-
-### Training fruits (v1.51)
-One garden harvest in four gives a **training fruit** instead of food: **Power** (Attack), **Guard** (Defence) or **Swift**
-(Speed). They are kept in the bag under the **Garden** aisle (up to 9 of each). Tap one to eat it: **+4** to that training
-stat, never above the ceiling set by the companion's individual values. At the ceiling it says so and keeps the fruit.
 Natures are not part of this game.
 
-### The Mine (v1.50)
-The third page of the map has a new place, **Mine**. Tap the rock until it breaks: a Rock, Steel, Fighting or Fire type
-needs 8 taps, Ground and Ice 10, the rest 14, and a strong Attack saves a few (never under 4). Each rock is one dig: it costs
-**10 energy** and you get **5 digs a day**. A rock gives coins, a rice ball, a seed, a **Mega Stone shard** or, very rarely, a
-**fossil**. **Ten shards make one Mega Stone** (you can keep 3 stones; with 3 stones the shards wait at 9). A fossil is a
-prize for your next egg: the next time you start a new egg it will hatch Omanyte, Kabuto, Aerodactyl, Lileep, Anorith,
-Cranidos, Shieldon, Tirtouga, Archen, Tyrunt or Amaura. Only one fossil waits at a time, and the very first starter pick is
-never replaced. The Pokedex now marks a species that has been Mega (a MEGA tag in its page, an M in the grid).
+### Kessel (was the Mine)
+The third page of the map has **Kessel**. Tap the rock until it breaks: a Tech, Blade, Thermal or Beast companion
+needs 8 taps, Blaster and Cold 10, the rest 14, and a strong ATK saves a few (never under 4). Each rock is one dig: it
+costs **10 energy** and you get **5 digs a day**. A rock gives (out of 100): **credits** 45 (2-5), a **kyber shard** 25,
+a **spare part** 15, a ration 12, or an **ancient egg** 3. **Ten shards make one kyber crystal** (keep up to 3; with 3
+crystals the shards wait at 9). A spare part goes in the droid bag: half the time it is one your droid's line can use,
+otherwise any of the 12. An ancient egg is a prize for your next egg: it will hatch a KRAYTLING, an OPEE FRY, a WAMPA
+CUB or an EMBERLING. Only one waits at a time, and the very first starter pick is never replaced.
+
+### Gear: spare parts and kyber crystals
+The companion card has a fifth page, **GEAR**.
+- **A droid** sees its spare parts bag (12 parts, up to 9 of each). Tap a part to **fit** it: it leaves the bag,
+  and a part fitted before goes back in. Only a part that decides a fork ahead in this droid's line fits (a
+  thruster or an arc welder for an ASTRO, a sensor array or a blaster turret for a PROBE...); any other is refused
+  with "Wrong part for this droid". At the Mk II upgrade the fitted part picks the model and is used up; with no
+  part fitted, the upgrade picks a branch the Databank is still missing. Knocking out a droid on Patrol can also
+  drop a part (30%).
+- **A recruit** sees its kyber crystals. Tap a colour to use one: Light players (alignment 0 or more) pick
+  blue, green or yellow, Dark players red, and purple is open to anyone while the meter is gray (-24..24). The
+  **first** crystal a recruit gets adds **+3 ATK** for good; later ones only change the colour. Colour and boost
+  belong to that companion: the next arrival starts without.
+- **A creature** has no use for either; the page shows what the player has.
 
 ### Battery saver and the power log (v1.49)
 The Care page has a third row, **Battery saver**: **Auto** (the default), **Off** or **Always**. In Auto, on battery at **20 %**
@@ -367,24 +349,66 @@ cannot compete asleep, sick, away, an egg, or under 20 energy. Gold pays 25 coin
 bronze 5; the first gold of each day pays 20 coins more. The list shows your best mark per event and your medals;
 five golds earn the **Tournament gold** trophy. Swipe up (or the red X) leaves the Stadium. Each event lasts about ten seconds: a 3-2-1-GO start, the whole track and a cheering crowd in view, and a marker over the leader; a photo finish flashes at the line. In the long jump the athletes run up to the board and land in the sand pit, farther in for a longer jump.
 
-### Wild encounters (phase 44)
-The **Tall Grass** tile, on page 2 of the map, shows how many encounters are waiting:
+### Patrol (was the tall grass)
+The **Patrol** tile (a scanner), on page 2 of the map, shows how many contacts are waiting:
 one free each day, plus one per 500 steps walked, holding up to 3 from steps. Tapping it
-starts a fight with a random Pokemon from the region, within 5 levels. In a wild fight the
-top row is **FIGHT** and **BALLS**. A throw that misses costs the turn; a catch adds the
-Pokemon to the team, or the box if the team is full, and to the Pokedex. Catch chances for
-a Poke Ball at full health: common 30%, evolved 24%, rare 18%, legendary 5%, up to 1.8
-times that when the foe is nearly fainted, and 95% at most. A Great Ball is 1.5 times a
-Poke Ball and an Ultra Ball 2 times; they cost 5, 15 and 30 coins, and everyone starts
-with 5 Poke Balls. Each walking rank adds +1% to catching and makes a shiny more likely. A
-win can also find a Poke Ball. The foe never runs away, and running always works.
+plays the ship's scanner sweep (1.6 s) and then a contact appears: a random companion from
+the **patrol sector** (the sector picked on the home pill; with every sector picked, the
+companion's own), within 5 levels. Only if that sector has nobody on the card does it look
+elsewhere. The **Light** side hears a distress call ("Distress call: DEWBACK!"), the **Dark**
+side a target ("Target acquired: DEWBACK!").
+
+The top row is **FIGHT** and **RECRUIT**; the bottom row is SWITCH and **LET GO**. Recruit
+items come in three tiers, one stock each, and take the contact's name: a creature gets
+Womp Jerky / Nerf Steak / Krayt Pearl, a droid a Scrap / Restraining / Master Bolt, a recruit
+a Credit Chit / Holo-Invite / Holocron Invite. An item that misses costs the turn; a recruit
+adds the companion to the squad, or the box if the squad is full, and to the Databank.
+Chances with a tier-1 item at full health: common 30%, evolved 24%, rare 18%, legendary 5%,
+up to 1.8 times that when the contact is nearly knocked out, and 95% at most. Tier 2 is 1.5
+times tier 1 and tier 3 2 times; they cost 5, 15 and 30 credits (shop: Recruit Kit I-III),
+and everyone starts with 5 of tier 1. Each walking rank adds +1% and makes rare paint more
+likely. Knocking a contact out can drop a tier-1 item (or, from a droid, a spare part), 30%.
+
+How it ends moves the **alignment**: LET GO **+3**, a recruit **-1**, a knock-out **-2**.
+
+### Alignment (the Light/Dark meter)
+Player-wide, from **-100 (Dark)** to **+100 (Light)**; picking a side at first boot starts
+it at +10 or -10. It moves by:
+
+| What | Change |
+|---|---|
+| Patrol: LET GO | +3 |
+| Patrol: recruit | -1 |
+| Patrol: knock-out | -2 |
+| A care mistake (a need left at 10 or less, or 6 hours sick) | -3 |
+| A finished quest's last choice: SPARE / STRIKE | +5 / -5 |
+| Any boss-ladder win | +1 towards the side you chose |
+
+The player card's last page shows it: the side, the number, the band (SITH -100..-60,
+DARK ..-26, GRAY -25..24, LIGHT ..59, JEDI 60..100) and, for a recruit with a fork ahead,
+what it would grow into today. At a recruit fork the meter decides: **0 or more** takes the
+Light branch (JEDI KNIGHT, PROTECTOR, REBEL MAJOR, REDEEMED...), **below 0** the Dark one
+(FALLEN JEDI, DEATH WATCH, IMP OFFICER, SITH WARRIOR...).
+
+### Care by class
+The four stats and every number in this manual are the same for all three classes; the words
+and icons follow the companion:
+
+| | Food | Bath | Sleep (the light button) |
+|---|---|---|---|
+| Creature | FOOD, "Yum yum!" | WASH (quick wash, bubble bath) | SLEEP |
+| Droid | CHARGE, "Charging...", the FOOD bar reads POWER | OIL BATH (quick oil, oil soak) | REPAIR (shut down) |
+| Recruit | RATIONS, "Rations down!" | SHOWER (quick rinse, hot shower) | MEDITATE |
+
+The Medbay heals with **BACTA**; for a droid it is the **repair bay** (REPAIR). The nursery
+is the **creature pens**, or the **droid workshop** while you raise a droid.
 
 ### Out and about (phase 10)
 The map is a grid of eight places now.
-- **Adventure**: steps walked with the ball move it along a route of five stops
-  (300, 800, 1 500, 2 500 and 4 000 steps). Each stop is a chest of 2-5 coins, a
-  serving of food, two seeds or a wild Pokemon; the last one pays 10 coins and
-  opens the next route (forest path, sunny beach, mountain trail, volcano cave).
+- **Hyperspace** (was Adventure): steps walked with the ball move it along a hyperspace
+  route of five stops (300, 800, 1 500, 2 500 and 4 000 steps). Each stop is a cargo pod
+  of 2-5 credits, a serving of food, two seeds or a companion; the last one pays 10
+  credits and opens the next route (Tatooine run, Naboo run, Hoth run, Mustafar run).
 - **Lake**: FISH casts; when the float dips, tap within 0.8 s. A Magikarp,
   a Goldeen, an old boot, a rice ball, a shell (a seed) or now and then a pearl.
   The first five catches a day pay (about 7 coins); after that it is just for fun.
@@ -473,8 +497,8 @@ hums its own public-domain tune while you are there: the park *Twinkle, Twinkle*
 the school *Frere Jacques*, the garden and the lake *Ode to Joy*, the beach *La
 Cucaracha*.
 
-### The Nursery
-Map page two, NURSERY. LEAVE TWO picks two creatures from the party or the box
+### The creature pens (was the Nursery)
+Map page two, CREATURE PENS (DROID WORKSHOP while you raise a droid). LEAVE TWO picks two creatures from the party or the box
 (40 coins, once a week). They spend a day together; then TAKE EGG. The egg waits
 and becomes the **next** egg, when the current creature finishes -- the live pet
 is never replaced. GIVE BACK drops it again, and random eggs return.
@@ -507,9 +531,9 @@ secret: open Settings, go to the About page and tap the version five times. It t
 Fun list (and on the Records board, as ??? until it has been played): tap to jump over rocks and
 cacti for 90 seconds, three lives, for joy and tickets only.
 
-**Swing to throw.** In a wild fight, picking a ball now opens a 3 second "Swing to throw!" window:
-swing the ball, or just tap the screen, and it throws. If nothing happens it goes back to the ball
-choice and no ball is used. A ball with no working sensor throws at once, as before.
+**Swing to send.** On Patrol, picking a recruit item opens a 3 second "Swing to send!" window:
+swing the ball, or just tap the screen, and it is sent. If nothing happens it goes back to the item
+choice and nothing is used. A ball with no working sensor sends at once, as before.
 **Shake to play.** Shaking the ball on the main screen makes the Pokemon hop, show a heart and gain
 2 joy, at most 5 times a day. It does not count while walking, with the screen dim or off, asleep, as
 an egg, away, or inside any other screen.

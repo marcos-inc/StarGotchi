@@ -5,7 +5,9 @@
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
 #include "pet.h"
+#include "uienums.h"
 #include "audio.h"
+#include "cry.h"
 #include "party.h"
 #include "standby.h"
 #include "tourney.h"
@@ -53,6 +55,10 @@ extern float evH, evVY;
 extern bool evAir;
 extern uint32_t evInvUntil;
 bool startWildBattle();
+extern uint32_t btlScanUntil;
+// The Patrol scanner holds taps for 1.6 s; these flows tap at once (patrol_test covers the sweep).
+static bool startPatrol() { bool ok = startWildBattle(); btlScanUntil = 0; return ok; }
+#define startWildBattle() startPatrol()
 void battleTap(int16_t x, int16_t y);
 void startFunPackGame(uint8_t g);
 void mergeSwipe(uint8_t dir);
@@ -276,7 +282,7 @@ static void petTests() {
 
   {   // saves from before this phase: shorter record lists
     Pet p; fresh(p);
-    Preferences pr; pr.begin("tamapoke", false);
+    Preferences pr; pr.begin("stargotchi", false);
     uint16_t oldHi[20]; uint8_t oldWk[20];
     for (int i = 0; i < 20; i++) { oldHi[i] = (uint16_t)(i + 1); oldWk[i] = (uint8_t)(i + 1); }
     pr.putBytes("mnhi", oldHi, sizeof(oldHi));
@@ -355,7 +361,7 @@ static void gameTests() {
   pet.secretRun = 0;
 
   // the About page: five taps on the version
-  clockOpen = true; settingsPage = 9;   /* SET_ABOUT */
+  clockOpen = true; settingsPage = SET_ABOUT;
   for (int i = 0; i < 4; i++) clockTap(233, 256);
   ck(pet.secretRun == 0, "four taps on the version do nothing");
   clockTap(233, 256);
@@ -458,7 +464,7 @@ static void galleryTests() {
   galleryOpen = true; galleryPick = true; galleryDirty = true;
   pumpMs(150);
   onTap(233, 22);
-  ck(!galleryOpen, "the Pokedex region list closes with the X");
+  ck(!galleryOpen, "the Databank region list closes with the X");
   galleryOpen = true; galleryPick = false; galleryRegion = 0; galleryDirty = true;
   pumpMs(150);
   onTap(233, 22);
@@ -511,16 +517,16 @@ static void clock24Tests() {
   pumpMs(150);
   clockTap(135, 300);
   ck(gClock24 == 1, "the 12 h / 24 h pill switches to 24 h");
-  { Preferences pr; pr.begin("tamapoke", true); ck(pr.getUChar("h24", 0) == 1, "and it is saved"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", true); ck(pr.getUChar("h24", 0) == 1, "and it is saved"); pr.end(); }
   pumpMs(150);
   clockTap(135, 300);
   ck(gClock24 == 0, "and back to 12 h");
-  { Preferences pr; pr.begin("tamapoke", true); ck(pr.getUChar("h24", 1) == 0, "and that is saved too"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", true); ck(pr.getUChar("h24", 1) == 0, "and that is saved too"); pr.end(); }
   extern uint8_t gTempF;
   gTempF = 0;
   clockTap(233, 300);
   ck(gTempF == 1 && gClock24 == 0, "the C / F pill switches to Fahrenheit and leaves the clock alone");
-  { Preferences pr; pr.begin("tamapoke", true); ck(pr.getUChar("tmf", 0) == 1, "and the unit is saved"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", true); ck(pr.getUChar("tmf", 0) == 1, "and the unit is saved"); pr.end(); }
   pumpMs(150);
   clockTap(233, 300);
   ck(gTempF == 0, "and back to Celsius");
@@ -599,19 +605,19 @@ static void moonRepro() {
   // the Settings > Parent row cycles 21 -> 22 -> 23 -> 00 -> 21 and is saved
   readyPet();
   pet.dozeStart = 21;
-  clockOpen = true; settingsPage = 5;
+  clockOpen = true; settingsPage = SET_PARENT;
   pumpMs(150);
   extern void clockTap(int16_t x, int16_t y);
   uint8_t seen[5]; seen[0] = pet.dozeStart;
   for (int i = 1; i < 5; i++) { clockTap(233, 276); seen[i] = pet.dozeStart; }
   ck(seen[1] == 22 && seen[2] == 23 && seen[3] == 0 && seen[4] == 21, "the Parent page row cycles 21, 22, 23, 00 and back");
-  { Preferences pr; pr.begin("tamapoke", true); ck(pr.getUChar("dzs", 99) == 21, "and it is saved under dzs"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", true); ck(pr.getUChar("dzs", 99) == 21, "and it is saved under dzs"); pr.end(); }
   clockOpen = false;
 }
 
 // A touch stamps lastInteract a few ms after loop() read the clock. That stamp used to make
 // "now - lastInteract" wrap to ~49 days: a one-frame dip to the idle dim (the blink after
-// every tap) and, at night, a Pokemon just woken dozing straight off again.
+// every tap) and, at night, a companion just woken dozing straight off again.
 static void idleWrapTest() {
   readyPet();
   uint32_t night = 20000 * DAY + 23 * 3600 + 57 * 60;
@@ -620,7 +626,7 @@ static void idleWrapTest() {
   lastInteract = millis() + 300;            // stamped after the clock the loop is about to read
   for (int i = 0; i < 4; i++) { pumpMs(30); lastInteract = millis() + 300; }
   ck(dimStage == 0, "a stamp just ahead of the clock does not read as a long idle (no dim blink)");
-  ck(!pet.sleeping, "and does not doze a Pokemon off at night");
+  ck(!pet.sleeping, "and does not doze a companion off at night");
 }
 
 extern bool g_emuUsb, gStandbyOn;
@@ -732,10 +738,10 @@ static void stadiumTests() {
   ck(medals1 == medals0 + 1, "an event ends with exactly one medal");
   ck(pet.coins >= coins0 + TOUR_COINS_BRONZE && pet.energy == 80 - TOUR_ENERGY_COST, "it paid its coins and cost 15 energy");
   ck(pet.tourBest[EV_SPRINT] > 0, "and the 100 m has a record now");
-  click(233, 330);                                          // back to the list (after the podium has been seen)
+  pumpMs(800);                                              // the podium is seen first (it ignores taps for 700 ms)
+  click(233, 330);                                          // then one tap goes back to the list
   pumpMs(120);
-  click(233, 132 + 76 * 0);                                 // the podium needs a tap first: this one leaves it
-  pumpMs(120);
+  ck(pet.energy == 80 - TOUR_ENERGY_COST, "leaving the podium does not start another event");
   // a jump event (page 2 holds the long jump and the high jump): one at a time
   tourOpen = true;
   { extern void tourSwipe(int); tourSwipe(-1); }
@@ -789,23 +795,23 @@ static void carePaceTests() {
   // the pace and its page
   readyPet();
   pet.carePace = 0;
-  clockOpen = true; settingsPage = 6;                // SET_CARE
+  clockOpen = true; settingsPage = SET_CARE;
   pumpMs(150);
   uint8_t seen[4]; seen[0] = pet.carePace;
   for (int i = 1; i < 4; i++) { clockTap(233, 131); seen[i] = pet.carePace; }
   ck(seen[1] == 1 && seen[2] == 2 && seen[3] == 0, "the Care page row cycles Normal, Relaxed, Slow and back");
-  { Preferences pr; pr.begin("tamapoke", true); ck(pr.getUChar("cpc", 9) == 0, "and the pace is saved under cpc"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", true); ck(pr.getUChar("cpc", 9) == 0, "and the pace is saved under cpc"); pr.end(); }
   extern uint8_t gScreenOffSaver;
   gScreenOffSaver = 1;
   clockTap(233, 173);
   ck(gScreenOffSaver == 0, "the screen-off saver row switches it off");
-  { Preferences pr; pr.begin("tamapoke", true); ck(pr.getUChar("sos", 9) == 0, "and it is saved under sos"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", true); ck(pr.getUChar("sos", 9) == 0, "and it is saved under sos"); pr.end(); }
   clockTap(233, 173);
   ck(gScreenOffSaver == 1, "and on again");
 
   // the game mode page: one row steps Never (Classic), 1, 2, 3 days
   pet.setGameMode(0); pet.setDailyCycle(1);
-  settingsPage = 7;                                  // SET_MODE
+  settingsPage = SET_MODE;
   pumpMs(150);
   ck(!pet.daily(), "the page starts on Classic (Never)");
   clockTap(233, 108 + 30);
@@ -817,11 +823,11 @@ static void carePaceTests() {
   clockTap(233, 108 + 30);
   ck(!pet.daily(), "and back to Classic");
   clockTap(233, 108 + 30); clockTap(233, 108 + 30);
-  { Preferences pr; pr.begin("tamapoke", true); ck(pet.daily() && pet.dailyCycle == 2 && pr.getUChar("dlen", 9) == 2 && pr.getUChar("gmod", 9) == 1, "it is saved under gmod and dlen"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", true); ck(pet.daily() && pet.dailyCycle == 2 && pr.getUChar("dlen", 9) == 2 && pr.getUChar("gmod", 9) == 1, "it is saved under gmod and dlen"); pr.end(); }
   clockTap(233, 300);
   ck(pet.dailyCycle == 2, "a tap outside the row changes nothing");
   pet.setDailyCycle(1); pet.setGameMode(0);
-  settingsPage = 6;
+  settingsPage = SET_CARE;
 
   // the screen timeout row and the standby clock row
   extern uint8_t gScreenTimeout, gStandbyClock;
@@ -830,11 +836,11 @@ static void carePaceTests() {
   ck(gScreenTimeout == 1, "the screen timeout row steps from Never to 10 s");
   for (int i = 0; i < 6; i++) clockTap(233, 257);
   ck(gScreenTimeout == 1, "and cycles through six settings back to 10 s");
-  { Preferences pr; pr.begin("tamapoke", true); ck(pr.getUChar("sto", 9) == 1, "saved under sto"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", true); ck(pr.getUChar("sto", 9) == 1, "saved under sto"); pr.end(); }
   gStandbyClock = 1;
   clockTap(233, 299);
   ck(gStandbyClock == 0, "the standby clock row switches it off");
-  { Preferences pr; pr.begin("tamapoke", true); ck(pr.getUChar("sbc", 9) == 0, "saved under sbc"); pr.end(); }
+  { Preferences pr; pr.begin("stargotchi", true); ck(pr.getUChar("sbc", 9) == 0, "saved under sbc"); pr.end(); }
   clockTap(233, 299);
   ck(gStandbyClock == 1, "and on again");
   gScreenTimeout = 0;
@@ -890,16 +896,16 @@ static void carePaceTests() {
   g_emuUsb = false;
 }
 
-// The companion faints in a wild fight and a party member (a low-level Mankey) takes over: it can still act
+// The companion faints in a wild fight and a party member (a low-level one) takes over: it can still act
 static void wildFaintTests() {
   extern Combatant btlYou, btlFoe, btlSquad[7]; extern uint8_t btlSquadAt, btlSquadN; extern bool btlOver; extern int8_t btlSwapWho;
   readyPet();
-  pet.dbgHatchAs(317, false); while (pet.hasLearnOffer()) pet.declineLearn(); pet.hpPct = 100;
+  pet.dbgHatchAs(DEX_KRAYTLING, false); while (pet.hasLearnOffer()) pet.declineLearn(); pet.hpPct = 100;
   for (int i = 0; i < PARTY_SLOTS; i++) { party.slots[i] = PartyMon(); party.hpPct[i] = 100; }
   party.slots[0].dex = 56; party.slots[0].level = 3; party.slots[0].ivAtk = party.slots[0].ivDef = party.slots[0].ivSpe = party.slots[0].ivHp = 15;
-  party.slots[0].moves[0] = 2; party.slots[0].moves[1] = 83;
+  party.slots[0].moves[0] = 2; party.slots[0].moves[1] = 9;
   pet.wildFreeDay = 0; pet.wildCharges = 1;
-  ck(startWildBattle() && battleOpen && btlWild, "wild fight starts with Mankey in the party");
+  ck(startWildBattle() && battleOpen && btlWild, "wild fight starts with a party member to call on");
   btlMsgCount = 0; btlMenu = 0;
   btlYou.hp = 1; btlYou.base[SI_SPE] = 1;            // the companion is about to go down
   for (int turn = 0; turn < 6 && btlSwapWho < 0 && !btlOver; turn++) {
@@ -907,17 +913,17 @@ static void wildFaintTests() {
   }
   ck(btlSwapWho == 0, "the companion faints and a replacement is due");
   for (int k = 0; k < 30 && btlSwapWho >= 0; k++) { battleTap(233, 330); pumpMs(200); }
-  ck(btlSquadAt >= 1 && btlYou.dex == 56, "Mankey comes out");
+  ck(btlSquadAt >= 1 && btlYou.dex == 56, "the party member comes out");
   ck(btlYou.moves[0] != 0, "and it knows a move");
   btlMsgCount = 0; btlMenu = 0; pumpMs(100);
   uint16_t foeHp = btlFoe.hp; uint8_t at = btlSquadAt;
   btlMenu = 1; battleTap(89, 294); pumpMs(300);
-  ck(btlFoe.hp < foeHp || btlMsgCount > 0 || btlYou.hp != btlSquad[at].hp, "Mankey can take a turn");
+  ck(btlFoe.hp < foeHp || btlMsgCount > 0 || btlYou.hp != btlSquad[at].hp, "and it can take a turn");
   printf("      (squad at %u of %u, foe hp %u -> %u, msgs %u, over %d)\n", btlSquadAt, btlSquadN, foeHp, btlFoe.hp, btlMsgCount, (int)btlOver);
-  {   // a banked record with no moves (a level 1 Smeargle) still gets something to fight with
-    PartyMon e; e.dex = 235; e.level = 1;
+  {   // a banked record with no moves still gets something to fight with
+    PartyMon e; e.dex = DEX_DEWLET; e.level = 1;
     Combatant c; combatantFromParty(c, e);
-    ck(c.moves[0] == MV_TACKLE && !c.moves[1], "a party member with no moves fights with TACKLE");
+    ck(c.moves[0] == MV_STRIKE && !c.moves[1], "a party member with no moves fights with STRIKE");
     e.moves[0] = 2; combatantFromParty(c, e);
     ck(c.moves[0] == 2 && !c.moves[1], "one that has moves keeps exactly them");
   }
@@ -1001,7 +1007,7 @@ static void shakeTests() {
 // The Mine through the real screen: the map tile, taps on the rock, the dig, the limits
 static void mineSceneTests() {
   extern uint8_t placeScene, mapPage, mineHits; extern bool mapOpen;
-  pet.dbgHatchAs(74, false);
+  pet.dbgHatchAs(DEX_ASTRO_MK_I, false);   // a TECH droid: one of the quick diggers
   while (pet.hasLearnOffer()) pet.declineLearn();
   pet.sleeping = false; pet.ceremony = CER_NONE; pet.energy = 80; pet.mineDay = 0; pet.mineToday = 0;
   uint8_t before = pet.mineDigsLeft();
@@ -1009,7 +1015,7 @@ static void mineSceneTests() {
   click(150, 212);
   ck(placeScene == 20, "the map's third page has the Mine tile, and it opens");
   int need = pet.mineTaps();
-  ck(need >= 4 && need <= 8, "a rock type needs 4 to 8 taps");
+  ck(need >= 4 && need <= 8, "a quick digger needs 4 to 8 taps");
   for (int k = 0; k < need - 1; k++) click(233, 250);
   ck(pet.mineDigsLeft() == before && pet.energy == 80 && mineHits == need - 1, "taps crack the rock but the dig is not spent yet");
   click(233, 250);
@@ -1021,21 +1027,28 @@ static void mineSceneTests() {
   pet.energy = 100;
 }
 
-// Petting: a species with no cry (Hoenn) answers the very first pet with the heart sound; Kanto cries
+// Petting: a species with no cry answers the very first pet with the heart sound; one with a cry cries
 static void petSoundTests() {
   extern int16_t g_emuLastCry; extern int g_emuCryCount, g_emuSfxCount; extern uint8_t g_emuLastSfx;
   pet.sleeping = false; pet.ceremony = CER_NONE;
-  pet.dbgHatchAs(317, false);   // Swalot, no cry
-  while (pet.hasLearnOffer()) pet.declineLearn();
-  int cries = g_emuCryCount, sfx = g_emuSfxCount;
-  click(233, 250);
-  ck(g_emuCryCount == cries && g_emuSfxCount > sfx && g_emuLastSfx == SFX_HEART, "a Hoenn companion's first pet plays the heart sound, not silence");
-  pet.dbgHatchAs(25, false);
+  int16_t mute = 0;
+  for (int16_t d = 1; d <= DEX_COUNT && !mute; d++) if (!cryHas(d)) mute = d;
+  int cries, sfx;
+  if (mute) {
+    pet.dbgHatchAs(mute, false);
+    while (pet.hasLearnOffer()) pet.declineLearn();
+    cries = g_emuCryCount; sfx = g_emuSfxCount;
+    click(233, 250);
+    ck(g_emuCryCount == cries && g_emuSfxCount > sfx && g_emuLastSfx == SFX_HEART, "a companion with no cry: the first pet plays the heart sound, not silence");
+  } else {
+    printf("      (every companion has a cry: the no-cry heart path has nobody to test on)\n");
+  }
+  pet.dbgHatchAs(DEX_LOTH_KIT, false);
   while (pet.hasLearnOffer()) pet.declineLearn();
   pet.careMistakes = 250;
   cries = g_emuCryCount;
   click(233, 250);
-  ck(g_emuCryCount == cries + 1 && g_emuLastCry == 25, "a Pikachu still cries");
+  ck(g_emuCryCount == cries + 1 && g_emuLastCry == DEX_LOTH_KIT, "a companion with a cry cries");
 }
 
 // Training fruits through the real bag: the garden aisle lists them, a tap eats one
@@ -1102,14 +1115,14 @@ static void dedicationTests() {
   dedSet(nullptr, nullptr); ck(!gDedName[0] && !gDedMsg[0], "nothing set is nothing shown");
 
   dedSet("BOB", "Enjoy!|Dad"); saveDedication();
-  { Preferences pr; pr.begin("tamapoke", true); char n[24] = "", m[64] = "";
+  { Preferences pr; pr.begin("stargotchi", true); char n[24] = "", m[64] = "";
     pr.getString("ddn", n, sizeof(n)); pr.getString("ddm", m, sizeof(m));
     ck(!strcmp(n, "BOB") && !strcmp(m, "Enjoy!|Dad"), "saved under ddn and ddm"); pr.end(); }
   static uint8_t buf[8192];
   size_t n = saveExport(buf, sizeof(buf));
   dedSet("", ""); saveDedication();
   ck(saveImport(buf, n), "a backup restores");
-  { Preferences pr; pr.begin("tamapoke", true); char nn[24] = "";
+  { Preferences pr; pr.begin("stargotchi", true); char nn[24] = "";
     pr.getString("ddn", nn, sizeof(nn)); ck(!strcmp(nn, "BOB"), "and carries the dedication"); pr.end(); }
   dedSet("", ""); saveDedication();
   drawSplash();                                      // plain and with text: neither crashes
@@ -1127,9 +1140,11 @@ int main() {
   petTests();
   setup();
   pumpMs(120);
-  click(233, 108 + 30);
+  click(233, 145);                    // first boot: Light
   pumpMs(60);
-  click(233, 145);
+  click(233, 145);                    // a creature
+  pumpMs(60);
+  click(233, 145);                    // its first starter
   if (pet.awaitingStarter()) { printf("FAIL: no starter\n"); return 1; }
   pumpMs(120);
   gameTests();

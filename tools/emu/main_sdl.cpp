@@ -2,10 +2,12 @@
 // and feeds mouse clicks in as touch events. Serial commands come from stdin.
 #include "rtcbat.h"
 #include <SDL.h>   // sdl2-config puts the SDL2 dir on the include path
+#include <cctype>
 #include "Arduino.h"
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
 #include "pet.h"
+#include "uienums.h"
 #include "party.h"
 #include "battle.h"
 #include "i18n.h"
@@ -162,6 +164,13 @@ uint8_t squadCap(uint8_t, bool);
 #include "link.h"
 extern Link lan;
 void startLinkBattle();
+// thread 6: Patrol, the alignment page, the GEAR card page, the quest choice
+bool startWildBattle();
+extern uint32_t btlScanUntil;
+extern uint8_t mapPage;
+extern bool battleOpen, btlWild, questView;
+extern uint8_t btlMenu, btlMsgCount;
+extern Combatant btlFoe;
 extern uint8_t playerPage;
 extern bool gymHard, pickOpen;
 extern uint8_t partyDetail;
@@ -208,10 +217,10 @@ static void writePPM(const char *path) {
 static long g_shotEpoch = -1;  // --epoch s: photograph at that moment (a season, a holiday)
 static int g_shotHour = -1;   // --hour h: photograph at that hour of the day
 static int g_shotSteps = -1;  // --steps n: photograph with n steps walked today
-static int g_shotLang = -1;   // --lang n: photograph in another language
 static const char *g_shotSerial = nullptr;   // --serial "A;B": console commands to run before the photo
 static const char *g_shotTaps = nullptr;     // --taps "x,y;x,y": taps to make before the photo
-static const char *g_shotOpen = nullptr;     // --open "what n": open a screen the --shot list has no name for
+static const char *g_shotOpen = nullptr;
+static const char *g_shotPacks = nullptr;      // --packs tatooine,hoth: only these sector packs are "on the card"     // --open "what n": open a screen the --shot list has no name for
 extern bool mapOpen, shopOpen, bagOpen, walletOpen, hubOpen, foodOpen, bathOpen, sleepOpen, scrubOpen,
   albumOpen, mailOpen, trophyOpen, choresOpen, piggyOpen, diaryOpen, stepsOpen, gymCardOpen, missionsOpen;
 extern uint8_t placeScene, arcadeView, fpMenuCat;
@@ -224,14 +233,25 @@ void drawSplash();
 static int shotMode(const char *screen, const char *out, int lvl, int iv, int dex) {
   setup();
   if (!strcmp(screen, "splash")) { drawSplash(); writePPM(out); return 0; }   // the boot title card
-  if (g_shotLang >= 0) setLang((Lang)g_shotLang);
+  if (g_shotPacks) {                             // the emulator has every pack; narrow it like a real card
+    uint16_t m = 0;
+    for (uint8_t r = 0; r < REGION_COUNT; r++) {
+      if (r == REGION_ALL) continue;
+      char lo[16]; size_t k = 0;
+      for (const char *c = REGIONS[r].name; *c && k < sizeof(lo) - 1; c++) lo[k++] = (char)tolower(*c);
+      lo[k] = 0;
+      if (strstr(g_shotPacks, lo)) m |= (uint16_t)(1u << r);
+    }
+    gRegionArt = m;
+  }
   if (g_shotEpoch >= 0) { rtcSetEpoch((uint32_t)g_shotEpoch); pet.lastSeenEpoch = rtcEpoch(); }
   if (g_shotHour >= 0) { rtcSetEpoch(1767225600UL + g_shotHour * 3600UL); pet.lastSeenEpoch = rtcEpoch(); }
   if (g_shotSteps >= 0) pet.setStepsToday((uint32_t)g_shotSteps);
   for (int i = 0; i < 4; i++) loop();          // let the sketch settle
-  bool firstBoot = !strcmp(screen, "starter") || !strcmp(screen, "starterj") ||
-                   !strcmp(screen, "region");
-  if (pet.awaitingStarter() && !firstBoot) pet.chooseStarter(4);
+  bool firstBoot = !strcmp(screen, "side") || !strcmp(screen, "class") || !strcmp(screen, "classd") ||
+                   !strcmp(screen, "starter") || !strcmp(screen, "starterd") ||
+                   !strcmp(screen, "starterr");
+  if (pet.awaitingStarter() && !firstBoot) { pet.chooseSide(SIDE_LIGHT); pet.chooseStarter(FIRST_BOOT_STARTERS[0][0][0]); }
   if (!strcmp(screen, "egg")) {
     // a few species registered, so the lottery is past the starter case and the
     // region pill has something to switch between
@@ -256,10 +276,12 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     while (millis() - t0 < 4000) {}
     emuSetTimeScale(1);
   }
-  // "region" is step one of the first boot and "starter" is step two, so the
-  // second one gets there the way a player does: by tapping a region.
-  if (!strcmp(screen, "starter")) onTap(233, 108 + 30);        // KANTO
-  if (!strcmp(screen, "starterj")) onTap(233, 108 + 72 + 30);  // JOHTO
+  // The first boot is side -> class -> starter, and each shot gets there the way a
+  // player does: by tapping the rows (110 + i * 78, 70 tall).
+  if (!strcmp(screen, "class") || !strcmp(screen, "starter") || !strcmp(screen, "starterr")) onTap(233, 110 + 35);   // LIGHT
+  if (!strcmp(screen, "classd") || !strcmp(screen, "starterd")) onTap(233, 110 + 78 + 35);   // DARK
+  if (!strcmp(screen, "starter")) onTap(233, 110 + 35);                                       // CREATURE
+  if (!strcmp(screen, "starterd") || !strcmp(screen, "starterr")) onTap(233, 110 + 2 * 78 + 35);   // RECRUIT
   for (int i = 0; i < 2; i++) loop();          // pick up the sprite for the new species
   cardOpen = galleryOpen = clockOpen = kbOpen = false;
   menuOpen = partyOpen = partyPick = trainOpen = movePickOpen = false;
@@ -272,25 +294,63 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   if (!strcmp(screen, "battle"))      { cardOpen = true; cardPage = 1; }
   else if (!strcmp(screen, "profile")){ cardOpen = true; cardPage = 0; }
   else if (!strcmp(screen, "medals")) { cardOpen = true; cardPage = 3; }
-  else if (!strcmp(screen, "progress")){cardOpen = true; cardPage = 4; }
+  else if (!strcmp(screen, "progress")){cardOpen = true; cardPage = 3; }
+  else if (!strcmp(screen, "gear")) {          // the GEAR page: parts for a droid, kyber for a recruit (--dex picks)
+    cardOpen = true; cardPage = 4;
+    pet.crystals = 2; pet.mineShards = 6;
+    for (uint8_t p = 0; p < PART_COUNT; p++) pet.partBag[p] = (uint8_t)(p % 3);
+    for (uint8_t p = 0; p < PART_COUNT; p++) if (Pet::partFits(pet.speciesId, p)) { pet.partBag[p] = 2; }
+    for (uint8_t p = 0; p < PART_COUNT; p++) if (Pet::partFits(pet.speciesId, p)) { pet.fitPart(p); break; }
+    if (pet.companionClass() == CLS_RECRUIT) { pet.setAlignment(42); pet.useKyber(SABER_GREEN); }
+  }
+  else if (!strcmp(screen, "align") || !strcmp(screen, "aligndark")) {   // the player card's alignment page
+    bool dark = !strcmp(screen, "aligndark");
+    pet.chooseSide(dark ? SIDE_DARK : SIDE_LIGHT);
+    pet.setAlignment(dark ? -48 : 37);
+    playerOpen = true; playerPage = GYM_REGIONS + 1;
+  }
+  else if (!strcmp(screen, "map2")) { mapOpen = true; mapPage = 1; pet.wildFreeDay = 0; pet.wildCharges = 2; }   // the Patrol tile
+  else if (!strcmp(screen, "questchoice")) {   // a finished quest asks SPARE or STRIKE
+    pet.questRoll(); pet.questStep = QUEST_STEPS; pet.questChoiceWeek = 0;
+    missionsOpen = true; questView = true;
+  }
+  else if (!strncmp(screen, "patrol", 6) || !strncmp(screen, "recruit", 7)) {
+    // patrolscan (mid-sweep), patrol (Light: a distress call), patrolhunt (Dark: a target),
+    // recruit / recruitd / recruitr: the item menu for a creature, a droid, a recruit contact
+    bool dark = !strcmp(screen, "patrolhunt");
+    pet.chooseSide(dark ? SIDE_DARK : SIDE_LIGHT);
+    int want = !strcmp(screen, "recruitd") ? CLS_DROID : !strcmp(screen, "recruitr") ? CLS_RECRUIT
+             : !strcmp(screen, "recruit") ? CLS_CREATURE : -1;
+    pet.wildBalls[0] = 6; pet.wildBalls[1] = 2; pet.wildBalls[2] = 1;
+    for (int t = 0; t < 400; t++) {
+      pet.wildFreeDay = 0; pet.wildCharges = 0; battleOpen = false;
+      if (want >= 0) pet.region = (uint8_t)(t % 7);
+      if (!startWildBattle()) continue;
+      if (want < 0 || DEX_TBL[btlFoe.dex].cls == want) break;
+    }
+    pet.region = 0;
+    if (!strcmp(screen, "patrolscan")) btlScanUntil = millis() + 560;   // the blip is found
+    else btlScanUntil = 0;
+    if (want >= 0) { btlMsgCount = 0; btlMenu = 4; }
+  }
   else if (!strcmp(screen, "gallery")) {
     // The grid is static and guarded by galleryDirty, so setting galleryOpen
     // alone leaves the screenshot black -- the real UI sets both.
     galleryOpen = true;
     galleryDirty = true;
-    for (int d = 1; d <= 200; d++) pet.dbgHatchAs(d, false);
+    for (int d = 1; d <= DEX_COUNT; d++) pet.dbgHatchAs(d, false);
   }
   else if (!strcmp(screen, "gallery2")) {   // the second region
     galleryOpen = true;
     galleryDirty = true;
     galleryRegion = 1;
-    for (int d = 1; d <= 200; d++) pet.dbgHatchAs(d, false);
+    for (int d = 1; d <= DEX_COUNT; d++) pet.dbgHatchAs(d, false);
   }
   else if (!strcmp(screen, "clock"))   clockOpen = true;
   else if (!strncmp(screen, "clock", 5) && screen[5] >= '0' && screen[5] <= '4') { clockOpen = true; settingsPage = (uint8_t)(screen[5] - '0'); }
-  else if (!strcmp(screen, "touch"))    { clockOpen = true; settingsPage = 11; }            // Settings > Touch
-  else if (!strcmp(screen, "motion"))   { clockOpen = true; settingsPage = 12; }            // Settings > Motion
-  else if (!strcmp(screen, "touchcal")) { clockOpen = true; settingsPage = 11; tcalStep = 2; }   // mid-run
+  else if (!strcmp(screen, "touch"))    { clockOpen = true; settingsPage = SET_TOUCH; }
+  else if (!strcmp(screen, "motion"))   { clockOpen = true; settingsPage = SET_MOTION; }
+  else if (!strcmp(screen, "touchcal")) { clockOpen = true; settingsPage = SET_TOUCH; tcalStep = 2; }   // mid-run
   else if (!strcmp(screen, "menu"))    menuOpen = true;
   else if (!strcmp(screen, "train"))   trainOpen = true;
   else if (!strcmp(screen, "moves"))   { cardOpen = true; cardPage = 2; }
@@ -319,14 +379,14 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   else if (!strcmp(screen, "gyms")) { gymOpen = true; }
   else if (!strcmp(screen, "gympick")) { gymOpen = true; gymPick = true; }
   else if (!strcmp(screen, "dexpick")) {
-    for (int d = 1; d <= 200; d++) pet.dbgHatchAs(d, false);
+    for (int d = 1; d <= DEX_COUNT; d++) pet.dbgHatchAs(d, false);
     galleryOpen = true; galleryPick = true;
   }
   else if (!strcmp(screen, "gymsj")) { gymOpen = true; gymRegion = 1; }
   else if (!strcmp(screen, "gymsh")) { gymOpen = true; gymRegion = 2; }
   else if (!strcmp(screen, "lan")) { lanOpen = true; lan.state = LINK_OFF; }
   else if (!strcmp(screen, "lanpick")) {
-    static const int f[]={9,25,143,94,131,3};
+    static const int f[]={9,25,43,84,31,3};
     for(int i=0;i<6;i++){ PartyMon m; m.dex=f[i]; m.level=40+i*5;
       m.ivAtk=m.ivDef=m.ivSpe=m.ivHp=25; party.replaceAt(i,m); }
     lanWantHost = true;
@@ -343,7 +403,7 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     pet.renameTrainer("DYLAN");
     lan.begin(true, "DYLAN");
     snprintf(lan.peerName, sizeof(lan.peerName), "%s", "MISTY");
-    static const int mineDex[] = {9, 25, 143}, theirDex[] = {6, 65, 131};
+    static const int mineDex[] = {9, 25, 43}, theirDex[] = {6, 65, 31};
     for (int i = 0; i < 3; i++) {
       Pet t; t.dbgHatchAs(mineDex[i], false);
       t.ivAtk = t.ivDef = t.ivSpe = t.ivHp = 25;
@@ -373,7 +433,7 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     else lanOpen = true;
   }
   else if (!strcmp(screen, "box")) {
-    static const int f[]={9,25,143,94,131,3};
+    static const int f[]={9,25,43,84,31,3};
     for(int i=0;i<6;i++){ PartyMon m; m.dex=f[i]; m.level=40+i*5;
       m.ivAtk=m.ivDef=m.ivSpe=m.ivHp=25; party.replaceAt(i,m); }
     static const int b[]={6,65,68,143,12,131,94,25};
@@ -389,9 +449,9 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     btlTrainGain = 8; btlTrainWhich = 2;
   }
   else if (!strcmp(screen, "pmon")) {
-    Pet t; t.dbgHatchAs(131,false); t.ivAtk=t.ivDef=t.ivSpe=t.ivHp=27;
+    Pet t; t.dbgHatchAs(31,false); t.ivAtk=t.ivDef=t.ivSpe=t.ivHp=27;
     t.ageMinutes=53UL*MINUTES_PER_LEVEL; t.relearnFromLevel();
-    PartyMon m; m.dex=131; m.level=54; m.shiny=1;
+    PartyMon m; m.dex=31; m.level=54; m.shiny=1;
     m.ivAtk=m.ivDef=m.ivSpe=m.ivHp=27; m.trAtk=m.trDef=m.trSpe=40;
     for(int k=0;k<MOVE_SLOTS;k++) m.moves[k]=t.moves[k];
     snprintf(m.nick,sizeof(m.nick),"NESSIE");
@@ -399,8 +459,8 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     partyOpen = true; partyDetail = 1;
   }
   else if (!strcmp(screen, "pick")) {
-    static const int fill[]={9,25,143,94,131,3};
-    static const int fill6[]={9,25,143,94,131,3};
+    static const int fill[]={9,25,43,84,31,3};
+    static const int fill6[]={9,25,43,84,31,3};
     for(int i=0;i<6;i++){ PartyMon m; m.dex=fill6[i]; m.level=40+i*6;
       m.ivAtk=m.ivDef=m.ivSpe=m.ivHp=25; party.replaceAt(i,m); }
     pickTrainer = 7; pickHard = false; pickPage = 0;
@@ -487,7 +547,7 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
 int main(int argc, char **argv) {
   int scale = 2;
   g_argv = argv;
-  const char *save = "tamapoke.nvs";
+  const char *save = "stargotchi.nvs";
   const char *shot = nullptr, *shotOut = "shot.ppm";
   const char *wav = nullptr, *demo = nullptr;
   int shotLvl = 0, shotIv = -1, shotDex = 6;
@@ -502,7 +562,6 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--lvl") && i + 1 < argc) shotLvl = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--iv") && i + 1 < argc) shotIv = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--dex") && i + 1 < argc) shotDex = atoi(argv[++i]);
-    else if (!strcmp(argv[i], "--lang") && i + 1 < argc) g_shotLang = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--hour") && i + 1 < argc) g_shotHour = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--steps") && i + 1 < argc) g_shotSteps = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--sprites") && i + 1 < argc) emuSetSpriteDir(argv[++i]);
@@ -510,6 +569,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--taps") && i + 1 < argc) g_shotTaps = argv[++i];
     else if (!strcmp(argv[i], "--epoch") && i + 1 < argc) g_shotEpoch = atol(argv[++i]);
     else if (!strcmp(argv[i], "--open") && i + 1 < argc) g_shotOpen = argv[++i];
+    else if (!strcmp(argv[i], "--packs") && i + 1 < argc) g_shotPacks = argv[++i];
     else if (!strcmp(argv[i], "--wipe")) { remove(save); }
   }
   // Audio preview: no SDL, no board -- just a file you can listen to.

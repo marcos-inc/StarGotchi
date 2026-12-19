@@ -267,7 +267,7 @@ int main(){
   {
     battleOpen = false;
     if (pet.awaitingStarter()) pet.chooseStarter(4);
-    if (pet.isEgg()) pet.dbgHatchAs(147, false);
+    if (pet.isEgg()) pet.dbgHatchAs(DEX_KRAYTLING, false);
     while (pet.hasLearnOffer()) pet.declineLearn();
     if (pet.sleeping) pet.toggleLight();
     pet.dbgRunawayReady();

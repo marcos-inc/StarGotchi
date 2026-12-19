@@ -1,10 +1,10 @@
 #pragma once
 #include <Arduino.h>
 
-// Idiomas soportados. La fuente del firmware no tiene acentos: ambos textos van
-// sin tildes ni enes (igual que ya iba el espanol).
-enum Lang : uint8_t { LANG_ES = 0, LANG_EN, LANG_FR, LANG_DE, LANG_IT, LANG_PT, LANG_ZH, LANG_KO, LANG_COUNT };
-#define LANG_DEFAULT LANG_EN  // idioma por defecto: ingles
+// StarGotchi is English only. The table keeps its [language][id] shape with one
+// row, so T() and the StrId mechanism are unchanged.
+enum Lang : uint8_t { LANG_EN = 0, LANG_COUNT };
+#define LANG_DEFAULT LANG_EN
 
 extern Lang gLang;  // active language (defined in i18n.cpp)
 
@@ -26,7 +26,7 @@ enum StrId : uint16_t {
   S_HITS_FMT, S_STR_GAIN_FMT, S_NEW_RECORD, S_RECORD_FMT, S_HIT_FAST,
   S_SCORE_FMT, S_GREAT_JOY, S_PLUS_JOY,
   // clock / settings
-  S_SET_TIME, S_HOUR, S_MIN, S_CLOCK_CANCEL, S_LANG_LABEL,
+  S_SET_TIME, S_HOUR, S_MIN, S_CLOCK_CANCEL, 
   // celebration
   S_MEDAL_BANNER, S_GREAT, S_STREAK_DAYS_FMT,
   // card: profile
@@ -130,7 +130,7 @@ enum StrId : uint16_t {
   S_RELEASE_GONE,   // ...and the warning under it: this one does not come back
   S_BOX_TAKE,       // box detail sheet: move this creature into the party
   S_RETIRE_GONE,    // retire confirm: an early retire is not banked either
-  S_SET_VOLUME, S_SET_LANG, S_ABOUT,   // settings page titles
+  S_SET_VOLUME, S_ABOUT,   // settings page titles
   S_SET_BRIGHT,     // settings page title
   S_TEST,           // volume page: play a beep at the chosen level
   // Fun Pack: the extra minigames and the statuses
@@ -243,7 +243,7 @@ enum StrId : uint16_t {
   // the Stadium and the Tournament
   S_PLACE_STADIUM, S_TOURNAMENT, S_EV_SPRINT, S_EV_HURDLES, S_EV_SWIM, S_EV_LONGJUMP, S_EV_HIGHJUMP, S_EV_LIFT, S_EV_CLIMB, S_EV_DIVE, S_EV_SKATE, S_EV_TORCH, S_EV_TRAIL, S_TOUR_TIRED, S_TOUR_GOLD, S_TOUR_SILVER, S_TOUR_BRONZE, S_TOUR_RECORD, S_TOUR_BONUS_FMT, S_TOUR_COINS_FMT, S_TOUR_BEST, S_TRO_STADIUM,
   // Mega Evolution
-  S_MEGA_BTN_FMT, S_MEGA_CONFIRM, S_MEGA_LEFT_FMT, S_MEGA_NEEDS, S_MEGA_GOT, S_MEGA_PROG_FMT, S_MEGA_ENDED,
+  
   // swap the companion with a party member
   S_SWAP, S_SWAP_CONFIRM, S_SWAP_BUSY,
   // battery saver
@@ -272,6 +272,18 @@ enum StrId : uint16_t {
   S_TOUCH_TITLE, S_TOUCH_TEST, S_TOUCH_CAL, S_TOUCH_RESET, S_TOUCH_TAP, S_TOUCH_DONE, S_TOUCH_AGAIN,
   // Settings > Motion (tilt level and sensitivity)
   S_MOTION_TITLE, S_MOTION_HINT, S_MOTION_SET, S_MOTION_AUTO, S_MOTION_SAVED, S_MOTION_AUTOD, S_MOTION_NOTFLAT, S_MOTION_TILT, S_SENS_LOW, S_SENS_MID, S_SENS_HIGH,
+  // StarGotchi first boot: side, then class (then S_CHOOSE_STARTER)
+  S_CHOOSE_SIDE, S_SIDE_LIGHT, S_SIDE_DARK, S_SIDE_LIGHT_SUB, S_SIDE_DARK_SUB,
+  S_CHOOSE_CLASS, S_CLS_CREATURE, S_CLS_DROID, S_CLS_RECRUIT,
+  S_CLS_CREATURE_SUB, S_CLS_DROID_SUB, S_CLS_RECRUIT_SUB,
+  // thread 6: care, the Medbay and the pens by class (classtext.h picks the variant)
+  S_CHARGING, S_RATIONS_DOWN, S_BAR_POWER, S_BAR_RATIONS, S_LOW_POWER, S_NEEDS_OIL, S_NEEDS_SHOWER, S_CHARGE_TITLE, S_RATIONS_TITLE, S_OIL_BATH, S_SHOWER_TITLE, S_QUICK_OIL, S_QUICK_RINSE, S_OIL_SOAK, S_HOT_SHOWER, S_REPAIR_TITLE, S_MEDITATE_TITLE, S_SHUT_DOWN, S_MEDITATE_NOW, S_OILED_DONE, S_FRESH_DONE, S_REPAIR_BAY, S_NEEDS_REPAIR, S_REPAIR_BTN, S_REPAIRED, S_PLACE_WORKSHOP,
+  // thread 6: Patrol, recruit items (one stock per tier, named by the contact class)
+  S_RI_JERKY, S_RI_STEAK, S_RI_PEARL, S_RI_SCRAP, S_RI_BOLT, S_RI_MASTER, S_RI_CHIT, S_RI_INVITE, S_RI_HOLOCRON, S_PATROL_RESCUE, S_PATROL_HUNT, S_PATROL_RESCUED, S_PATROL_CAPTURED, S_SCANNING, S_LET_GO, S_LET_GO_DONE, S_ALIGN_SHIFT_FMT,
+  // thread 6: the alignment page, the quest choice, the GEAR card page, Kessel
+  S_ALIGN_TITLE, S_ALIGN_SITH, S_ALIGN_DARK, S_ALIGN_GRAY, S_ALIGN_LIGHT, S_ALIGN_JEDI, S_ALIGN_HINT, S_ALIGN_BRANCH, S_SPARE, S_STRIKE, S_QUEST_CHOICE, S_GEAR_TITLE, S_PARTS_TITLE, S_PART_FITTED, S_FIT_HINT, S_FIT_WRONG, S_FIT_OK, S_PARTS_NONE, S_KYBER_TITLE, S_KYBER_FMT, S_KYBER_HINT, S_KYBER_OK, S_KYBER_SET, S_KYBER_LOCKED, S_KYBER_NONE, S_GEAR_CREATURE, S_SABER_BLUE, S_SABER_GREEN, S_SABER_YELLOW, S_SABER_PURPLE, S_SABER_RED, S_MINE_PART_FMT, S_SABER_FMT,
+  // thread 6: the pens tile on the map (round bezel: short)
+  S_NURSERY_SHORT, S_WORKSHOP_SHORT,
   STR_COUNT
 };
 
@@ -280,5 +292,4 @@ const char *medalName(int i);  // medal banner (MED_COUNT)
 const char *medalLabel(int i); // short medal label
 const char *medalDesc(int i);  // long medal description
 
-void loadLang();             // reads the language from NVS (call in setup)
-void setLang(Lang l);        // changes and persists the language
+void loadLang();             // sets the (only) language; call in setup

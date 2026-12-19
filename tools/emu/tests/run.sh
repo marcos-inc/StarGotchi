@@ -31,11 +31,19 @@ trap 'rm -rf "$OUT"' EXIT
 
 bash "$EMU/build.sh" >/dev/null
 
+# Nothing the player sees may say Pokemon, and the theme bible's tables must
+# match the data they are generated from. Both are cheap; run them every time.
+if [ -z "$FILTER" ]; then
+  python3 "$ROOT/tools/check_no_poke.py" || exit 1
+  python3 "$ROOT/tools/gen_theme_tables.py" --check || exit 1
+fi
+
 # The emulator generates proto.h with every prototype at the top, so it will
 # happily compile a sketch that arduino-cli rejects for using a function before
 # it is declared. That shipped once. If arduino-cli is installed, the firmware
 # build is the one that decides.
-if command -v arduino-cli >/dev/null; then
+# SKIP_FW=1 skips it for a quick inner loop; the full run never should.
+if [ -z "$SKIP_FW" ] && command -v arduino-cli >/dev/null; then
   FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
   if ! arduino-cli compile --fqbn "$FQBN" "$ROOT" >/dev/null 2>"$OUT_FW"; then
     echo "=== THE FIRMWARE DOES NOT COMPILE (the emulator does; that is not the same thing)"
@@ -50,7 +58,7 @@ CORE=("$ROOT/gbsynth.cpp" "$ROOT/pet.cpp" "$ROOT/i18n.cpp" "$ROOT/party.cpp" "$R
 FLAGS=(-std=c++17 -O1 -w -DGAME_MODE_DEFAULT=0 -DCARE_PACE_DEFAULT=0 -I"$EMU" -I"$ROOT" -DSPRITE_DIR="\"$ROOT/tools/sdcard/mons\"")
 
 # these drive setup()/loop()/render(), so they need the sketch itself
-needs_sketch() { case "$1" in closex_test|drawer_test|games46_test|hp_test|trip_test|wild_test|stepgoal_test|hardening_test|arena_test|powerloss_test|touch_test|flush_test|joy_test|anim_test|swipe_test|lan_test|console_test|hit_test|starter_test|release_test|volume_test|night_test|cellnames_test|restart_test|tcal_test|motion_test|screenlock_test) return 0;; *) return 1;; esac; }
+needs_sketch() { case "$1" in patrol_test|closex_test|drawer_test|games46_test|hp_test|trip_test|wild_test|stepgoal_test|hardening_test|arena_test|powerloss_test|touch_test|flush_test|joy_test|anim_test|swipe_test|lan_test|console_test|hit_test|starter_test|release_test|volume_test|night_test|cellnames_test|restart_test|tcal_test|motion_test|screenlock_test) return 0;; *) return 1;; esac; }
 
 # and these are standalone: gbsynth.cpp has no Arduino dependency at all, which
 # is the point of it -- linking the game core in would only demand stubs for
@@ -76,14 +84,14 @@ for src in "$HERE"/*_test.cpp; do
   standalone "$name" && srcs=("$ROOT/gbsynth.cpp" "$ROOT/cry.cpp")
   visit_only "$name" && srcs=("$ROOT/visit.cpp")
   # every test starts from a clean NVS so one cannot leak state into the next
-  rm -f "$OUT/tamapoke.nvs"
+  rm -f "$OUT/stargotchi.nvs"
   if ! g++ "${FLAGS[@]}" -o "$OUT/$name" "$src" "${srcs[@]}" "${extra[@]}" 2>"$OUT/$name.log"; then
     echo "=== $name: DID NOT COMPILE"; tail -5 "$OUT/$name.log"; fail=$((fail+1)); continue
   fi
   echo "=== $name"
   # pipefail matters: piping the test through grep would otherwise report
   # grep's exit status and every failure would be counted as a pass
-  if (cd "$OUT" && set -o pipefail && "./$name" 2>&1 | grep -vE '^(TamaPoke fw|emu:|RTC )'); then
+  if (cd "$OUT" && set -o pipefail && "./$name" 2>&1 | grep -vE '^(StarGotchi fw|emu:|RTC )'); then
     pass=$((pass+1))
   else
     echo "    ^ $name FAILED"
