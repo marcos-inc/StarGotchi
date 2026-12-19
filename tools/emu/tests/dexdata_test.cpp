@@ -68,21 +68,13 @@ int main(){
     ck(loops == 0, "every evolution chain ends rather than looping");
   }
 
-  // Species that genuinely have no attacking move in the games either. Cocoons
-  // learn HARDEN and nothing else; DITTO has Transform, UNOWN has Hidden Power,
-  // WOBBUFFET and WYNAUT counter rather than attack, SMEARGLE only Sketches.
-  // Listed rather than tolerated, so a NEW species joining them is a failure --
-  // which is what a new generation's typings would cause.
-  // Alola added three more, and they are genuine non-attackers rather than a
-  // gap in dex_moves.py -- adding a Water move would not give PYUKUMUKU one,
-  // because it learns no damaging move of its own type in the games either:
-  // its whole gimmick is Counter and Recover. COSMOG and COSMOEM are the nebula
-  // stages, which know Splash, Teleport and Cosmic Power and nothing else.
-  static const int16_t NO_ATTACK[] = { 11, 14, 132, 201, 202, 235, 266, 268, 360,
-                                       771, 789, 790 };
-  static const int16_t NO_LEARNSET[] = { 11, 14, 132, 201, 235, 789, 790 };
+  // StarGotchi's roster is authored with its abilities in mind, so EVERY
+  // companion has an attack of its own affinity and a learnset. The lists
+  // stay (empty) so a genuine exception has to be written down, not tolerated.
+  static const int16_t NO_ATTACK[] = { 0 };
+  static const int16_t NO_LEARNSET[] = { 0 };
   auto known = [](const int16_t *a, size_t n, int16_t d) {
-    for (size_t i = 0; i < n; i++) if (a[i] == d) return true;
+    for (size_t i = 0; i < n; i++) if (a[i] && a[i] == d) return true;
     return false;
   };
 
@@ -108,7 +100,7 @@ int main(){
     if (noStab) printf("      %d species have no same-type attack, first is %s (%d)\n",
                        noStab, DEX_TBL[first].name, first);
     ck(noStab == 0,
-       "every species can learn an attack of its own type, bar the known twelve");
+       "every companion can learn an attack of its own affinity");
   }
 
   // --- and everything it can learn is a real move
@@ -141,7 +133,7 @@ int main(){
     ck(REGIONS[REGION_ALL].hi == DEX_COUNT, "and ALL reaches the end of the table");
   }
 
-  // --- the Pokedex bitmap is big enough for the table it indexes
+  // --- the Databank bitmap is big enough for the table it indexes
   {
     Pet p; p.begin(); p.factoryReset();
     Pet q; q.begin();
@@ -169,27 +161,76 @@ int main(){
       }
     ck(hatchable == 0, "no evolution target also hatches straight from an egg");
 
-    // and the reverse: R_EVO means "only ever reached by evolving", so a
-    // species nothing evolves into would be unreachable entirely. EEVEE's
-    // three branches are the exception -- pet.cpp reaches 134-136 by special
-    // case, which no table scan can see.
+    // and the reverse: R_EVO means "only ever reached by growing", so a
+    // species nothing grows into would be unreachable entirely. A fork's
+    // other branches are nobody's evolvesTo -- DexEntry holds one -- and are
+    // reached through BRANCH_TBL, so ask that table, the one the firmware uses.
     int stranded = 0;
     for (int16_t d = 1; d <= DEX_COUNT; d++) {
       if (DEX_TBL[d].rarity != R_EVO || isTarget[d]) continue;
-      // EEVEE's branch: DexEntry holds one evolvesTo, so the other seven are
-      // nobody's target in the table and would read as unreachable. They are
-      // reached by eeveeOptions(), off the SAME generated EEVEE_EVOS list that
-      // marked them evolution-only -- so ask that list rather than a hardcoded
-      // 134..136, which is what let five of them quietly hatch from eggs.
-      bool isEevee = false;
-      for (int e = 0; e < EEVEE_EVO_COUNT; e++)
-        if (EEVEE_EVOS[e] == d) isEevee = true;
-      if (isEevee) continue;
-      printf("      %s (%d) can be neither hatched nor evolved into\n",
+      bool branch = false;
+      for (int b = 0; b < BRANCH_COUNT; b++)
+        if (BRANCH_TBL[b].to == d) branch = true;
+      if (branch) continue;
+      printf("      %s (%d) can be neither hatched nor grown into\n",
              DEX_TBL[d].name, d);
       stranded++;
     }
     ck(stranded == 0, "and every evolution-only species is reachable by evolving");
+  }
+
+  // --- StarGotchi's own invariants: class, stage, names and forks
+  {
+    int badCls = 0, badStage = 0, longName = 0, nonAscii = 0;
+    for (int16_t d = 1; d <= DEX_COUNT; d++) {
+      const DexEntry &e = DEX_TBL[d];
+      if (e.cls >= CLS_COUNT) badCls++;
+      if (e.evolvesTo && (DEX_TBL[e.evolvesTo].stage != e.stage + 1 ||
+                          DEX_TBL[e.evolvesTo].cls != e.cls)) badStage++;
+      if (e.rarity != R_EVO && e.stage != 0) badStage++;
+      if (strlen(e.name) > 12) longName++;
+      for (const char *c = e.name; *c; c++) if ((uint8_t)*c < 32 || (uint8_t)*c > 126) nonAscii++;
+    }
+    ck(badCls == 0, "every companion is a creature, a droid or a recruit");
+    ck(badStage == 0, "growing goes one stage up and never changes class");
+    ck(longName == 0 && nonAscii == 0, "names are at most 12 plain ASCII characters");
+
+    int badFork = 0, firstMismatch = 0;
+    for (int b = 0; b < BRANCH_COUNT; b++) {
+      const BranchEntry &br = BRANCH_TBL[b];
+      if (br.from < 1 || br.from > DEX_COUNT || br.to < 1 || br.to > DEX_COUNT) { badFork++; continue; }
+      const DexEntry &f = DEX_TBL[br.from], &t = DEX_TBL[br.to];
+      if (t.rarity != R_EVO || t.stage != f.stage + 1 || t.cls != f.cls) badFork++;
+      if (br.kind == BR_ALIGN && (f.cls != CLS_RECRUIT || br.tag > BRT_DARK)) badFork++;
+      if (br.kind == BR_PART && (f.cls != CLS_DROID || br.tag >= PART_COUNT)) badFork++;
+      // the first row of a fork is what DexEntry::evolvesTo names
+      bool first = true;
+      for (int c = 0; c < b; c++) if (BRANCH_TBL[c].from == br.from) first = false;
+      if (first && f.evolvesTo != br.to) firstMismatch++;
+    }
+    ck(badFork == 0, "every fork joins two stages of one line: recruits by alignment, droids by part");
+    ck(firstMismatch == 0, "and evolvesTo names each fork's first branch");
+
+    // every alignment fork offers both sides, or one side could never get there
+    int oneSided = 0;
+    for (int b = 0; b < BRANCH_COUNT; b++) {
+      if (BRANCH_TBL[b].kind != BR_ALIGN) continue;
+      bool light = false, dark = false;
+      for (int c = 0; c < BRANCH_COUNT; c++)
+        if (BRANCH_TBL[c].from == BRANCH_TBL[b].from && BRANCH_TBL[c].kind == BR_ALIGN)
+          (BRANCH_TBL[c].tag == BRT_LIGHT ? light : dark) = true;
+      if (!light || !dark) oneSided++;
+    }
+    ck(oneSided == 0, "every alignment fork has a Light and a Dark branch");
+
+    // the affinity chart: each one is strong against something
+    int toothless = 0;
+    for (uint8_t a = 0; a < TYPE_COUNT; a++) {
+      bool strong = false;
+      for (uint8_t d = 0; d < TYPE_COUNT; d++) if (typeEffPct(a, d, T_NONE) > 100) strong = true;
+      if (!strong) toothless++;
+    }
+    ck(toothless == 0, "every affinity is strong against at least one other");
   }
 
   printf("%s\n", bad?"FAILURES":"all good");

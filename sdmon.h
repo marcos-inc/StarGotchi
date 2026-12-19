@@ -36,7 +36,7 @@ static inline uint8_t picOfPainted(uint8_t p) { return p < 10 ? p : (uint8_t)(PI
 // 48.. the backdrops of the places, the minigames, the playdate and the room (/mons/plcNN.bin,
 // tools/gen_places.py). The file number of a place is its PLACE_* number.
 #define PIC_PLACE_FIRST 48
-#define PIC_PLACE_COUNT 27
+#define PIC_PLACE_COUNT 28
 static inline bool picIsPlace(uint8_t k) { return k >= PIC_PLACE_FIRST && k < PIC_PLACE_FIRST + PIC_PLACE_COUNT; }
 // the card path of picture k
 static inline void picPath(char *out, size_t n, uint8_t k) {
@@ -82,12 +82,10 @@ struct PmdMon {
   uint8_t *blob = nullptr;
   PmdAct acts[PMD_NACTS];
 
-  // mega: the Mega form (/mons/mNNN.bin, mega.h); it has no shiny version and no fallback to the normal form
-  bool load(int16_t dexNum, bool shiny = false, bool mega = false);
+  bool load(int16_t dexNum, bool shiny = false);
   void unload();
   bool has(uint8_t a) const { return loaded && a < PMD_NACTS && acts[a].frames > 0; }
 };
-bool megaArtOnCard(int16_t dex);   // is /mons/mNNN.bin there (a stone is only spent when it is)
 
 
 // The photo album: up to ALBUM_MAX photos at half size (ALBUM_W x ALBUM_W RGB565)
@@ -165,7 +163,7 @@ static inline int16_t sdRegionProbe(uint8_t r, uint8_t i) {
 // its output cannot interleave with the PUT transfer protocol the host is parsing.
 void sdScanRegionArt(bool verbose = true);
 bool sdSerialCommand(const String &line);  // PUT/LS over USB; true if it handles it
-// The safety copies of the save (phase 39): /save/safe0.tps and safe1.tps.
+// The safety copies of the save (phase 39): /save/sg0.sgs and sg1.sgs (TamaPoke's safe*.tps are never read).
 bool sdCopyWrite(uint8_t slot, const uint8_t *data, size_t n);
 size_t sdCopyRead(uint8_t slot, uint8_t *out, size_t cap);   // 0 if absent or too big
 void sdCopyClear();

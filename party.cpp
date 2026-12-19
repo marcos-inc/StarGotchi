@@ -60,7 +60,7 @@ void boxStoreClear() {
 // The emulator and the tests keep the same bytes under one key of their pretend NVS.
 size_t boxStoreRead(uint8_t *out, size_t cap) {
   Preferences p;
-  p.begin("tamapoke", true);
+  p.begin("stargotchi", true);
   size_t n = p.isKey("bxall") ? p.getBytesLength("bxall") : 0;
   if (n && n <= cap) p.getBytes("bxall", out, n); else n = 0;
   p.end();
@@ -68,14 +68,14 @@ size_t boxStoreRead(uint8_t *out, size_t cap) {
 }
 bool boxStoreWrite(const uint8_t *data, size_t n) {
   Preferences p;
-  p.begin("tamapoke", false);
+  p.begin("stargotchi", false);
   p.putBytes("bxall", data, n);
   p.end();
   return true;
 }
 void boxStoreClear() {
   Preferences p;
-  p.begin("tamapoke", false);
+  p.begin("stargotchi", false);
   p.remove("bxall");
   p.end();
 }
@@ -88,7 +88,7 @@ void Party::begin() {
   // is missing, so without this a reload after a wipe would keep showing the
   // old party out of RAM.
   for (auto &s : slots) s = PartyMon();
-  prefs.begin("tamapoke", false);
+  prefs.begin("stargotchi", false);
   // The blob is raw structs, so growing PartyMon (moves[] was appended in v1.9)
   // changes its stride. Reading an older, shorter blob straight into the new
   // array would land slot 1 onward at the wrong offset and quietly invent a

@@ -13,17 +13,18 @@ int FakeSerial::available() { return 0; }
 String FakeSerial::readStringUntil(char) { return String(""); }
 void sfxPlay(uint8_t) {}
 #include "i18n.h"
-#include "cjk.h"
 #include <cstdio>
 #include <cstring>
+// The stat labels on the card sit at x=70 in the 12 px font, and the bars start
+// at x=132: a label longer than five characters runs into its bar.
 int main(){
   const StrId ids[] = { S_VIN, S_STAT_ATK, S_STAT_DEF, S_STAT_SPE, S_STAT_VIT, S_STAT_WGT };
-  const char *ln[] = {"ES","EN","FR","DE","IT","PT","ZH","KO"};
-  int worst = 0;
-  for (int l=0;l<LANG_COUNT;l++){ setLang((Lang)l);
-    for (auto id : ids){ int w = 70 + cjkCols(T(id))*12;
-      if (w > 132) printf("COLLIDES %s \"%s\" ends at x=%d (bar starts 132)\n", ln[l], T(id), w);
-      if (w > worst) worst = w; } }
+  loadLang();
+  int worst = 0, bad = 0;
+  for (auto id : ids){ int w = 70 + (int)strlen(T(id))*12;
+    if (w > 132) { printf("COLLIDES \"%s\" ends at x=%d (bar starts 132)\n", T(id), w); bad++; }
+    if (w > worst) worst = w; }
   printf("widest label ends at x=%d\n", worst);
-  return 0;
+  printf("%s\n", bad ? "FAILURES" : "all good");
+  return bad ? 1 : 0;
 }

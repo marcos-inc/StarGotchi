@@ -46,92 +46,98 @@ static uint8_t findMove(const char *name) {
 int main() {
   // --- stat stages: the series' own fractions
   ck(stagedStat(100, 0) == 100, "stage 0 is 1x");
-  ck(stagedStat(100, 2) == 200, "stage +2 is 2x (SWORDS DANCE)");
+  ck(stagedStat(100, 2) == 200, "stage +2 is 2x (FORCE RAGE)");
   ck(stagedStat(100, 6) == 400, "stage +6 is 4x");
-  ck(stagedStat(100, -1) == 66, "stage -1 is 2/3 (GROWL)");
+  ck(stagedStat(100, -1) == 66, "stage -1 is 2/3 (ROAR)");
   ck(stagedStat(100, -6) == 25, "stage -6 is 1/4");
 
-  // --- type chart drives damage
-  Combatant zard, blast, venu;
-  mk(zard, 6, 50); mk(blast, 9, 50); mk(venu, 3, 50);
-  uint8_t flame = findMove("FLAMETHROWER"), surf = findMove("SURF");
-  uint16_t vsGrass = battleDamage(zard, venu, flame, false, 255);
-  uint16_t vsWater = battleDamage(zard, blast, flame, false, 255);
-  printf("     FLAMETHROWER: vs VENUSAUR %u, vs BLASTOISE %u\n", vsGrass, vsWater);
-  ck(vsGrass > vsWater * 2, "fire hits grass far harder than water");
+  // --- the affinity chart drives damage: THERMAL is 2x on BEAST, 1/2x on THERMAL
+  Combatant wyrm, shaak, ember;
+  mk(wyrm, DEX_MAGMA_WYRM, 50); mk(shaak, DEX_SHAAK, 50); mk(ember, DEX_EMBERLING, 50);
+  uint8_t flame = findMove("FLAMETHROWER");
+  ck(flame != 0, "FLAMETHROWER exists");
+  uint16_t vsBeast = battleDamage(wyrm, shaak, flame, false, 255);
+  uint16_t vsThermal = battleDamage(wyrm, ember, flame, false, 255);
+  printf("     FLAMETHROWER: vs SHAAK %u, vs EMBERLING %u\n", vsBeast, vsThermal);
+  ck(vsBeast > vsThermal * 2, "thermal hits beast far harder than thermal");
 
-  // --- SWORDS DANCE really doubles physical output
+  // --- FORCE RAGE really doubles physical output
   Combatant m1, m2;
-  mk(m1, 68, 50); mk(m2, 68, 50);
-  uint8_t chop = findMove("KARATE CHOP");
-  uint16_t before = battleDamage(m1, m2, chop, false, 255);
+  mk(m1, DEX_SITH_LORD, 50); mk(m2, DEX_SITH_LORD, 50);
+  uint8_t slash = findMove("SABER SLASH");
+  uint16_t before = battleDamage(m1, m2, slash, false, 255);
   TurnLog lg;
-  battleAct(m1, m2, findMove("SWORDS DANCE"), lg);
-  uint16_t after = battleDamage(m1, m2, chop, false, 255);
-  printf("     KARATE CHOP before %u, after SWORDS DANCE %u (stage %d)\n",
+  battleAct(m1, m2, findMove("FORCE RAGE"), lg);
+  uint16_t after = battleDamage(m1, m2, slash, false, 255);
+  printf("     SABER SLASH before %u, after FORCE RAGE %u (stage %d)\n",
          before, after, m1.stage[SI_ATK]);
-  ck(m1.stage[SI_ATK] == 2, "SWORDS DANCE sets +2 ATK");
+  ck(m1.stage[SI_ATK] == 2, "FORCE RAGE sets +2 ATK");
   ck(after > before * 18 / 10, "and roughly doubles damage");
 
-  // --- GROWL lowers the FOE, not the user
+  // --- ROAR lowers the FOE, not the user
   Combatant g1, g2;
-  mk(g1, 6, 50); mk(g2, 9, 50);
-  battleAct(g1, g2, findMove("GROWL"), lg);
-  ck(g2.stage[SI_ATK] == -1 && g1.stage[SI_ATK] == 0, "GROWL lowers the target's ATK only");
+  mk(g1, DEX_KRAYT_DRAGON, 50); mk(g2, DEX_SEA_KILLER, 50);
+  battleAct(g1, g2, findMove("ROAR"), lg);
+  ck(g2.stage[SI_ATK] == -1 && g1.stage[SI_ATK] == 0, "ROAR lowers the target's ATK only");
 
-  // --- DRAGON DANCE moves two stats at once
+  // --- OVERCHARGE moves two stats at once
   Combatant d1, d2;
-  mk(d1, 6, 50); mk(d2, 9, 50);
-  battleAct(d1, d2, findMove("DRAGON DANCE"), lg);
-  ck(d1.stage[SI_ATK] == 1 && d1.stage[SI_SPE] == 1, "DRAGON DANCE raises ATK and SPE");
+  mk(d1, DEX_DROIDEKA, 50); mk(d2, DEX_SEA_KILLER, 50);
+  battleAct(d1, d2, findMove("OVERCHARGE"), lg);
+  ck(d1.stage[SI_ATK] == 1 && d1.stage[SI_SPE] == 1, "OVERCHARGE raises ATK and SPE");
 
   // --- turn order follows speed, and priority beats it
   Combatant fast, slow;
-  mk(fast, 65, 50);   // Alakazam, 120 base speed
-  mk(slow, 143, 50);  // Snorlax, 30 base speed
+  mk(fast, DEX_BIKER_SCOUT, 50);   // the fastest profile
+  mk(slow, DEX_GORAX, 50);         // a tank
   ck(battleMovesFirst(fast, flame, slow, flame), "the faster creature acts first");
-  uint8_t quick = findMove("QUICK ATTACK");
-  ck(battleMovesFirst(slow, quick, fast, flame), "QUICK ATTACK beats raw speed");
+  uint8_t quick = findMove("QUICK JAB");
+  ck(battleMovesFirst(slow, quick, fast, flame), "QUICK JAB beats raw speed");
 
   // --- paralysis halves speed
   Combatant p1, p2;
-  mk(p1, 65, 50); mk(p2, 65, 50);
+  mk(p1, DEX_BIKER_SCOUT, 50); mk(p2, DEX_BIKER_SCOUT, 50);
   p1.ailment = AIL_PARA;
   ck(!battleMovesFirst(p1, flame, p2, flame), "paralysis loses the speed tie");
 
-  // --- a fire type cannot be burned
-  Combatant f1, f2;
-  mk(f1, 9, 50); mk(f2, 6, 50);   // Blastoise attacking Charizard with fire
-  bool burned = false;
-  for (int i = 0; i < 400 && !burned; i++) {
-    f2.ailment = AIL_NONE;
-    f2.hp = f2.maxHp;
-    battleAct(f1, f2, flame, lg);
-    if (f2.ailment == AIL_BURN) burned = true;
-  }
-  ck(!burned, "a FIRE type never catches a burn");
+  // --- a thermal companion cannot be burned -- and a beast can, or the
+  // first check would pass with burns broken altogether
+  uint8_t spit = findMove("LAVA SPIT");
+  auto burns = [&](int16_t target) {
+    Combatant a, t;
+    mk(a, DEX_MAGMA_WYRM, 50); mk(t, target, 50);
+    for (int i = 0; i < 400; i++) {
+      t.ailment = AIL_NONE; t.hp = t.maxHp;
+      battleAct(a, t, spit, lg);
+      if (t.ailment == AIL_BURN) return true;
+    }
+    return false;
+  };
+  ck(!burns(DEX_EMBERLING), "a THERMAL companion never catches a burn");
+  ck(burns(DEX_GORAX), "and a non-thermal one does");
 
   // --- burn chips and halves physical attack
   Combatant b1, b2;
-  mk(b1, 68, 50); mk(b2, 68, 50);
-  uint16_t clean = battleDamage(b1, b2, chop, false, 255);
+  mk(b1, DEX_SITH_LORD, 50); mk(b2, DEX_SITH_LORD, 50);
+  uint16_t clean = battleDamage(b1, b2, slash, false, 255);
   b1.ailment = AIL_BURN;
-  uint16_t burnt = battleDamage(b1, b2, chop, false, 255);
+  uint16_t burnt = battleDamage(b1, b2, slash, false, 255);
   ck(burnt < clean * 6 / 10, "burn roughly halves physical damage");
   uint16_t hpWas = b1.hp;
   battleEndTurn(b1, lg);
   ck(b1.hp < hpWas, "burn chips at end of turn");
 
-  // --- immunity: no damage at all, not chip
-  Combatant gh, norm;
-  mk(gh, 94, 50);    // Gengar, Ghost
-  mk(norm, 143, 50); // Snorlax, Normal
-  uint8_t slam = findMove("BODY SLAM");
-  ck(battleDamage(norm, gh, slam, false, 255) == 0, "NORMAL does nothing to a GHOST");
+  // --- immunity: no damage at all, not chip. Droids don't breathe.
+  Combatant droid, nuna;
+  mk(droid, DEX_ASTRO_MK_I, 50);   // pure TECH
+  mk(nuna, DEX_NUNA, 50);
+  uint8_t acid = findMove("ACID SPRAY");
+  ck(battleDamage(nuna, droid, acid, false, 255) == 0, "TOXIC does nothing to a TECH");
+  ck(battleDamage(nuna, shaak, acid, false, 255) > 0, "but does hurt a BEAST");
 
   // --- a full fight terminates and someone wins
   Combatant A, B;
-  mk(A, 6, 50); mk(B, 9, 50);
+  mk(A, DEX_KRAYT_DRAGON, 50); mk(B, DEX_SEA_KILLER, 50);
   int turn = 0;
   while (!A.fainted() && !B.fainted() && turn < 200) {
     turn++;
@@ -144,14 +150,15 @@ int main() {
     battleEndTurn(A, lg);
     battleEndTurn(B, lg);
   }
-  printf("     fight ended on turn %d: CHARIZARD %u/%u, BLASTOISE %u/%u\n",
+  printf("     fight ended on turn %d: KRAYT DRAGON %u/%u, SEA KILLER %u/%u\n",
          turn, A.hp, A.maxHp, B.hp, B.maxHp);
   ck(turn < 200, "a fight reaches a conclusion");
   ck(A.fainted() || B.fainted(), "and somebody actually faints");
 
-  // --- how long does a fight actually last? 6 matchups x 40 fights.
+  // --- how long does a fight actually last? 6 matchups x 8 fights.
   {
-    const int16_t roster[] = { 6, 9, 3, 65, 68, 143 };
+    const int16_t roster[] = { DEX_KRAYT_DRAGON, DEX_SEA_KILLER, DEX_MAGMA_WYRM,
+                               DEX_SITH_LORD, DEX_JEDI_MASTER, DEX_GORAX };
     int total = 0, fights = 0, shortest = 999, longest = 0;
     for (int i = 0; i < 6; i++)
       for (int j = 0; j < 6; j++) {
@@ -176,6 +183,7 @@ int main() {
       }
     printf("     %d fights at L50: average %.1f turns (shortest %d, longest %d)\n",
            fights, (double)total / fights, shortest, longest);
+    ck(total > fights * 2, "a fight lasts more than two turns on average");
   }
 
   printf("%s\n", bad ? "FAILURES" : "all good");

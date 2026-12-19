@@ -62,7 +62,7 @@ int main() {
     ck(a.size() > SAVE_COPY_HDR, "a copy packs");
     uint32_t seq = 0;
     ck(saveCopyValid(a.data(), a.size(), &seq) && seq == 5, "and reads back valid, with its number");
-    Preferences raw; raw.begin("tamapoke", false);
+    Preferences raw; raw.begin("stargotchi", false);
     raw.putBool(SAVE_CUT_KEY, true);     // what a cut leaves behind: flag up, values half new
     raw.putUInt("coin", 999);
     ck(saveWasCut(), "a cut leaves the flag up");
@@ -148,7 +148,7 @@ int main() {
     ck(!saveWasCut(), "a restore left to finish ends with the flag down");
     int restores = 0, lost = 0, wrong = 0;
     for (long at = 0; at < restoreWrites; at++) {
-      Preferences w; w.begin("tamapoke", false);
+      Preferences w; w.begin("stargotchi", false);
       w.putUInt("coin", 1);                          // the mixed-up save being rescued
       w.putBool(SAVE_CUT_KEY, true);
       w.end();
@@ -172,7 +172,7 @@ int main() {
     Pet p; p.begin(); p.dbgHatchAs(25, false); p.lastSeenEpoch = T0; p.coins = 123; p.saveNow();
     Bytes c = pack(9);
     sdCopyWrite(1, c.data(), c.size());
-    Preferences raw; raw.begin("tamapoke", false);
+    Preferences raw; raw.begin("stargotchi", false);
     raw.putUInt("coin", 777);
     raw.putBool(SAVE_CUT_KEY, true);
     raw.end();

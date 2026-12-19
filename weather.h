@@ -6,12 +6,29 @@
 // This half is pure: the WMO code table and the reply parser, so the desktop
 // tests can reach them. The radio half lives in wifisync.cpp.
 enum WeatherKind : uint8_t { WX_NONE = 0, WX_CLEAR, WX_CLOUDY, WX_FOG, WX_RAIN, WX_SNOW, WX_STORM,
-                             WX_SNOW_NY };   // it is snowing in New York and nothing is happening here
+                             WX_SNOW_NY,     // it is snowing in New York and nothing is happening here
+                             WX_SAND,        // never fetched: what rain becomes on a desert world (wxLocal)
+                             WX_ASH };       // never fetched: what rain becomes on a volcanic world
 // Snow from New York: for places where it never snows, the sky borrows New
 // York's snow on days when the weather at home is only clear or cloudy.
 #define NY_LAT "40.71"
 #define NY_LON "-74.01"
 static inline bool wxIsSnow(uint8_t k) { return k == WX_SNOW || k == WX_SNOW_NY; }
+
+// The weather outside, as it would fall on the world the companion lives on. Rain on an ice
+// world is snow; on a desert world rain and snow are a sandstorm (and New York's snow does not
+// reach it); on a volcanic world they are ash fall. Clouds, fog and clear skies are the same
+// everywhere, and a temperate world keeps the real weather as it is.
+enum : uint8_t { CLIMATE_TEMPERATE = 0, CLIMATE_ICE, CLIMATE_DESERT, CLIMATE_VOLCANIC };
+static inline uint8_t wxLocal(uint8_t kind, uint8_t climate) {
+  const bool wet = kind == WX_RAIN || kind == WX_STORM || kind == WX_SNOW;
+  switch (climate) {
+    case CLIMATE_ICE: return wet ? WX_SNOW : kind;
+    case CLIMATE_DESERT: return wet ? WX_SAND : kind == WX_SNOW_NY ? WX_CLEAR : kind;
+    case CLIMATE_VOLCANIC: return wet ? WX_ASH : kind == WX_SNOW_NY ? WX_CLEAR : kind;
+    default: return kind;
+  }
+}
 
 struct WeatherNow {
   uint8_t kind = WX_NONE;

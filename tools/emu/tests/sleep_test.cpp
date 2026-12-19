@@ -32,7 +32,7 @@ static uint32_t atHour(int h){ return (uint32_t)h * 3600 + 90; }
 // behaviour and a wrong starting point for the next test.
 static void fresh(Pet &p, int hour){
   p.begin();
-  p.dbgHatchAs(147,false);
+  p.dbgHatchAs(DEX_KRAYTLING,false);
   p.sleeping = false;
   p.sleepAuto = SLEEP_NONE;
   p.fullness = p.joy = p.energy = p.hygiene = 100;
@@ -104,7 +104,7 @@ int main(){
     ck(p.fullness >= REST_FOOD_FLOOR && p.fullness < 80, "food only creeps down, never below the rest floor");
     ck(p.energy > 50, "and it wakes rested");
     ck(!p.canRunawayNow(), "NOWHERE NEAR running away");
-    ck(p.speciesId == 147, "the creature is still there");
+    ck(p.speciesId == DEX_KRAYTLING, "the creature is still there");
 
     // AND IT DOES NOT GET UP BY ITSELF. Waking at 06:00 would reopen the hole:
     // from the floors, food empties by 06:15 and everything by 07:40, so anyone

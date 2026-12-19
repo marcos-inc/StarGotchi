@@ -1,38 +1,34 @@
 #!/usr/bin/env python3
-"""Generates moves.h (move table + learnsets) from dex_moves.py.
+"""Generates moves.h (the abilities + every companion's learnset) from sw_data.py.
 
   python3 tools/gen_moves.py
 
-Reads the hand-authored move list in dex_moves.py and the learnsets fetched
-into dex_learnsets.py by fetch_pokeapi.py. Run fetch_pokeapi.py first if
-dex_learnsets.py is missing or the move list changed.
-
-Learnsets are stored CSR-style: one flat LEARN_TBL of (move, level) pairs
+The code still says "move"; on screen they are ABILITIES (docs/THEME.md).
+Learnsets are stored CSR-style: one flat LEARN_TBL of (ability, level) pairs
 plus a LEARN_OFS index, so species n owns LEARN_OFS[n] .. LEARN_OFS[n+1].
-That is a few KB of flash for the whole dex, against far more for a fixed 2D array.
 """
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from dex_moves import (MOVES, MC_PHYS, MC_SPEC, MC_STATUS, EF_STAGE,
-                       ST_ATK, ST_DEF, ST_SPA, ST_SPD, ST_SPE, TG_SELF, TG_FOE,
-                       AIL_NONE, AIL_PARA, AIL_BURN, AIL_POISON, AIL_SLEEP,
-                       AIL_FREEZE, AIL_CONFUSE)
+from sw_data import (ABILITIES, DEX, learnset, MC_PHYS, MC_SPEC, MC_STATUS, EF_STAGE,
+                     ST_ATK, ST_DEF, ST_SPA, ST_SPD, ST_SPE, TG_SELF, TG_FOE,
+                     AIL_NONE, AIL_PARA, AIL_BURN, AIL_POISON, AIL_SLEEP,
+                     AIL_FREEZE, AIL_CONFUSE)
 
-# The ailment pair is optional in MOVES: only the ~17 moves that inflict one
-# spell it out, the rest are (AIL_NONE, 0). Keeps the table readable and means
-# adding an ailment touches one line rather than all 77.
+# (name, slug, type, cat, power, acc, eff, param, mask, stages, tgt, ail, ach):
+# the old row shape, so the emitter below did not have to change. The slug is
+# the name itself.
+MOVES = [(a[0], a[0], a[1]) + tuple(a[2:12]) for a in ABILITIES]
+LEARNSETS = {n: learnset(n) for n in range(1, len(DEX) + 1)}
+
+
 def unpack(m):
-    return tuple(m) + ((AIL_NONE, 0) if len(m) == 11 else ())
-from dex_learnsets import LEARNSETS
+    return tuple(m)
 
-# Derived, not hardcoded: this file and dex.h must agree on how many species
-# there are, or LEARN_OFS is short and every lookup past the end reads garbage.
-from dex_data import DEX
+
 DEX_COUNT = len(DEX)
-MAX_NAME = 12  # four move buttons across a 466 px round panel at text size 2
-
+MAX_NAME = 12  # four ability buttons across a 466 px round panel at text size 2
 
 def ident(name):
     """DOUBLE-EDGE -> MV_DOUBLE_EDGE"""
@@ -139,7 +135,7 @@ def main():
            9: 'EF_HEAL', 10: 'EF_RECHARGE', 11: 'EF_CHARGE'}
 
     o.append('static const MoveEntry MOVE_TBL[MOVE_COUNT] = {\n')
-    o.append('  { "-", T_NORMAL, MC_STATUS, 0, 0, EF_NONE, 0, 0, 0, TG_SELF, AIL_NONE, 0 },  // 0: unused\n')
+    o.append('  { "-", T_BLADE, MC_STATUS, 0, 0, EF_NONE, 0, 0, 0, TG_SELF, AIL_NONE, 0 },  // 0: unused\n')
     AILN = {AIL_NONE: 'AIL_NONE', AIL_PARA: 'AIL_PARA', AIL_BURN: 'AIL_BURN',
             AIL_POISON: 'AIL_POISON', AIL_SLEEP: 'AIL_SLEEP',
             AIL_FREEZE: 'AIL_FREEZE', AIL_CONFUSE: 'AIL_CONFUSE'}
@@ -164,7 +160,7 @@ def main():
     for n in range(0, DEX_COUNT + 1):
         rows = LEARNSETS.get(n, []) if n else []
         for slug, lv in rows:
-            flat.append((idx[by_slug[slug]], min(lv, 255), by_slug[slug]))
+            flat.append((idx[slug], min(lv, 255), slug))
         if n and not rows:
             empties.append(n)
         ofs.append(len(flat))
@@ -186,8 +182,7 @@ def main():
     o.append('};\n\n')
 
     o.append('// How many moves the species can use, and which is the i-th.\n'
-             '// DITTO and the two cocoons learn none of the list: for\n'
-             '// them moveOf() returns MV_STRUGGLE instead of nothing.\n')
+             '// A species with none falls back to MV_STRUGGLE.\n')
     o.append('static inline uint8_t learnCount(int16_t dex) {\n'
              '  if (dex < 1 || dex > DEX_COUNT) return 0;\n'
              '  return (uint8_t)(LEARN_OFS[dex + 1] - LEARN_OFS[dex]);\n'

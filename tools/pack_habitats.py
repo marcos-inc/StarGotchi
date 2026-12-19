@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
-"""The painted pictures (habitats, spooky sceneries, and the backdrops of the places,
-minigames, playdate and room) as one SD pack: web/sprites-habitats.pak.
+"""The place backdrops (the places, the minigames' training yard, the playdate and the quarters)
+as one SD pack: web/sprites-places.pak.
 
-    python tools/pack_habitats.py --from <TamaAnimal>/build     # habitats from Tamanimals
-    python tools/pack_habitats.py --from-pak web/sprites-habitats.pak   # keep the ones already packed
+    python3 tools/gen_places.py && python3 tools/pack_habitats.py
 
-The habitats and sceneries were painted for Tamanimals (the owner's own project, same
-engine; see tools/gen/habitats.py and hd_scenes.py there). They hold no creatures. The
-backdrops (plcNN.bin) are ours: tools/assets/places/*.png from tools/gen_places.py, turned
-into the same "TSCN" format here (no lamp runs). Either way the files land in build/habitats/
-(where the emulator also looks) and in the pak, which the installer sends to /mons/.
+The pictures are tools/assets/places/*.png, drawn in code by tools/gen_places.py, turned into the
+"TSCN" format here (no lamp runs). The files land in build/habitats/ (where the emulator also
+looks) and in the pak, which the installer sends to /mons/ as plcNN.bin. The TamaPoke habitat and
+spooky-scenery paintings this pack used to carry are gone: they were not drawn here.
 """
-import argparse
-import glob
 import os
-import shutil
 import struct
 import sys
 
@@ -24,7 +19,7 @@ from pack_bundle import write_pak
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'build', 'habitats')
-PAK = os.path.join(HERE, '..', 'web', 'sprites-habitats.pak')
+PAK = os.path.join(HERE, '..', 'web', 'sprites-places.pak')
 PLACES = os.path.join(HERE, 'assets', 'places')
 sys.path.insert(0, HERE)
 
@@ -60,47 +55,13 @@ def place_files():
     return made
 
 
-def unpack(pak):
-    """The habitat and scenery files out of an existing pak (its plc files are rebuilt instead)."""
-    d = open(pak, 'rb').read()
-    if d[:4] != b'TPAK':
-        raise SystemExit(pak + ' is not a TPAK')
-    n = struct.unpack('<H', d[4:6])[0]
-    p, ents = 6, []
-    for _ in range(n):
-        ln = d[p]; p += 1
-        name = d[p:p + ln].decode(); p += ln
-        ents.append((name, struct.unpack('<I', d[p:p + 4])[0])); p += 4
-    out = []
-    for name, size in ents:
-        base = os.path.basename(name)
-        if not base.startswith('plc'):
-            dst = os.path.join(OUT, base)
-            with open(dst, 'wb') as f:
-                f.write(d[p:p + size])
-            out.append(dst)
-        p += size
-    return out
-
-
 def main():
-    ap = argparse.ArgumentParser()
-    src = ap.add_mutually_exclusive_group(required=True)
-    src.add_argument('--from', dest='src', help='the build folder of Tamanimals')
-    src.add_argument('--from-pak', dest='pak', help='an existing sprites-habitats.pak to keep the habitats from')
-    a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
-    if a.src:
-        found = (glob.glob(os.path.join(a.src, 'habitats', 'hab[0-9][0-9].bin'))
-                 + glob.glob(os.path.join(a.src, 'scenes', 'scn[0-9][0-9].bin')))
-        found = [shutil.copy(f, OUT) for f in found]
-    else:
-        found = unpack(a.pak)
-    if len(found) != 48:
-        raise SystemExit('expected 36 habitats and 12 sceneries, found %d files' % len(found))
-    files = sorted(found + place_files())
+    files = sorted(place_files())
+    if not files:
+        raise SystemExit('no place pictures: run tools/gen_places.py first')
     write_pak(PAK, files)
-    print('%d pictures, %d bytes' % (len(files), os.path.getsize(PAK)))
+    print('%d pictures, %d bytes -> %s' % (len(files), os.path.getsize(PAK), os.path.relpath(PAK)))
 
 
 if __name__ == '__main__':

@@ -19,10 +19,10 @@ static uint32_t at(int day, int h, int m = 0) { return DAY0 + day * 86400UL + h 
 
 int main() {
   Pet pet; pet.begin();
-  pet.dbgHatchAs(1, false);                       // BULBASAUR: two evolutions
+  pet.dbgHatchAs(DEX_KRAYTLING, false);           // two evolutions
   pet.setClock(at(0, 10));
   pet.setGameMode(1);
-  ck(!pet.dailyStep() && pet.speciesId == 1, "turning it on keeps today's companion");
+  ck(!pet.dailyStep() && pet.speciesId == DEX_KRAYTLING, "turning it on keeps today's companion");
   ck(!pet.canFarewellNow() && !pet.canRunawayNow(), "no farewell button and no running away");
   pet.setClock(at(0, 13, 59)); pet.dailyStep();
   ck(!pet.canEvolveNow(), "not before 14:00");
@@ -30,16 +30,16 @@ int main() {
   ck(pet.canEvolveNow(), "at 14:00 it can, however it was looked after");
   ck(pet.level() >= 19, "and it has levelled up with the day");
   pet.evolve();
-  ck(pet.speciesId == 2 && !pet.canEvolveNow(), "once");
+  ck(pet.speciesId == DEX_SAND_KRAYT && !pet.canEvolveNow(), "once");
   pet.setClock(at(0, 20)); pet.dailyStep();
   ck(pet.canEvolveNow(), "again at 20:00");
   pet.evolve();
-  ck(pet.speciesId == 3, "to its last form");
+  ck(pet.speciesId == DEX_KRAYT_DRAGON, "to its last form");
   pet.setClock(at(1, 7, 59));
-  ck(!pet.dailyStep() && pet.speciesId == 3, "it stays the night");
+  ck(!pet.dailyStep() && pet.speciesId == DEX_KRAYT_DRAGON, "it stays the night");
   pet.setClock(at(1, 8));
   ck(pet.dailyStep(), "at 8:00 the next one comes");
-  ck(pet.endedKind == CER_FAREWELL && pet.endedToBox && pet.endedMon.dex == 3 && pet.endedMon.level >= 72,
+  ck(pet.endedKind == CER_FAREWELL && pet.endedToBox && pet.endedMon.dex == DEX_KRAYT_DRAGON && pet.endedMon.level >= 72,
      "and this one is on its way to the box");
   ck(pet.isEgg() && pet.dailyEvos == 0, "the new one is an egg for now, so it can be seen");
   ck(!pet.dailyStep(), "nothing more until the box has taken it");
@@ -69,9 +69,9 @@ int main() {
   pet.eggTap();
   ck(!pet.isEgg(), "the third tap hatches it");
 
-  pet.dbgHatchAs(4, false);                       // nothing tapped, and the ball off for five days
+  pet.dbgHatchAs(DEX_KRAYTLING, false);           // nothing tapped, and the ball off for five days
   pet.setClock(at(6, 15));
-  ck(pet.dailyStep() && pet.endedMon.dex == 6, "evolutions not tapped happen before it leaves");
+  ck(pet.dailyStep() && pet.endedMon.dex == DEX_KRAYT_DRAGON, "evolutions not tapped happen before it leaves");
   pet.endedKind = CER_NONE;
   ck(!pet.dailyStep(), "missed days bring only one");
   pet.update(20 * 60000UL);                       // the morning egg hatches by itself
@@ -90,7 +90,7 @@ int main() {
   pet.setClock(at(20, 9));
   ck(!pet.dailyStep() && pet.level() == lv, "classic mode does none of it and keeps the level");
 
-  // ---- the cycle: a new Pokemon every 1, 2 or 3 days ----
+  // ---- the cycle: a new companion every 1, 2 or 3 days ----
   ck(dailyEvosDue(5 * 3600UL, 1) == 0 && dailyEvosDue(6 * 3600UL, 1) == 1 && dailyEvosDue(12 * 3600UL, 1) == 2,
      "one day: evolutions at 14:00 and 20:00 as ever");
   ck(dailyEvosDue(6 * 3600UL, 2) == 1 && dailyEvosDue(12 * 3600UL, 2) == 1 && dailyEvosDue(86400UL + 5 * 3600UL, 2) == 1 &&
@@ -102,35 +102,35 @@ int main() {
   ck(dailyCycleClamp(0) == 1 && dailyCycleClamp(9) == 3 && dailyCycleClamp(2) == 2, "the cycle is clamped to 1..3");
 
   Pet c; c.begin();
-  c.setGameMode(0); c.dbgHatchAs(1, false); c.ceremony = CER_NONE; c.endedKind = CER_NONE;
+  c.setGameMode(0); c.dbgHatchAs(DEX_KRAYTLING, false); c.ceremony = CER_NONE; c.endedKind = CER_NONE;
   c.setClock(at(30, 10));
   c.setGameMode(1);
   ck(c.dailyCycle == 1, "one day is the default");
   c.setDailyCycle(9); ck(c.dailyCycle == 3, "nine becomes three");
   c.setDailyCycle(0); ck(c.dailyCycle == 1, "zero becomes one");
   c.setDailyCycle(2);
-  ck(c.dailyCycle == 2 && !c.dailyStep() && c.speciesId == 1, "two days: changing it never sends the one at home away");
+  ck(c.dailyCycle == 2 && !c.dailyStep() && c.speciesId == DEX_KRAYTLING, "two days: changing it never sends the one at home away");
   c.setClock(at(30, 13, 59)); c.dailyStep(); ck(!c.canEvolveNow(), "two days: not before 14:00");
   c.setClock(at(30, 14)); c.dailyStep(); c.fullness = 0;
   ck(c.canEvolveNow(), "two days: the first evolution at 14:00 on day one");
   c.evolve();
-  ck(c.speciesId == 2, "evolved once");
+  ck(c.speciesId == DEX_SAND_KRAYT, "evolved once");
   c.setClock(at(30, 20)); c.dailyStep();
   ck(!c.canEvolveNow(), "two days: not again at 20:00");
-  c.setClock(at(31, 7, 59)); ck(!c.dailyStep() && c.speciesId == 2, "it stays through the first night");
-  c.setClock(at(31, 8)); ck(!c.dailyStep() && c.speciesId == 2, "and the 8:00 of day two is not a new Pokemon");
+  c.setClock(at(31, 7, 59)); ck(!c.dailyStep() && c.speciesId == DEX_SAND_KRAYT, "it stays through the first night");
+  c.setClock(at(31, 8)); ck(!c.dailyStep() && c.speciesId == DEX_SAND_KRAYT, "and the 8:00 of day two is not a new companion");
   c.setClock(at(31, 13, 59)); c.dailyStep(); ck(!c.canEvolveNow(), "day two: not before 14:00");
   c.setClock(at(31, 14)); c.dailyStep();
   ck(c.canEvolveNow(), "day two: the second evolution at 14:00");
   c.evolve();
-  ck(c.speciesId == 3 && !c.canEvolveNow(), "its last form");
-  c.setClock(at(31, 23)); ck(!c.dailyStep() && c.speciesId == 3, "the evening of day two changes nothing");
-  c.setClock(at(32, 7, 59)); ck(!c.dailyStep() && c.speciesId == 3, "it stays the second night too");
+  ck(c.speciesId == DEX_KRAYT_DRAGON && !c.canEvolveNow(), "its last form");
+  c.setClock(at(31, 23)); ck(!c.dailyStep() && c.speciesId == DEX_KRAYT_DRAGON, "the evening of day two changes nothing");
+  c.setClock(at(32, 7, 59)); ck(!c.dailyStep() && c.speciesId == DEX_KRAYT_DRAGON, "it stays the second night too");
   c.setClock(at(32, 8));
-  ck(c.dailyStep() && c.endedKind == CER_FAREWELL && c.endedMon.dex == 3 && c.endedMon.level >= 72 && c.isEgg(),
-     "two days: the next Pokemon only comes at the 8:00 after day two, with the level of a full cycle");
+  ck(c.dailyStep() && c.endedKind == CER_FAREWELL && c.endedMon.dex == DEX_KRAYT_DRAGON && c.endedMon.level >= 72 && c.isEgg(),
+     "two days: the next companion only comes at the 8:00 after day two, with the level of a full cycle");
 
-  // three days, with the ball off for a week: still only one new Pokemon
+  // three days, with the ball off for a week: still only one new companion
   Pet t; t.begin();
   t.setGameMode(0); t.dbgHatchAs(4, false); t.ceremony = CER_NONE; t.endedKind = CER_NONE;
   t.setClock(at(50, 9)); t.setGameMode(1); t.setDailyCycle(3);
@@ -138,7 +138,7 @@ int main() {
   ck(!t.isEgg() && t.speciesId >= 4, "three days: day three is still the same one");
   t.setClock(at(53, 7, 59)); ck(!t.dailyStep(), "and it stays until 8:00 after day three");
   t.setClock(at(60, 12));
-  ck(t.dailyStep() && t.isEgg(), "a week away brings exactly one new Pokemon");
+  ck(t.dailyStep() && t.isEgg(), "a week away brings exactly one new companion");
   t.endedKind = CER_NONE; t.ceremony = CER_NONE;
   ck(!t.dailyStep(), "and no second");
 
@@ -163,7 +163,7 @@ int main() {
     char w[96];
     Pet s; s.begin();
     s.setGameMode(0); s.ceremony = CER_NONE; s.endedKind = CER_NONE;
-    s.newEgg(); s.dbgSetEgg(7, true);             // a fresh SQUIRTLE egg on the starter screen
+    s.newEgg(); s.dbgSetEgg(7, true);             // a fresh starter egg on the starter screen
     s.setClock(at(pd, pk.h, pk.m));
     s.setGameMode(1); s.setDailyCycle(1);   // the one-day cycle; an earlier Pet saved three
     s.dailyStep();
@@ -192,12 +192,12 @@ int main() {
 
   // the same rule when One a day is switched on late in the day (its twin path)
   Pet late; late.begin();
-  late.setGameMode(0); late.dbgHatchAs(1, false); late.ceremony = CER_NONE; late.endedKind = CER_NONE;
+  late.setGameMode(0); late.dbgHatchAs(DEX_KRAYTLING, false); late.ceremony = CER_NONE; late.endedKind = CER_NONE;
   const uint16_t lateLv = late.level();
   late.setClock(at(100, 23)); late.setGameMode(1); late.setDailyCycle(1); late.dailyStep();
-  ck(late.speciesId == 1 && late.level() == lateLv && !late.canEvolveNow(),
+  ck(late.speciesId == DEX_KRAYTLING && late.level() == lateLv && !late.canEvolveNow(),
      "switched on at 23:00: no levels and no evolutions dumped on the one at home");
-  late.setClock(at(101, 8)); ck(!late.dailyStep() && late.speciesId == 1, "and it is not sent away at the next 8:00");
+  late.setClock(at(101, 8)); ck(!late.dailyStep() && late.speciesId == DEX_KRAYTLING, "and it is not sent away at the next 8:00");
   late.setClock(at(101, 14)); late.dailyStep();
   ck(late.canEvolveNow(), "its day starts then");
 

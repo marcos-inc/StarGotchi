@@ -1,4 +1,4 @@
-// Phase 45: the Pokemon trip, on the real sketch.
+// Phase 45: the companion trip, on the real sketch.
 #include "Arduino.h"
 #include "Arduino_GFX_Library.h"
 #include "Preferences.h"
@@ -94,7 +94,7 @@ static void storyTests() {
   memset(p.dexReg, 0, sizeof(p.dexReg));
   p.payTale(TALE_FRIEND, 0, 1234);
   ck(p.joy == 65 && p.bond == 13 && p.tripFriend > 0, "a friend: +10 joy and +3 bond, on top");
-  ck(!p.isRegistered(p.tripFriend), "a friend it only met stays out of the Pokedex");
+  ck(!p.isRegistered(p.tripFriend), "a friend it only met stays out of the Databank");
   p.wildBalls[0] = BALL_STACK_MAX; p.wildBalls[1] = BALL_STACK_MAX;
   p.foodCount[FOOD_COOKIE] = FOOD_STACK_MAX; p.seedCount = FOOD_STACK_MAX; p.soapCount = FOOD_STACK_MAX;
   p.payTale(TALE_BALL, 0, 0); p.payTale(TALE_GREAT, 0, 0); p.payTale(TALE_COOKIE, 0, 0); p.payTale(TALE_SEED, 0, 0); p.payTale(TALE_SOAP, 0, 0);
@@ -226,7 +226,7 @@ static void awayTests() {
   }
   { Pet p; fresh(p);        // a save from before trips
     p.startJob(JOB_POST);
-    { Preferences pr; pr.begin("tamapoke", false);
+    { Preferences pr; pr.begin("stargotchi", false);
       pr.remove("tpn"); pr.remove("tpd"); pr.remove("tpt"); pr.remove("tpf"); pr.remove("tpc"); pr.end(); }
     Pet q; q.begin();
     q.lastSeenEpoch = D0;

@@ -14,6 +14,18 @@ static int bad=0;
 static void ck(bool ok,const char*w){printf("%s  %s\n",ok?"PASS":"FAIL",w); if(!ok)bad++;}
 
 int main(){
+  // the weather on the world the companion lives on (weather.h: wxLocal)
+  ck(wxLocal(WX_RAIN, CLIMATE_ICE) == WX_SNOW && wxLocal(WX_STORM, CLIMATE_ICE) == WX_SNOW, "rain on Hoth is snow");
+  ck(wxLocal(WX_RAIN, CLIMATE_DESERT) == WX_SAND && wxLocal(WX_SNOW, CLIMATE_DESERT) == WX_SAND, "rain and snow on a desert are a sandstorm");
+  ck(wxLocal(WX_SNOW_NY, CLIMATE_DESERT) == WX_CLEAR, "New York's snow does not reach the desert");
+  ck(wxLocal(WX_RAIN, CLIMATE_VOLCANIC) == WX_ASH && wxLocal(WX_STORM, CLIMATE_VOLCANIC) == WX_ASH, "rain on Mustafar is ash");
+  bool same = true;
+  for (uint8_t k = WX_NONE; k <= WX_SNOW_NY; k++) if (wxLocal(k, CLIMATE_TEMPERATE) != k) same = false;
+  ck(same, "a temperate world keeps the real weather");
+  bool dry = true;
+  for (uint8_t c = CLIMATE_TEMPERATE; c <= CLIMATE_VOLCANIC; c++)
+    for (uint8_t k : { (uint8_t)WX_NONE, (uint8_t)WX_CLEAR, (uint8_t)WX_CLOUDY, (uint8_t)WX_FOG }) if (wxLocal(k, c) != k) dry = false;
+  ck(dry, "clear, cloudy and foggy skies are the same on every world");
   ck(wmoKind(0) == WX_CLEAR && wmoKind(1) == WX_CLEAR, "0 and 1 are clear");
   ck(wmoKind(2) == WX_CLOUDY && wmoKind(3) == WX_CLOUDY, "2 and 3 are cloudy");
   ck(wmoKind(45) == WX_FOG && wmoKind(48) == WX_FOG, "45 and 48 are fog");

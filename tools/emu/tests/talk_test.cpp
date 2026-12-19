@@ -19,19 +19,18 @@ static void ck(bool ok,const char*w){printf("%s  %s\n",ok?"PASS":"FAIL",w); if(!
 static uint32_t rnd(uint32_t n){ return n ? (uint32_t)random(n) : 0; }
 
 int main(){
-  // every group has lines, and every line is written in all eight languages
+  // every group has lines, and every line has its text
   {
     int total = 0, empty = 0, groups = 0;
     for (uint8_t g = 0; g < TG_COUNT; g++) {
       if (talkGroupSize(g)) groups++;
       for (uint8_t i = 0; i < talkGroupSize(g); i++, total++)
         for (uint8_t l = 0; l < LANG_COUNT; l++) {
-          setLang((Lang)l);
           const char *s = T(talkGroupLine(g, i));
           if (!s || !*s) empty++;
         }
     }
-    setLang(LANG_EN);
+    loadLang();
     printf("      %d lines in %d groups\n", total, groups);
     ck(groups == TG_COUNT, "every group has lines");
     ck(total >= 130, "about 130 lines or more, not 13");

@@ -83,7 +83,7 @@ int main() {
   ck(A.paired() && B.paired(), "two balls hear each other and pair");
   ck(A.mySide() != B.mySide(), "one is the left ball, the other the right");
   ck(A.viewLeft() != B.viewLeft(), "so they show different halves of the stage");
-  ck(A.friendMon.dex == 7 && B.friendMon.dex == 25, "each knows which Pokemon the other has");
+  ck(A.friendMon.dex == 7 && B.friendMon.dex == 25, "each knows which companion the other has");
   ck(!strcmp(A.friendMon.name, "SQUIRT") && (A.friendMon.flags & VF_SHINY), "with its name and shine");
   {
     const Visit &L = A.mySide() == VSIDE_LEFT ? A : B;
@@ -106,7 +106,7 @@ int main() {
       const Visit &own = A.ballOwner() ? A : B;
       ballCrossed[own.ballX < VISIT_SCREEN_W ? 0 : 1] = true;
     }
-    ck(aVisited && bVisited, "each Pokemon walks over onto the friend's screen");
+    ck(aVisited && bVisited, "each companion walks over onto the friend's screen");
     printf("      worst position lag: %u px\n", (unsigned)worst);
     ck(tracked, "what one ball draws follows where the other says its creature is");
     ck(A.meets > 0 && B.meets > 0, "they meet and stop to play");
