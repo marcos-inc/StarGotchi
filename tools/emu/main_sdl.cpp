@@ -213,6 +213,7 @@ static int g_shotSteps = -1;  // --steps n: photograph with n steps walked today
 static const char *g_shotSerial = nullptr;   // --serial "A;B": console commands to run before the photo
 static const char *g_shotTaps = nullptr;     // --taps "x,y;x,y": taps to make before the photo
 static const char *g_shotOpen = nullptr;
+static int g_shotSide = -1;                   // --side light|dark: which side the shot plays (ladders, insignia)
 static const char *g_shotPacks = nullptr;      // --packs tatooine,hoth: only these sector packs are "on the card"     // --open "what n": open a screen the --shot list has no name for
 extern bool mapOpen, shopOpen, bagOpen, walletOpen, hubOpen, foodOpen, bathOpen, sleepOpen, scrubOpen,
   albumOpen, mailOpen, trophyOpen, choresOpen, piggyOpen, diaryOpen, stepsOpen, gymCardOpen, missionsOpen;
@@ -245,6 +246,7 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
                    !strcmp(screen, "starter") || !strcmp(screen, "starterd") ||
                    !strcmp(screen, "starterr");
   if (pet.awaitingStarter() && !firstBoot) { pet.chooseSide(SIDE_LIGHT); pet.chooseStarter(FIRST_BOOT_STARTERS[0][0][0]); }
+  if (g_shotSide >= 0 && !firstBoot) pet.setSide((uint8_t)g_shotSide);
   if (!strcmp(screen, "egg")) {
     // a few species registered, so the lottery is past the starter case and the
     // region pill has something to switch between
@@ -436,6 +438,16 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   }
   else if (!strcmp(screen, "medals2")) { pet.medals = 0x5B; pet.totalMedals = 12; playerOpen = true; playerPage = 1; }
   else if (!strcmp(screen, "gymfight")) { startTrainerBattle(0, false); }
+  else if (!strcmp(screen, "bossfight")) { startTrainerBattle(TRAINER_COUNT - 1, false); }   // the sector boss
+  else if (!strcmp(screen, "winrung")) {   // a first easy win on rung 4: the insignia and the walk to the next
+    pet.badges = 0x0F; pet.badgesHard = 0x01; startTrainerBattle(3, false);
+    btlNewBadge = true; btlWinUntil = 60000; pet.gymSteps = 0;
+    btlTrainGain = 5; btlTrainWhich = 0;
+  }
+  else if (!strcmp(screen, "winboss")) {   // the sector boss beaten: no insignia, the boss stands there
+    pet.badges = 0x1FFF; startTrainerBattle(TRAINER_COUNT - 1, false);
+    btlNewBadge = true; btlWinUntil = 60000; pet.gymSteps = 0;
+  }
   else if (!strcmp(screen, "learn")) {
     // fill the four slots, then cross a gate so the offer has to be answered
     pet.relearnFromLevel();
@@ -525,6 +537,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--epoch") && i + 1 < argc) g_shotEpoch = atol(argv[++i]);
     else if (!strcmp(argv[i], "--open") && i + 1 < argc) g_shotOpen = argv[++i];
     else if (!strcmp(argv[i], "--packs") && i + 1 < argc) g_shotPacks = argv[++i];
+    else if (!strcmp(argv[i], "--side") && i + 1 < argc) { ++i; g_shotSide = !strcmp(argv[i], "dark") ? SIDE_DARK : SIDE_LIGHT; }
     else if (!strcmp(argv[i], "--wipe")) { remove(save); }
   }
   // Audio preview: no SDL, no board -- just a file you can listen to.

@@ -1120,6 +1120,15 @@ public:
     while (v) { n += v & 1; v >>= 1; }
     return n;
   }
+  // The INSIGNIA won in a sector: rungs 0-7 only. badgeMask also carries the elite
+  // four and the boss (bits 8-12), which give no insignia, so badgeCountIn() can pass 8
+  // and "INSIGNIA 11/8" is what counting it showed.
+  uint8_t insigniaCountIn(uint8_t rg, bool hard) const {
+    uint16_t v = badgeMask(rg, hard) & (uint16_t)((1u << TRAINER_GYMS) - 1);
+    uint8_t n = 0;
+    while (v) { n += v & 1; v >>= 1; }
+    return n;
+  }
   // Every region's badges together, for the player card's running total.
   uint8_t badgeCount(bool hard) const {
     uint8_t n = 0;

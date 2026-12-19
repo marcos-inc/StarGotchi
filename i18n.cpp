@@ -179,6 +179,8 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CHOOSE YOUR SIDE", "LIGHT SIDE", "DARK SIDE", "Jedi, rebels and heroes", "Sith, the Empire and rogues",
     "WHO WILL YOU RAISE?", "CREATURE", "DROID", "RECRUIT",
     "grows up", "gets upgraded", "earns its rank",
+    // the win screen: how far the next fight of the ladder is
+    "Walk %u steps to the next boss", "Walk %u steps to the elite four", "Walk %u steps to the sector boss",
   }
 };
 

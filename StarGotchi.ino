@@ -38,8 +38,14 @@
 #include "habitats.h"
 #include "wild.h"
 #include "arcade.h"
-#include "badges.h"
+#include "insignia.h"
 #include "avatars.h"
+// Boss portraits are drawn by the recruit-art thread into portraits.h. Until that file is
+// in the tree a named boss draws its avatar instead (drawBossFace()).
+#if __has_include("portraits.h")
+#include "portraits.h"
+#define HAVE_PORTRAITS 1
+#endif
 #include "decor.h"
 #include <stdarg.h>
 #include "party.h"
@@ -491,26 +497,38 @@ const char *const SCREEN_NAME[SCR_COUNT] = {
   "minigame", "main"
 };
 
-// Badge art for a region, or nullptr when that region has none yet.
+// The insignia for rung i of a sector's ladder on a side, or nullptr past the art.
 //
-// NEVER `BADGES_ART[region % BADGE_REGIONS]`. The moment GYM_REGIONS outgrew
-// BADGE_REGIONS -- which happened when Kalos landed and the upstream badge set
-// stops at Unova -- 5 % 5 = 0 silently dressed Kalos in KANTO's badges, on both
-// the win screen and the player card. A wrong badge is worse than an honest
-// blank: it claims you won something you did not. The callers draw a
-// placeholder instead, and static_assert below stops the array being indexed
-// out of range whatever the two counts are.
-static_assert(BADGE_REGIONS <= GYM_REGIONS,
-              "more badge sheets than ladders -- BADGES_ART would be indexed by a region that does not exist");
-static const BadgeArt *badgeArtFor(uint8_t region, uint8_t i) {
-  if (region >= BADGE_REGIONS || i >= TRAINER_GYMS) return nullptr;
-  return &BADGES_ART[region][i];
+// NEVER fold an index back with a modulo. Upstream, `BADGES_ART[region % BADGE_REGIONS]`
+// silently dressed one region in ANOTHER's badges once the ladders outnumbered the art --
+// a wrong insignia claims you won something you did not. Out of range is refused and the
+// callers draw a plain medal instead; the asserts keep the table and the ladders in step.
+static_assert(INSIGNIA_SECTORS == GYM_REGIONS, "an insignia set per sector ladder");
+static_assert(INSIGNIA_RUNGS == TRAINER_GYMS, "an insignia per rung");
+static_assert(INSIGNIA_SIDES == LADDER_SIDES, "an insignia set per side");
+static const InsigniaArt *insigniaFor(uint8_t side, uint8_t region, uint8_t i) {
+  if (side >= INSIGNIA_SIDES || region >= INSIGNIA_SECTORS || i >= INSIGNIA_RUNGS) return nullptr;
+  return &INSIGNIA_ART[side][region][i];
 }
 
-// Does this region have its own badge art? Split out with a primitive return
-// type so the tests can ask: the emulator's genproto.py emits every prototype
-// ABOVE the includes, where the BadgeArt struct does not exist yet.
-bool badgeArtExists(uint8_t region, uint8_t i) { return badgeArtFor(region, i) != nullptr; }
+// Does this rung have insignia art? A primitive return type so the tests can ask: the
+// emulator's genproto.py emits every prototype ABOVE the includes, where the
+// InsigniaArt struct does not exist yet.
+bool insigniaArtExists(uint8_t side, uint8_t region, uint8_t i) { return insigniaFor(side, region, i) != nullptr; }
+
+// One insignia centred on (cx, cy): the 32 px art, or the 48 px one when big, at scale s.
+static void drawInsignia(const InsigniaArt *a, int cx, int cy, bool big, int s) {
+  const int n = big ? INSIGNIA_BIG_PX : INSIGNIA_PX;
+  const uint8_t *px = big ? a->bigPx : a->px;
+  const uint16_t *pal = big ? a->bigPal : a->pal;
+  const int x0 = cx - n * s / 2, y0 = cy - n * s / 2;
+  for (int r = 0; r < n; r++)
+    for (int c = 0; c < n; c++) {
+      uint8_t v = insigniaPx(px, r * n + c);
+      if (v == INSIGNIA_CLEAR) continue;
+      gfx->fillRect(x0 + c * s, y0 + r * s, s, s, pal[v]);
+    }
+}
 
 Combatant btlYou, btlFoe;
 bool btlOver = false;
@@ -680,6 +698,11 @@ bool exitHit(int16_t x, int16_t y) {
 }
 void drawExitBtn();
 
+// The ladders the player FIGHTS: the set for the side picked at first boot. Every screen,
+// the battle and the tests read the ladders through this one name, so the side can never
+// be decided twice (CLAUDE.md, trap 1). The side is player-wide and fixed for a save, so
+// insignia stored per sector always mean this ladder.
+const TrainerSet *ladderSets() { return LADDERS[pet.side() & 1]; }   // TRAINER_SETS, trainers.h
 #define TRAINERS (TRAINER_SETS[gymRegion % GYM_REGIONS].list)
 #define BTL_TRAINERS (TRAINER_SETS[btlRegion % GYM_REGIONS].list)
 bool gShowAllAvatars = false;  // emulator screenshot aid, never set on hardware
@@ -7944,50 +7967,59 @@ void renderWin() {
   snprintf(l, sizeof(l), T(S_BTL_BEAT), t.name);
   uiTextFit(UIF_SMALL, CX, 110, l, UI_INK, 1, 330);
 
-  // the badge, large, with the hard-mode halo if that is how it was won
+  // the insignia, large, with the hard-mode halo if that is how it was won
+  int by = 190;
   if (btlTrainer < TRAINER_GYMS) {
-    int by = 190;
     if (btlHard) {
       for (int r = 62; r >= 56; r--) gfx->drawCircle(CX, by, r, r % 2 ? 0xFEA0 : 0xFF60);
     }
-    const BadgeArt *a = badgeArtFor(btlRegion, btlTrainer);
+    const InsigniaArt *a = insigniaFor(pet.side(), btlRegion, btlTrainer);
     if (a) {
-      // the 48 px copy at 2x (96 px, as large as the old 32 px at 3x but with
-      // the detail to fill it), so it reads as a prize rather than a list entry
-      for (int r = 0; r < BADGE_BIG_PX; r++)
-        for (int c = 0; c < BADGE_BIG_PX; c++) {
-          uint8_t v = a->bigIdx[r * BADGE_BIG_PX + c];
-          if (v == 0xFF) continue;
-          gfx->fillRect(CX - BADGE_BIG_PX + c * 2, by - BADGE_BIG_PX + r * 2, 2, 2, a->bigPal[v]);
-        }
+      // the 48 px copy at 2x (96 px), so it reads as a prize rather than a list entry
+      drawInsignia(a, CX, by, true, 2);
     } else {
-      // This region has no badge art. Say so with a plain medal in the leader's
-      // type colour rather than borrowing another region's badge.
-      const Trainer &tr = TRAINER_SETS[btlRegion % GYM_REGIONS].list[btlTrainer];
-      gfx->fillCircle(CX, by, 26, typeColor(tr.type));
+      // No art for this rung: a plain medal in the boss's colour, never another
+      // sector's insignia.
+      gfx->fillCircle(CX, by, 26, typeColor(t.type));
       gfx->drawCircle(CX, by, 26, UI_INK);
       char n[4];
       snprintf(n, sizeof(n), "%u", (unsigned)(btlTrainer + 1));
-      uiText(UIF_BIG, CX, by + 10, n, typeColorIsLight(tr.type) ? UI_INK : UI_WHITE, 1);
+      uiText(UIF_BIG, CX, by + 10, n, typeColorIsLight(t.type) ? UI_INK : UI_WHITE, 1);
     }
     if (btlNewBadge) {
-      uiTextFit(UIF_SMALL, CX, 300, T(S_BTL_NEWBADGE), UI_BAR_OK, 1, 300);
+      uiTextFit(UIF_SMALL, CX, 296, T(S_BTL_NEWBADGE), UI_BAR_OK, 1, 300);
     }
+  } else {
+    // the elite four and the sector boss give no insignia: the one you beat stands there
+    gfx->fillCircle(CX, by, 46, UI_TRACK_TEXT);
+    drawBossFace(t, CX - 32, by - 32, 2);
   }
-  snprintf(l, sizeof(l), T(S_BADGES_FMT), pet.badgeCountIn(btlRegion, btlHard));
-  uiTextFit(UIF_SMALL, CX, 330, l, UI_INK, 1, 300);
+  snprintf(l, sizeof(l), T(S_BADGES_FMT), pet.insigniaCountIn(btlRegion, btlHard));
+  uiTextFit(UIF_SMALL, CX, 324, l, UI_INK, 1, 300);
+
+  // A first easy win spends the walk: say how far the next fight is, in steps
+  if (btlNewBadge && !btlHard) {
+    char nx[56];
+    int8_t ni = pet.gymNextIn(btlRegion);
+    if (ni < 0) snprintf(nx, sizeof(nx), "%s", T(S_ALL_GYMS_DONE));
+    else snprintf(nx, sizeof(nx), T(ni < TRAINER_GYMS ? S_WIN_NEXT_BOSS_FMT
+                                  : ni < TRAINER_GYMS + TRAINER_ELITE4 ? S_WIN_NEXT_ELITE_FMT
+                                  : S_WIN_NEXT_FINAL_FMT),
+                  (unsigned)Pet::gymStepsNeed((uint8_t)ni));
+    uiTextFit(UIF_TINY, CX, 374, nx, UI_INK, 1, 320);
+  }
 
   // what the win was worth beyond the badge
   if (btlTrainGain) {
     static const StrId NAMES[3] = { S_TR_ATK, S_TR_DEF, S_TR_SPE };
     snprintf(l, sizeof(l), T(S_WIN_TRAIN_FMT),
              T(NAMES[btlTrainWhich % 3]), btlTrainGain);
-    uiTextFit(UIF_SMALL, CX, 358, l, UI_BAR_OK, 1, 280);
+    uiTextFit(UIF_SMALL, CX, 350, l, UI_BAR_OK, 1, 280);
   } else if (btlPetIn && btlTrainer >= 0) {
-    uiTextFit(UIF_TINY, CX, 358, T(S_WIN_MAXED), UI_TRACK_TEXT, 1, 300);
+    uiTextFit(UIF_TINY, CX, 350, T(S_WIN_MAXED), UI_TRACK_TEXT, 1, 300);
   }
 
-  uiText(UIF_SMALL, CX, 394, T(S_BACK), UI_TRACK_TEXT, 1);
+  uiText(UIF_SMALL, CX, 404, T(S_BACK), UI_TRACK_TEXT, 1);
   gfx->flush();
 }
 
@@ -8367,9 +8399,13 @@ static void renderPlayerBadges() {
 
   // Pages 1 and 2 are the other regions' ladders: name them, and drop the
   // avatar so the badges have the room. Only page 0 is "you".
+  // Every page is one sector's insignia, so every page names the sector and the side
+  // whose ladder won them.
+  char ttl[40];
+  snprintf(ttl, sizeof(ttl), "%s - %s", TRAINER_SETS[playerBadgeRegion % GYM_REGIONS].region,
+           T(pet.side() == SIDE_DARK ? S_SIDE_DARK : S_SIDE_LIGHT));
   if (playerBadgeRegion != 0) {
-    const char *rn = TRAINER_SETS[playerBadgeRegion].region;
-    uiText(UIF_SMALL, CX, 134, rn, UI_INK, 1);
+    uiTextFit(UIF_SMALL, CX, 150, ttl, UI_INK, 1, 330);
   } else if (gShowAllAvatars) {          // emulator only: every avatar at once
     for (uint8_t i = 0; i < AVATAR_COUNT; i++)
       drawAvatar(i, 60 + (i % 4) * 88, 60 + (i / 4) * 60, 3);
@@ -8380,11 +8416,12 @@ static void renderPlayerBadges() {
     uiTextFit(UIF_TINY, CX, 148, an, UI_INK, 1, 200);
     uiTextFit(UIF_TINY, CX, 166, T(S_AVATAR_HINT), UI_TRACK_TEXT, 1, 260);
   }
+  if (playerBadgeRegion == 0 && !gShowAllAvatars) uiTextFit(UIF_TINY, CX, 188, ttl, UI_INK, 1, 330);
 
   // The real badges, 2x4. Unearned ones draw as a faint outline so the shape
   // of what is missing is still visible.
   for (int i = 0; i < TRAINER_GYMS; i++) {
-    int bx = 140 + (i % 4) * 62, by = 202 + (i / 4) * 60;
+    int bx = 140 + (i % 4) * 62, by = 216 + (i / 4) * 56;
     bool hard = pet.hasBadge(playerBadgeRegion, i, true);
     // The hard ladder is separate: a leader beaten only on hard has no easy
     // badge, and used to draw as an empty outline inside its gold halo.
@@ -8402,18 +8439,13 @@ static void renderPlayerBadges() {
       gfx->drawCircle(bx, by, 20, UI_TRACK_TEXT);
       continue;
     }
-    const BadgeArt *a = badgeArtFor(playerBadgeRegion, i);
-    if (!a) {                 // no art for this region: a filled disc, won is won
+    const InsigniaArt *a = insigniaFor(pet.side(), playerBadgeRegion, i);
+    if (!a) {                 // no art for this rung: a filled disc, won is won
       gfx->fillCircle(bx, by, 14, typeColor(TRAINER_SETS[playerBadgeRegion % GYM_REGIONS].list[i].type));
       gfx->drawCircle(bx, by, 14, UI_INK);
       continue;
     }
-    for (int r = 0; r < BADGE_PX; r++)
-      for (int c = 0; c < BADGE_PX; c++) {
-        uint8_t v = a->idx[r * BADGE_PX + c];
-        if (v == 0xFF) continue;
-        gfx->fillRect(bx - BADGE_PX / 2 + c, by - BADGE_PX / 2 + r, 1, 1, a->pal[v]);
-      }
+    drawInsignia(a, bx, by, false, 1);
   }
   char l[32];
   snprintf(l, sizeof(l), T(S_STREAK_FMT), pet.streak, pet.bestStreak);
@@ -8857,6 +8889,7 @@ void lanTap(int16_t x, int16_t y) {
 }
 
 // ---------- gym list ----------
+#define GYM_TXT_X 118   // the row's text starts right of the boss's 32 px face
 void renderGyms() {
   gfx->fillScreen(RGB565_BLACK);
   fillPageBg(UI_BG_DAY);
@@ -8887,7 +8920,9 @@ void renderGyms() {
     bool open_ = gymUnlocked(idx, gymHard);
     gfx->fillRoundRect(70, y, 326, 44, 10, done ? UI_TRACK_TEXT : UI_BG_DAY);
     gfx->drawRoundRect(70, y, 326, 44, 10, open_ ? UI_INK : UI_TRACK_TEXT);
-    uiTextFit(UIF_TINY, 84, y + 19, t.name, open_ ? UI_INK : UI_TRACK_TEXT, 0, 270);
+    // who you fight: a named boss's portrait or the titled rank's avatar, 32 px
+    drawBossFace(t, 78, y + 6, 1);
+    uiTextFit(UIF_TINY, GYM_TXT_X, y + 19, t.name, open_ ? UI_INK : UI_TRACK_TEXT, 0, 230);
     if (open_ && !pet.gymStepsOk(gymRegion, idx, gymHard)) {   // phase 34: the steps still to walk
       char st[48];
       if (pet.gymSteps >= Pet::gymStepsNeed(idx)) {          // phase 36: walked, waiting (the short form fits the row)
@@ -8896,9 +8931,9 @@ void renderGyms() {
         else snprintf(st, sizeof(st), T(S_GYM_WAIT_SHORT_FMT), (unsigned)wd);
       }
       else snprintf(st, sizeof(st), T(S_STEPS_TO_FMT), (unsigned)(Pet::gymStepsNeed(idx) - pet.gymSteps));
-      uiTextFit(UIF_TINY, 84, y + 38, st, UI_BAR_WARN, 0, 220);
+      uiTextFit(UIF_TINY, GYM_TXT_X, y + 38, st, UI_BAR_WARN, 0, 190);
       gfx->fillRect(306, y + 24, 86, 18, UI_BG_DAY);         // the level stays readable beside a long wait text
-    } else uiTextFit(UIF_TINY, 84, y + 38, open_ ? t.place : T(S_LOCKED), UI_TRACK_TEXT, 0, 180);
+    } else uiTextFit(UIF_TINY, GYM_TXT_X, y + 38, open_ ? typeName(t.type) : T(S_LOCKED), UI_TRACK_TEXT, 0, 150);
     // the level of the strongest creature: the honest measure of the wall
     uint8_t top = 0;
     for (int k = 0; k < t.count; k++)
@@ -9086,7 +9121,7 @@ static void renderRegionPick(uint8_t mode) {
     if (!open)
       snprintf(sub, n, "%s", T(S_NEED_PACK));
     else if (mode == RPICK_FOR_GYMS)
-      snprintf(sub, n, T(S_BADGES_FMT), pet.badgeCountIn(i, gymHard));
+      snprintf(sub, n, T(S_BADGES_FMT), pet.insigniaCountIn(i, gymHard));
     else if (mode == RPICK_FOR_DEX)
       snprintf(sub, n, "%u/%u", pet.registeredCountIn(REGIONS[i].lo, REGIONS[i].hi),
                (unsigned)(REGIONS[i].hi - REGIONS[i].lo + 1));
@@ -10778,6 +10813,33 @@ const char *statusMsg() {
 
 // draws an n x n pixel map scaled; silhouette=true paints it in ink
 // An 8bpp indexed avatar, same shape as the badge art: 0xFF is transparent.
+// The avatar with this name (AVATARS[].name), or the first one.
+static uint8_t avatarFind(const char *name) {
+  for (uint8_t i = 0; name && i < AVATAR_COUNT; i++)
+    if (!strcmp(AVATARS[i].name, name)) return i;
+  return 0;
+}
+
+// A boss's face, its top-left at (x, y), 32 x s pixels square: a named boss's own
+// portrait (portraits.h, found by the name on the ladder), otherwise the avatar the
+// ladder gives a titled opponent, at twice the scale since avatars are 16 px.
+void drawBossFace(const Trainer &t, int x, int y, int s) {
+#ifdef HAVE_PORTRAITS
+  int p = portraitFind(t.name);
+  if (p >= 0) {
+    const PortraitArt &a = PORTRAITS[p];
+    for (int r = 0; r < PORTRAIT_PX; r++)
+      for (int c = 0; c < PORTRAIT_PX; c++) {
+        uint8_t v = a.idx[r * PORTRAIT_PX + c];
+        if (v == 0xFF) continue;
+        gfx->fillRect(x + c * s, y + r * s, s, s, a.pal[v]);
+      }
+    return;
+  }
+#endif
+  drawAvatar(avatarFind(t.avatar), x, y, s * 2);
+}
+
 void drawAvatar(uint8_t which, int x, int y, int s) {
   const AvatarArt &a = AVATARS[which % AVATAR_COUNT];
   for (int r = 0; r < AVATAR_PX; r++)
