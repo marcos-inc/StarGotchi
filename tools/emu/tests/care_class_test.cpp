@@ -93,6 +93,23 @@ int main(){
     ck(p.isEgg() && p.companionClass() == CLS_DROID, "a parts crate is already a droid");
   }
 
+  // --- the pens are named by the pair being bred, not by who you raise
+  {
+    Pet p; p.begin();
+    p.dbgHatchAs(DEX_YOUNGLING, false);
+    memset(&p.nursery, 0, sizeof(p.nursery));
+    ck(!p.nurseryIsPens(), "nobody in the pens and a recruit at home: the droid workshop");
+    p.dbgHatchAs(DEX_DEWLET, false);
+    ck(p.nurseryIsPens(), "nobody there and a creature at home: the creature pens");
+    p.nursery.aDex = DEX_ASTRO_MK_I; p.nursery.bDex = DEX_PROBE_MK_I;
+    ck(!p.nurseryIsPens(), "two droids left by a creature player: the droid workshop");
+    p.nursery.aDex = DEX_KAADU; p.nursery.bDex = DEX_SHAAK;
+    p.dbgHatchAs(DEX_ASTRO_MK_I, false);
+    ck(p.nurseryIsPens(), "two creatures left by a droid player: the creature pens");
+    p.nursery.bDex = DEX_CADET;
+    ck(!p.nurseryIsPens(), "a creature with a recruit: the workshop (pens are for a creature pair)");
+  }
+
   // --- the numbers are the same for all three
   {
     const int16_t WHO[3] = { DEX_DEWLET, DEX_ASTRO_MK_I, DEX_YOUNGLING };

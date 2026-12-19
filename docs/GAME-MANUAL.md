@@ -291,13 +291,15 @@ The companion card has a fifth page, **GEAR**.
 - **A droid** sees its spare parts bag (12 parts, up to 9 of each). Tap a part to **fit** it: it leaves the bag,
   and a part fitted before goes back in. Only a part that decides a fork ahead in this droid's line fits (a
   thruster or an arc welder for an ASTRO, a sensor array or a blaster turret for a PROBE...); any other is refused
-  with "Wrong part for this droid". At the Mk II upgrade the fitted part picks the model and is used up; with no
+  with "Wrong part for this droid". A part can be fitted early, on a Mk I: it stays through the Mk I -> Mk II
+  upgrade. At the fork (the Mk II upgrade) the fitted part picks the model and is used up; with no
   part fitted, the upgrade picks a branch the Databank is still missing. Knocking out a droid on Patrol can also
   drop a part (30%).
 - **A recruit** sees its kyber crystals. Tap a colour to use one: Light players (alignment 0 or more) pick
   blue, green or yellow, Dark players red, and purple is open to anyone while the meter is gray (-24..24). The
   **first** crystal a recruit gets adds **+3 ATK** for good; later ones only change the colour. Colour and boost
-  belong to that companion: the next arrival starts without.
+  belong to that companion and are not kept in the bank: the next arrival starts without, and so does
+  anyone swapped in or brought back (a fitted part goes back in the bag; the colour and boost are lost).
 - **A creature** has no use for either; the page shows what the player has.
 
 ### Battery saver and the power log (v1.49)
@@ -401,7 +403,8 @@ and icons follow the companion:
 | Recruit | RATIONS, "Rations down!" | SHOWER (quick rinse, hot shower) | MEDITATE |
 
 The Medbay heals with **BACTA**; for a droid it is the **repair bay** (REPAIR). The nursery
-is the **creature pens**, or the **droid workshop** while you raise a droid.
+is the **creature pens** when the pair left there are both creatures, and the **droid
+workshop** otherwise; with nobody there yet, it is the pens while you raise a creature.
 
 ### Out and about (phase 10)
 The map is a grid of eight places now.
@@ -498,7 +501,7 @@ the school *Frere Jacques*, the garden and the lake *Ode to Joy*, the beach *La
 Cucaracha*.
 
 ### The creature pens (was the Nursery)
-Map page two, CREATURE PENS (DROID WORKSHOP while you raise a droid). LEAVE TWO picks two creatures from the party or the box
+Map page two, PENS: the CREATURE PENS for a pair of creatures, the DROID WORKSHOP otherwise. LEAVE TWO picks two creatures from the party or the box
 (40 coins, once a week). They spend a day together; then TAKE EGG. The egg waits
 and becomes the **next** egg, when the current creature finishes -- the live pet
 is never replaced. GIVE BACK drops it again, and random eggs return.

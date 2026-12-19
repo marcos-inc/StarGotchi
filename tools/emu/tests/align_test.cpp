@@ -156,6 +156,41 @@ int main(){
     Pet r; r.begin();
     r.dbgHatchAs(DEX_PADAWAN, false);
     ck(r.fitPart(jet) == FIT_NOT_DROID, "a recruit cannot take a part");
+    // a part fitted on a Mk I rides through the plain Mk I -> Mk II upgrade to the fork
+    {
+      Pet m; m.begin();
+      memset(m.partBag, 0, sizeof(m.partBag));
+      m.dbgHatchAs(DEX_ASTRO_MK_I, false);
+      m.addPart(jet);
+      ck(m.fitPart(jet) == FIT_OK, "a thruster fitted on an ASTRO MK I");
+      m.ageMinutes = (uint32_t)(DEX_TBL[DEX_ASTRO_MK_I].evolveLevel + 1) * MINUTES_PER_LEVEL;
+      m.fullness = m.joy = m.energy = m.hygiene = 100;
+      m.evolve();
+      ck(m.speciesId == DEX_ASTRO_MK_II && m.fittedPart == jet, "is still fitted after the Mk II upgrade");
+      bool allJet = true;
+      for (int t = 0; t < 10; t++) {
+        Pet n; n.begin();
+        n.dbgHatchAs(DEX_ASTRO_MK_II, false);
+        n.fittedPart = jet;
+        if (n.branchPick(DEX_ASTRO_MK_II) != DEX_ASTRO_JET) allJet = false;
+      }
+      m.ageMinutes = (uint32_t)(DEX_TBL[DEX_ASTRO_MK_II].evolveLevel + 1) * MINUTES_PER_LEVEL;
+      m.fullness = m.joy = m.energy = m.hygiene = 100;
+      m.evolve();
+      ck(allJet && m.speciesId == DEX_ASTRO_JET && m.fittedPart == PART_NONE, "and the second upgrade makes the ASTRO JET it was fitted for");
+    }
+    // the gear belongs to the companion: whoever comes in from the bank starts without it
+    {
+      Pet g; g.begin();
+      memset(g.partBag, 0, sizeof(g.partBag));
+      g.dbgHatchAs(DEX_ASTRO_MK_II, false);
+      g.addPart(jet); g.fitPart(jet);
+      g.saberColour = SABER_RED; g.kyberBoost = true;
+      PartyMon in = PartyMon(); in.dex = DEX_PROBE_MK_II; in.level = 30;
+      g.reviveFrom(in);
+      ck(g.fittedPart == PART_NONE && g.partBag[jet] == 1, "a probe brought back holds no astro part; the thruster is back in the bag");
+      ck(g.saberColour == SABER_NONE && !g.kyberBoost, "nor anyone else's saber or kyber boost");
+    }
     // the finds: half the time one the line can use
     p.dbgHatchAs(DEX_ASTRO_MK_I, false);
     bool mine = true, any = false;

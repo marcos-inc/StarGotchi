@@ -15910,7 +15910,9 @@ void renderMapGrid() {
     bool hot = (pg == 0 && ((i == 3 && pet.gardenReady()) || (i == 6 && pet.advReady()))) || (pg == 1 && i == 6 && pet.nurseryReady());
     if (MAP_PLACE[pg][i] == PLACE_GRASS) hot = pet.wildCount() > 0;
     if (MAP_PLACE[pg][i] == PLACE_TRIP) hot = pet.tripsLeft() > 0 && !pet.tripBlocked() && !Pet::tripTooLate(pet.lastSeenEpoch);
-    drawTile(TILE_X(i % 2), MAP_TILE_Y(i / 2), ICON[pg][i], classStr(NAME[pg][i], pet.companionClass()), hot ? lit : UI_BG_DAY);
+    StrId nm = NAME[pg][i];
+    if (nm == S_NURSERY_SHORT && !pet.nurseryIsPens()) nm = S_WORKSHOP_SHORT;   // the pair decides, not the companion
+    drawTile(TILE_X(i % 2), MAP_TILE_Y(i / 2), ICON[pg][i], classStr(nm, pet.companionClass()), hot ? lit : UI_BG_DAY);
     if ((MAP_PLACE[pg][i] == PLACE_GRASS || MAP_PLACE[pg][i] == PLACE_TRIP) && hot) {   // how many are waiting
       int bx = TILE_X(i % 2) + TILE_W - 8, by = MAP_TILE_Y(i / 2) + 8;
       gfx->fillCircle(bx, by, 10, UI_BAR_BAD);
@@ -19274,7 +19276,7 @@ bool renderPlaceTown() {
     case PLACE_CONTEST: contestScene(now); act = S_ENTER_CONTEST; on = !pet.contestDoneThisWeek(); title = S_PLACE_CONTEST; break;
     case PLACE_JOBS: jobsScene(now); title = S_PLACE_JOBS; buttons = false; break;
     case PLACE_NURSERY:
-      nurseryScene(now); title = classStr(S_PLACE_NURSERY, pet.companionClass()); buttons = nurHasAct();
+      nurseryScene(now); title = pet.nurseryIsPens() ? S_PLACE_NURSERY : S_PLACE_WORKSHOP; buttons = nurHasAct();
       act = nurPick ? S_NUR_PAY : pet.nurseryBusy() ? S_NUR_TAKE : pet.nurseryHasEgg() ? S_NUR_GIVE : S_NUR_PICK;
       on = nurPick ? (nurSelA >= 0 && nurSelB >= 0) : (pet.nurseryBusy() || pet.nurseryHasEgg() || !pet.nurseryWeekUsed());
       break;

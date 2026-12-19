@@ -1346,6 +1346,9 @@ public:
   // Patrol: the sector contacts come from. The one picked on the pill, or with
   // "all" picked, the companion's own (an egg's: the first sector).
   uint8_t patrolSector() const;
+  // The nursery is the CREATURE PENS or the DROID WORKSHOP. With a pair left
+  // there, it is the pens only if both are creatures; empty, it follows the companion.
+  bool nurseryIsPens() const;
   // The class of the live companion (an egg's: what it will hatch into). Care words follow it.
   uint8_t companionClass() const {
     int16_t d = isEgg() ? eggTarget : speciesId;

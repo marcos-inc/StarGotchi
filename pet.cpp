@@ -349,6 +349,12 @@ void Pet::tick() {
 // Brings a banked creature back as the live pet, frozen.
 void Pet::reviveFrom(const PartyMon &m) {
   if (m.empty()) return;
+  // Gear belongs to the companion that had it and is not banked: whoever comes
+  // back (revive, restore, swap) starts with none. A fitted part goes back in the bag.
+  if (fittedPart != PART_NONE) addPart(fittedPart);
+  fittedPart = PART_NONE;
+  saberColour = SABER_NONE;
+  kyberBoost = false;
   ceremony = CER_NONE;
   lvlBonus = 0;
   neglectTicks = 0;
@@ -681,6 +687,15 @@ bool Pet::questChoice(bool spare) {
   alignEvent(spare ? AE_SPARE : AE_STRIKE);
   save();
   return true;
+}
+
+bool Pet::nurseryIsPens() const {
+  if (nurseryBusy()) {
+    int16_t a = nursery.aDex, b = nursery.bDex;
+    return a >= 1 && a <= DEX_COUNT && b >= 1 && b <= DEX_COUNT &&
+           DEX_TBL[a].cls == CLS_CREATURE && DEX_TBL[b].cls == CLS_CREATURE;
+  }
+  return companionClass() == CLS_CREATURE;
 }
 
 uint8_t Pet::patrolSector() const {
@@ -1585,7 +1600,10 @@ void Pet::changeForm() {
   // is the one rule. If no branch is on the card the table's own evolvesTo stands,
   // so a card with no packs at all still grows rather than freezing.
   if (int16_t b = branchPick(speciesId)) next = b;
-  fittedPart = PART_NONE;   // the part is used up by the upgrade
+  // A fitted part is used up only by the fork it chose for. Fitted early on a
+  // Mk I, it rides through the plain Mk I -> Mk II upgrade untouched.
+  for (uint8_t i = 0; i < BRANCH_COUNT; i++)
+    if (BRANCH_TBL[i].from == prevSpeciesId && BRANCH_TBL[i].kind == BR_PART) { fittedPart = PART_NONE; break; }
   speciesId = next;
   registerSpecies(speciesId);
   checkLearnGates();   // the new form may gate a move at this very level

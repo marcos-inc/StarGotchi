@@ -27,8 +27,7 @@ static const ClassText CLASS_TEXT[] = {
   { S_NEEDS_CENTER, S_NEEDS_REPAIR, S_NEEDS_CENTER },
   { S_HEAL,         S_REPAIR_BTN,   S_HEAL },
   { S_HEALED,       S_REPAIRED,     S_HEALED },
-  { S_PLACE_NURSERY, S_PLACE_WORKSHOP, S_PLACE_NURSERY },
-  { S_NURSERY_SHORT, S_WORKSHOP_SHORT, S_NURSERY_SHORT },
+  // The nursery's name follows the pair left there, not the companion: Pet::nurseryIsPens().
 };
 #define CLASS_TEXT_COUNT (sizeof(CLASS_TEXT) / sizeof(CLASS_TEXT[0]))
 
