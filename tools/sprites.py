@@ -38,6 +38,16 @@ PALETTE = {
     'L': '#6f7cb8',  # lavender shadow
     's': '#aab0bc',  # gris canon
     'S': '#787e8c',  # grey shadow
+    'e': '#4a4e5a',  # dark metal (thread 9)
+    'E': '#2a2c36',  # black armour / Sith cloth (thread 9)
+    'h': '#e6d3ae',  # robe / sand (thread 9)
+    'H': '#b8996a',  # robe shadow (thread 9)
+    'v': '#9a6ad0',  # violet (holo, jogan) (thread 9)
+    'V': '#6a44a0',  # violet shadow (thread 9)
+    'j': '#9ef0ff',  # holo cyan (thread 9)
+    'J': '#4cc4e0',  # holo cyan shadow (thread 9)
+    'n': '#6b4a2e',  # dark wood / leather (thread 9)
+    'x': '#d0d4dc',  # white armour shade (thread 9)
 }
 
 W = H = 32
