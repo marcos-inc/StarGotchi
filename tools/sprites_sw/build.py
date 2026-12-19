@@ -53,11 +53,27 @@ def line_len(d):
     return len(L['stages']) + (1 if 'branch' in L else 0) + len(next(iter(L.get('cont', {}).values()), []))
 
 
+# Hand-drawn art lives in species/ or in a folder per class (recruits/ ...). The
+# first folder holding <slug>.py wins.
+ART_DIRS = [SPECIES_DIR] + [os.path.join(HERE, c) for c in ('creatures', 'droids', 'recruits')]
+
+
+def art_path(name):
+    for d in ART_DIRS:
+        p = os.path.join(d, slug(name) + '.py')
+        if os.path.exists(p):
+            return p
+    return None
+
+
 def load_art(num):
     """(Art, recipe overrides, source) for dex number num."""
     d = DEX[num - 1]
-    path = os.path.join(SPECIES_DIR, slug(d['name']) + '.py')
-    if os.path.exists(path):
+    path = art_path(d['name'])
+    if path:
+        # a class folder's shared kit (recruits/kit.py) is importable from its modules
+        if os.path.dirname(path) not in sys.path:
+            sys.path.insert(0, os.path.dirname(path))
         spec = importlib.util.spec_from_file_location('species_' + slug(d['name']), path)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
