@@ -21,11 +21,12 @@ SECTORS="tatooine naboo hoth endor mustafar coruscant korriban"
 # a companion from each sector (THEME.md), so the scene is its own home
 DEXES="1 15 32 45 58 72 84"
 HOURS="12:day 19:dusk 23:night"
+LVL="--lvl 5"   # under level 10, so no medal toast covers the scene
 
 shot() {   # name, emulator args...
   local name=$1; shift
   rm -f stargotchi.nvs
-  if "$EMU" "$@" --epoch 1781049600 --out "$TMP/$name.ppm" >/dev/null 2>&1; then
+  if "$EMU" "$@" --epoch 1781049600 $LVL --out "$TMP/$name.ppm" >/dev/null 2>&1; then
     python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])" "$TMP/$name.ppm" "$OUT/$name.png"
     echo "  $name"
   else
@@ -54,7 +55,8 @@ done
 if want weather; then
   for w in "0 tatooine RAIN" "2 hoth RAIN" "4 mustafar RAIN" "5 coruscant RAIN" "1 naboo SNOW"; do
     set -- $w
-    shot "weather_${1}_${2}_${3,,}" --shot main --hour 12 --serial "BIOME $1;WX $3"
+    d=$(echo $DEXES | cut -d" " -f$(($1 + 1)))
+    shot "weather_${1}_${2}_${3,,}" --shot main --dex "$d" --hour 12 --serial "BIOME $1;WX $3"
   done
 fi
 

@@ -117,6 +117,29 @@ static void arenaTests() {
     for (uint32_t i = 0; i < (uint32_t)b.w * b.h; i++) if (b.idx[i] >= b.palCount) { sized = false; break; }
   }
   ck(sized, "every arena is 240x112 and its colours are all in its palette");
+
+  // Every sector has its own battle backdrop, by day and by night (tools/worlds.py), indexed by
+  // the foe's DexEntry::biome, which is its sector.
+  ck(BACK_BIOMES == REGION_COUNT - 1, "one backdrop row per sector");
+  bool backsOk = true, ownSector = true;
+  for (int b = 0; b < BACK_BIOMES; b++)
+    for (int n = 0; n < 2; n++) {
+      const BackScene &k = BACKS[b][n];
+      if (k.w != 240 || k.h != 112 || k.palCount == 0 || k.palCount > 256) backsOk = false;
+      for (uint32_t i = 0; i < (uint32_t)k.w * k.h; i++) if (k.idx[i] >= k.palCount) { backsOk = false; break; }
+    }
+  ck(backsOk, "every backdrop is 240x112 and its colours are all in its palette");
+  // the colour at the middle of the ground row, which differs from world to world and by day and night
+  auto px = [](const BackScene &k, int x, int y) { return k.pal[k.idx[y * k.w + x]]; };
+  bool distinct = true, nightDiffers = true;
+  for (int a = 0; a < BACK_BIOMES; a++) {
+    if (px(BACKS[a][0], 120, 100) == px(BACKS[a][1], 120, 100)) nightDiffers = false;
+    for (int b = a + 1; b < BACK_BIOMES; b++) if (px(BACKS[a][0], 120, 100) == px(BACKS[b][0], 120, 100)) distinct = false;
+  }
+  ck(distinct, "no two sectors share a backdrop");
+  ck(nightDiffers, "each sector's night backdrop is darker than its day");
+  for (int16_t d = 1; d <= DEX_COUNT; d++) if (DEX_TBL[d].biome != regionOfDex(d)) ownSector = false;
+  ck(ownSector, "a companion's scene (and battle backdrop) is its own sector's");
 }
 
 static void exitTests() {

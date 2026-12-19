@@ -98,20 +98,20 @@ int main() {
   // ---- what drifts
   {
     bool valid = true;
-    for (uint8_t r = 0; r < SCN_REGIONS; r++) for (uint8_t v = 0; v < SCN_VARIANTS; v++) if (fxKind(r, v) > LFX_BIRDS) valid = false;
-    ck(valid, "every region and mood has a defined effect");
-    ck(fxKind(0, SCN_DAY) == LFX_PETALS && fxKind(0, SCN_NIGHT) == LFX_FIREFLIES, "Kanto: petals by day, fireflies at night");
-    ck(fxKind(1, SCN_GOLD) == LFX_LEAVES, "Johto: leaves");
-    ck(fxKind(2, SCN_DAY) == LFX_EMBERS && fxKind(2, SCN_NIGHT) == LFX_EMBERS, "Hoenn: ash and embers");
-    ck(fxKind(3, SCN_DAY) == LFX_SNOW && fxKind(3, SCN_NIGHT) == LFX_SNOW, "Sinnoh: snow in every mood");
-    ck(fxKind(4, SCN_DAY) == LFX_BIRDS && fxKind(4, SCN_NIGHT) == LFX_NONE, "Unova: birds by day, none at night");
-    ck(fxKind(5, SCN_DAY) == LFX_POLLEN && fxKind(5, SCN_NIGHT) == LFX_FIREFLIES, "Kalos: pollen by day, fireflies at night");
-    ck(fxKind(6, SCN_GOLD) == LFX_FLOWERS, "Alola: falling hibiscus petals");
+    for (uint8_t r = 0; r < SCN_REGIONS; r++) for (uint8_t v = 0; v < SCN_VARIANTS; v++) if (fxKind(r, v) > LFX_LAST) valid = false;
+    ck(valid, "every sector and mood has a defined effect");
+    ck(fxKind(0, SCN_DAY) == LFX_DUST && fxKind(0, SCN_NIGHT) == LFX_NONE, "Tatooine: blowing sand by day, still at night");
+    ck(fxKind(1, SCN_DAY) == LFX_PETALS && fxKind(1, SCN_NIGHT) == LFX_FIREFLIES, "Naboo: petals by day, fireflies at night");
+    ck(fxKind(2, SCN_DAY) == LFX_SNOW && fxKind(2, SCN_NIGHT) == LFX_SNOW, "Hoth: snow in every mood");
+    ck(fxKind(3, SCN_GOLD) == LFX_LEAVES && fxKind(3, SCN_NIGHT) == LFX_FIREFLIES, "Endor: leaves, and fireflies at night");
+    ck(fxKind(4, SCN_DAY) == LFX_EMBERS && fxKind(4, SCN_NIGHT) == LFX_EMBERS, "Mustafar: ash and embers");
+    ck(fxKind(5, SCN_DAY) == LFX_TRAFFIC && fxKind(5, SCN_NIGHT) == LFX_TRAFFIC, "Coruscant: traffic day and night");
+    ck(fxKind(6, SCN_GOLD) == LFX_DUST, "Korriban: dust over the valley");
     ck(fxDriftAllowed(0) && fxDriftAllowed(1) && fxDriftAllowed(2) && fxDriftAllowed(3), "it drifts in clear, cloudy and foggy weather");
     ck(!fxDriftAllowed(4) && !fxDriftAllowed(5) && !fxDriftAllowed(6) && !fxDriftAllowed(7), "and stops in rain, snow, a storm and New York snow");
     ck(fxCount(LFX_NONE, SCN_DAY) == 0, "no effect has no particles");
     bool counts = true;
-    for (uint8_t k = LFX_PETALS; k <= LFX_BIRDS; k++) for (uint8_t v = 0; v < SCN_VARIANTS; v++) { uint8_t c = fxCount(k, v); if (c < 1 || c > 40) counts = false; }
+    for (uint8_t k = LFX_PETALS; k <= LFX_LAST; k++) for (uint8_t v = 0; v < SCN_VARIANTS; v++) { uint8_t c = fxCount(k, v); if (c < 1 || c > 40) counts = false; }
     ck(counts, "every effect has a sensible number of particles");
 
     // random numbers and phases
@@ -129,7 +129,7 @@ int main() {
 
     // where the particles are
     bool inside = true, same = true;
-    for (uint8_t k = LFX_PETALS; k <= LFX_BIRDS; k++)
+    for (uint8_t k = LFX_PETALS; k <= LFX_LAST; k++)
       for (uint8_t v = 0; v < SCN_VARIANTS; v++)
         for (uint16_t i = 0; i < fxCount(k, v); i++)
           for (uint32_t t = 0; t < 300000; t += 6173) {
@@ -149,6 +149,14 @@ int main() {
     ck(e1.y < e0.y || e1.y > e0.y + 100, "embers rise");
     FxP b0 = fxParticle(LFX_BIRDS, 1000, 1), b1 = fxParticle(LFX_BIRDS, 2000, 1);
     ck(b1.x > b0.x, "a bird flies left to right");
+    int lr = 0, rl = 0;
+    for (uint16_t i = 0; i < 9; i++) {
+      FxP t0 = fxParticle(LFX_TRAFFIC, 50000, i), t1 = fxParticle(LFX_TRAFFIC, 50050, i);
+      if (t1.x > t0.x) lr++; else if (t1.x < t0.x) rl++;
+    }
+    ck(lr >= 4 && rl >= 2, "speeders stream both ways");
+    FxP d0 = fxParticle(LFX_DUST, 1000, 2), d1 = fxParticle(LFX_DUST, 1100, 2);
+    ck(d1.x > d0.x || d1.x < d0.x - 300, "sand blows left to right");
   }
 
   if (bad) { printf("FAILURES: %d\n", bad); return 1; }

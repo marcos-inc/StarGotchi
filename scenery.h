@@ -4,8 +4,7 @@
 #include <stdio.h>
 #include <math.h>
 
-// Region landscapes for the main screen. Our own art (tools/gen_scenery.py, made with a local
-// ComfyUI), stored on the SD card as small palette images the firmware doubles to the screen.
+// Sector landscapes for the main screen. Drawn in code (tools/worlds.py via tools/gen_scenery.py), stored on the SD card as small palette images the firmware doubles to the screen.
 // Pure logic with host tests (scenery_test.cpp).
 //
 // File "TPBG": 4 bytes magic, u16 width, u16 height, u8 colours, u8 0, then the palette (colours x
@@ -97,18 +96,19 @@ static inline uint8_t scenerySpots(const uint8_t *d, size_t n, uint8_t *xy) {
 
 // ---------- ambient life over the landscape ----------
 // What drifts, by region and mood: all a pure function of the clock, so nothing is kept between frames.
-enum : uint8_t { LFX_NONE = 0, LFX_PETALS, LFX_LEAVES, LFX_EMBERS, LFX_SNOW, LFX_POLLEN, LFX_FLOWERS, LFX_FIREFLIES, LFX_BIRDS };
+enum : uint8_t { LFX_NONE = 0, LFX_PETALS, LFX_LEAVES, LFX_EMBERS, LFX_SNOW, LFX_POLLEN, LFX_FLOWERS, LFX_FIREFLIES, LFX_BIRDS,
+                 LFX_DUST, LFX_TRAFFIC, LFX_LAST = LFX_TRAFFIC };
 
 static inline uint8_t fxKind(uint8_t region, uint8_t variant) {
   const bool night = variant == SCN_NIGHT;
   switch (region) {
-    case 0: return night ? LFX_FIREFLIES : LFX_PETALS;     // Kanto: petals and seed fluff on the wind
-    case 1: return night ? LFX_FIREFLIES : LFX_LEAVES;     // Johto: maple leaves
-    case 2: return LFX_EMBERS;                            // Hoenn: ash by day, embers when it is darker
-    case 3: return LFX_SNOW;                              // Sinnoh: snowfall
-    case 4: return night ? LFX_NONE : LFX_BIRDS;           // Unova: a few birds across the sky
-    case 5: return night ? LFX_FIREFLIES : LFX_POLLEN;     // Kalos: lavender pollen
-    default: return LFX_FLOWERS;                          // Alola: hibiscus petals
+    case 0: return night ? LFX_NONE : LFX_DUST;            // Tatooine: sand blowing low
+    case 1: return night ? LFX_FIREFLIES : LFX_PETALS;     // Naboo: petals on the wind, fireflies at night
+    case 2: return LFX_SNOW;                              // Hoth: snowfall in every mood
+    case 3: return night ? LFX_FIREFLIES : LFX_LEAVES;     // Endor: leaves falling from the giant trees
+    case 4: return LFX_EMBERS;                            // Mustafar: ash and embers
+    case 5: return LFX_TRAFFIC;                           // Coruscant: speeders streaming past
+    default: return night ? LFX_NONE : LFX_DUST;           // Korriban: dust over the valley
   }
 }
 
@@ -126,6 +126,8 @@ static inline uint8_t fxCount(uint8_t kind, uint8_t variant) {
     case LFX_FLOWERS: return 14;
     case LFX_FIREFLIES: return 14;
     case LFX_BIRDS: return 3;
+    case LFX_DUST: return 24;
+    case LFX_TRAFFIC: return 10;
     default: return 0;
   }
 }
@@ -220,6 +222,24 @@ static inline FxP fxParticle(uint8_t kind, uint32_t now, uint16_t i) {
       p.x = (int16_t)(-30.0f + ph * 526.0f);
       p.y = (int16_t)(40.0f + i * 34.0f + 8.0f * sinf(ph * 18.0f));
       p.size = 12; p.shade = (uint8_t)((now / 260u + i) & 1u);
+      break;
+    }
+    case LFX_DUST: {                                       // grains skimming low and fast
+      uint32_t period = 2600u + (uint32_t)(r1 * 2400.0f);
+      float ph = fxPhase(now, period, i);
+      p.x = (int16_t)(-20.0f + ph * 506.0f);
+      p.y = (int16_t)(200.0f + r3 * 100.0f + 4.0f * sinf(ph * 12.0f + r4 * TAU));
+      p.size = r6 < 0.5f ? 4 : 2; p.shade = r6 < 0.6f ? 0 : 1;
+      break;
+    }
+    case LFX_TRAFFIC: {                                    // three lanes, alternate ones the other way
+      const uint32_t lane = i % 3;
+      uint32_t period = 5000u + lane * 2500u + (uint32_t)(r1 * 1500.0f);
+      float ph = fxPhase(now, period, i);
+      float x = -20.0f + ph * 506.0f;
+      p.x = (int16_t)(lane == 1 ? 466.0f - x : x);
+      p.y = (int16_t)(150.0f + lane * 26.0f + r3 * 6.0f);
+      p.size = (uint8_t)(6 + lane * 3); p.shade = (uint8_t)(i % 4);
       break;
     }
     default: break;

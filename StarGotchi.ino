@@ -4219,6 +4219,13 @@ static void drawLandscapeFx(uint8_t region, uint8_t variant, uint32_t now, uint8
         c = p.shade == 0 ? C565(0x78, 0x96, 0x3c) : p.shade == 1 ? C565(0xc8, 0xe6, 0x5a) : C565(0xf0, 0xff, 0x8c);
         if (p.shade == 2) fxBlock(p.x - 3, p.y - 3, 10, 10, C565(0x50, 0x6e, 0x28));             // a small glow
         break;
+      case LFX_DUST: c = p.shade ? C565(0xf0, 0xd8, 0xa8) : C565(0xd8, 0xb0, 0x78); h = 2; break;
+      case LFX_TRAFFIC: {
+        static const uint16_t CAR[4] = { C565(0xe8, 0x50, 0x40), C565(0xf0, 0xd0, 0x50), C565(0xe8, 0xe8, 0xf0), C565(0x50, 0x90, 0xe0) };
+        fxBlock(p.x, p.y, p.size, 4, CAR[p.shade & 3]);
+        if (variant == SCN_NIGHT) fxBlock(p.x + p.size, p.y + 1, 2, 2, C565(0xff, 0xff, 0xd0));
+        continue;
+      }
       case LFX_BIRDS: {
         const uint16_t dark = C565(0x2c, 0x34, 0x4c);
         if (p.shade) { fxBlock(p.x, p.y, 4, 3, dark); fxBlock(p.x + 4, p.y + 3, 4, 3, dark); fxBlock(p.x + 8, p.y, 4, 3, dark); }
