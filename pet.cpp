@@ -2538,7 +2538,7 @@ CapsuleResult Pet::spinCapsule(bool paid) {
 // ---------- scenery ----------
 
 uint16_t Pet::sceneryPrice(uint8_t b) {
-  // meadow, beach, forest, volcano, mountain, snow, graveyard
+  // the seven sector scenes in sector order (Tatooine .. Korriban), then the room
   static const uint16_t PRICE[SCENERY_COUNT] = { 100, 120, 120, 180, 150, 150, 200, 0,     // the room is free
                                                  250, 220, 300, 260, 240, 280, 200, 180, 240, 260,
                                                  220, 240 };   // Christmas: the square with fireworks, the home

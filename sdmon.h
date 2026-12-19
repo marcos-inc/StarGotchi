@@ -36,7 +36,7 @@ static inline uint8_t picOfPainted(uint8_t p) { return p < 10 ? p : (uint8_t)(PI
 // 48.. the backdrops of the places, the minigames, the playdate and the room (/mons/plcNN.bin,
 // tools/gen_places.py). The file number of a place is its PLACE_* number.
 #define PIC_PLACE_FIRST 48
-#define PIC_PLACE_COUNT 27
+#define PIC_PLACE_COUNT 28
 static inline bool picIsPlace(uint8_t k) { return k >= PIC_PLACE_FIRST && k < PIC_PLACE_FIRST + PIC_PLACE_COUNT; }
 // the card path of picture k
 static inline void picPath(char *out, size_t n, uint8_t k) {

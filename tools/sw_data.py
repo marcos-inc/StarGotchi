@@ -64,15 +64,15 @@ CHART = {
 
 # ---------------------------------------------------------------------------
 # Sectors (the old regions). Order = dex numbering = REGIONS in dex.h.
-# scene: which of the firmware's 7 home scenes stands in until thread 5 draws
-# the planets (0 meadow 1 beach 2 forest 3 volcano 4 mountain 5 snow 6 graveyard).
+# scene: the sector's home scene (`enum Biome` in StarGotchi.ino), which is the
+# sector's own number: each sector has its own drawn world.
 SECTORS = [
-    ('tatooine',  'TATOOINE',  1),
-    ('naboo',     'NABOO',     0),
-    ('hoth',      'HOTH',      5),
-    ('endor',     'ENDOR',     2),
-    ('mustafar',  'MUSTAFAR',  3),
-    ('coruscant', 'CORUSCANT', 4),
+    ('tatooine',  'TATOOINE',  0),
+    ('naboo',     'NABOO',     1),
+    ('hoth',      'HOTH',      2),
+    ('endor',     'ENDOR',     3),
+    ('mustafar',  'MUSTAFAR',  4),
+    ('coruscant', 'CORUSCANT', 5),
     ('korriban',  'KORRIBAN',  6),
 ]
 SECTOR_KEYS = [s[0] for s in SECTORS]

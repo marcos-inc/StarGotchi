@@ -21,9 +21,8 @@ def rgb565(hexcol):
 
 
 # The home scenes. Values are what DexEntry::biome stores and mirror `enum
-# Biome` in StarGotchi.ino: append, never reorder. Until the planet scenes land
-# each sector borrows the nearest of the seven (see SECTORS in sw_data.py).
-MEADOW, BEACH, FOREST, VOLCANO, MOUNTAIN, SNOW, GRAVEYARD = range(7)
+# Biome` in StarGotchi.ino: one per sector, in sector order (see SECTORS in sw_data.py).
+
 
 CLS_ENUM = {'creature': 'CLS_CREATURE', 'droid': 'CLS_DROID', 'recruit': 'CLS_RECRUIT'}
 
@@ -71,7 +70,7 @@ def main():
              "  uint16_t accent;      // RGB565 colour of its main affinity\n"
              "  uint8_t bHp, bAtk, bDef, bSpe;\n"
              "  uint8_t bSpA, bSpD;\n"
-             "  uint8_t biome;        // home scene: 0 meadow 1 beach 2 forest 3 volcano 4 mountain 5 snow 6 graveyard\n"
+             "  uint8_t biome;        // home scene = its sector: 0 Tatooine 1 Naboo 2 Hoth 3 Endor 4 Mustafar 5 Coruscant 6 Korriban\n"
              "  uint8_t type1, type2;  // affinities; type2 = T_NONE if it has one\n"
              "  uint8_t cls;          // CompanionClass\n"
              "  uint8_t stage;        // 0 = first form of its line\n"

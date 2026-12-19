@@ -49,7 +49,7 @@ struct DexEntry {
   uint16_t accent;      // RGB565 colour of its main affinity
   uint8_t bHp, bAtk, bDef, bSpe;
   uint8_t bSpA, bSpD;
-  uint8_t biome;        // home scene: 0 meadow 1 beach 2 forest 3 volcano 4 mountain 5 snow 6 graveyard
+  uint8_t biome;        // home scene = its sector: 0 Tatooine 1 Naboo 2 Hoth 3 Endor 4 Mustafar 5 Coruscant 6 Korriban
   uint8_t type1, type2;  // affinities; type2 = T_NONE if it has one
   uint8_t cls;          // CompanionClass
   uint8_t stage;        // 0 = first form of its line
@@ -155,89 +155,89 @@ struct DexEntry {
 
 static const DexEntry DEX_TBL[DEX_COUNT + 1] = {
   { "?", 0, 0, 0, 0x2946, 50, 50, 50, 50, 50, 50, 0, T_NONE, T_NONE, 0, 0 },  // 0: unused
-  { "DEWLET", 2, 18, R_COMUN, 0xA3A8, 66, 48, 71, 29, 40, 57, 1, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 1 tatooine
-  { "DEWBACK", 0, 0, R_EVO, 0xA3A8, 98, 78, 112, 45, 59, 78, 1, T_BEAST, T_THERMAL, CLS_CREATURE, 1 },  // 2 tatooine
-  { "KRAYTLING", 4, 20, R_RARO, 0xA3A8, 52, 68, 46, 49, 41, 44, 1, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 3 tatooine
-  { "SAND KRAYT", 5, 40, R_EVO, 0xA3A8, 69, 94, 61, 67, 54, 64, 1, T_BEAST, T_THERMAL, CLS_CREATURE, 1 },  // 4 tatooine
-  { "KRAYT DRAGON", 0, 0, R_EVO, 0xA3A8, 83, 116, 80, 91, 75, 80, 1, T_BEAST, T_THERMAL, CLS_CREATURE, 2 },  // 5 tatooine
-  { "WOMP RAT", 0, 0, R_COMUN, 0xA3A8, 61, 80, 55, 109, 68, 58, 1, T_BEAST, T_TOXIC, CLS_CREATURE, 0 },  // 6 tatooine
-  { "ASTRO MK I", 8, 18, R_COMUN, 0x3D53, 52, 50, 48, 48, 52, 50, 1, T_TECH, T_NONE, CLS_DROID, 0 },  // 7 tatooine
-  { "ASTRO MK II", 9, 36, R_EVO, 0x3D53, 64, 68, 70, 72, 68, 70, 1, T_TECH, T_ION, CLS_DROID, 1 },  // 8 tatooine
-  { "ASTRO JET", 0, 0, R_EVO, 0x3D53, 90, 87, 92, 87, 84, 84, 1, T_TECH, T_BLASTER, CLS_DROID, 2 },  // 9 tatooine
-  { "ASTRO WELDER", 0, 0, R_EVO, 0x3D53, 82, 88, 90, 90, 90, 85, 1, T_TECH, T_THERMAL, CLS_DROID, 2 },  // 10 tatooine
-  { "FOUNDLING", 12, 18, R_COMUN, 0xF506, 50, 72, 46, 51, 39, 42, 1, T_BLASTER, T_NONE, CLS_RECRUIT, 0 },  // 11 tatooine
-  { "MANDALORIAN", 13, 36, R_EVO, 0xF506, 68, 102, 61, 66, 53, 60, 1, T_BLASTER, T_BLADE, CLS_RECRUIT, 1 },  // 12 tatooine
-  { "PROTECTOR", 0, 0, R_EVO, 0xF506, 84, 125, 76, 89, 73, 78, 1, T_BLASTER, T_LIGHT, CLS_RECRUIT, 2 },  // 13 tatooine
-  { "DEATH WATCH", 0, 0, R_EVO, 0xF506, 84, 125, 78, 84, 71, 83, 1, T_BLASTER, T_DARK, CLS_RECRUIT, 2 },  // 14 tatooine
-  { "KAADU CHICK", 16, 16, R_COMUN, 0xA3A8, 48, 55, 39, 78, 49, 41, 0, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 15 naboo
-  { "KAADU", 0, 0, R_EVO, 0xA3A8, 69, 87, 63, 118, 75, 58, 0, T_BEAST, T_COLD, CLS_CREATURE, 1 },  // 16 naboo
-  { "FAMBAA CALF", 18, 24, R_COMUN, 0xA3A8, 64, 51, 71, 30, 41, 53, 0, T_BEAST, T_COLD, CLS_CREATURE, 0 },  // 17 naboo
-  { "FAMBAA", 0, 0, R_EVO, 0xA3A8, 101, 80, 106, 44, 57, 83, 0, T_BEAST, T_COLD, CLS_CREATURE, 1 },  // 18 naboo
-  { "OPEE FRY", 20, 18, R_RARO, 0xAF1E, 49, 68, 47, 50, 39, 47, 0, T_COLD, T_NONE, CLS_CREATURE, 0 },  // 19 naboo
-  { "OPEE", 21, 38, R_EVO, 0xAF1E, 66, 96, 63, 66, 55, 63, 0, T_COLD, T_BEAST, CLS_CREATURE, 1 },  // 20 naboo
-  { "SEA KILLER", 0, 0, R_EVO, 0xAF1E, 85, 119, 77, 91, 75, 79, 0, T_COLD, T_BEAST, CLS_CREATURE, 2 },  // 21 naboo
-  { "SHAAK", 0, 0, R_COMUN, 0xA3A8, 71, 71, 71, 71, 75, 73, 0, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 22 naboo
-  { "NUNA", 0, 0, R_COMUN, 0xA3A8, 60, 78, 54, 107, 73, 58, 0, T_BEAST, T_TOXIC, CLS_CREATURE, 0 },  // 23 naboo
-  { "PROTO MK I", 25, 18, R_COMUN, 0x3D53, 45, 33, 45, 52, 75, 52, 0, T_TECH, T_NONE, CLS_DROID, 0 },  // 24 naboo
-  { "PROTO MK II", 26, 36, R_EVO, 0x3D53, 58, 48, 58, 69, 100, 76, 0, T_TECH, T_LIGHT, CLS_DROID, 1 },  // 25 naboo
-  { "AMBASSADOR", 0, 0, R_EVO, 0x3D53, 80, 58, 80, 92, 121, 95, 0, T_TECH, T_LIGHT, CLS_DROID, 2 },  // 26 naboo
-  { "INFILTRATOR", 0, 0, R_EVO, 0x3D53, 76, 62, 76, 89, 130, 92, 0, T_TECH, T_DARK, CLS_DROID, 2 },  // 27 naboo
-  { "PALACE PAGE", 29, 18, R_COMUN, 0xF506, 51, 51, 51, 49, 47, 50, 0, T_BLASTER, T_NONE, CLS_RECRUIT, 0 },  // 28 naboo
-  { "SECURITY OFC", 30, 36, R_EVO, 0xF506, 68, 68, 68, 68, 68, 72, 0, T_BLASTER, T_LIGHT, CLS_RECRUIT, 1 },  // 29 naboo
-  { "ROYAL GUARD", 0, 0, R_EVO, 0xF506, 89, 84, 86, 89, 89, 89, 0, T_BLASTER, T_LIGHT, CLS_RECRUIT, 2 },  // 30 naboo
-  { "PALACE SPY", 0, 0, R_EVO, 0xF506, 84, 89, 84, 89, 92, 87, 0, T_BLASTER, T_DARK, CLS_RECRUIT, 2 },  // 31 naboo
-  { "TAUN CALF", 33, 18, R_COMUN, 0xA3A8, 52, 50, 49, 52, 53, 55, 5, T_BEAST, T_COLD, CLS_CREATURE, 0 },  // 32 hoth
-  { "TAUNTAUN", 0, 0, R_EVO, 0xA3A8, 81, 76, 74, 78, 81, 81, 5, T_BEAST, T_COLD, CLS_CREATURE, 1 },  // 33 hoth
-  { "WAMPA CUB", 35, 20, R_RARO, 0xAF1E, 52, 68, 42, 50, 41, 46, 5, T_COLD, T_NONE, CLS_CREATURE, 0 },  // 34 hoth
-  { "WAMPA", 36, 40, R_EVO, 0xAF1E, 72, 95, 63, 66, 56, 59, 5, T_COLD, T_BEAST, CLS_CREATURE, 1 },  // 35 hoth
-  { "WAMPA ALPHA", 0, 0, R_EVO, 0xAF1E, 93, 122, 76, 82, 70, 81, 5, T_COLD, T_BEAST, CLS_CREATURE, 2 },  // 36 hoth
-  { "PROBE MK I", 38, 18, R_COMUN, 0x3D53, 42, 55, 39, 77, 49, 38, 5, T_TECH, T_NONE, CLS_DROID, 0 },  // 37 hoth
-  { "PROBE MK II", 39, 36, R_EVO, 0x3D53, 61, 77, 56, 99, 64, 54, 5, T_TECH, T_BLASTER, CLS_DROID, 1 },  // 38 hoth
-  { "VIPER PROBE", 0, 0, R_EVO, 0x3D53, 76, 95, 69, 130, 86, 69, 5, T_TECH, T_ION, CLS_DROID, 2 },  // 39 hoth
-  { "SEEKER", 0, 0, R_EVO, 0x3D53, 78, 98, 67, 122, 87, 72, 5, T_TECH, T_BLASTER, CLS_DROID, 2 },  // 40 hoth
-  { "CADET", 42, 18, R_COMUN, 0xF506, 51, 48, 51, 52, 50, 48, 5, T_BLASTER, T_NONE, CLS_RECRUIT, 0 },  // 41 hoth
-  { "TROOPER", 43, 36, R_EVO, 0xF506, 63, 67, 69, 71, 71, 67, 5, T_BLASTER, T_COLD, CLS_RECRUIT, 1 },  // 42 hoth
-  { "REBEL MAJOR", 0, 0, R_EVO, 0xF506, 85, 83, 88, 85, 91, 93, 5, T_BLASTER, T_LIGHT, CLS_RECRUIT, 2 },  // 43 hoth
-  { "IMP OFFICER", 0, 0, R_EVO, 0xF506, 87, 84, 89, 84, 89, 92, 5, T_BLASTER, T_DARK, CLS_RECRUIT, 2 },  // 44 hoth
-  { "BOARWOLF PUP", 46, 18, R_COMUN, 0xA3A8, 53, 71, 46, 51, 41, 49, 2, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 45 endor
-  { "BOARWOLF", 0, 0, R_EVO, 0xA3A8, 83, 110, 68, 74, 63, 73, 2, T_BEAST, T_BLADE, CLS_CREATURE, 1 },  // 46 endor
-  { "BLURRGLING", 48, 20, R_COMUN, 0xA3A8, 63, 49, 68, 29, 42, 59, 2, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 47 endor
-  { "BLURRG", 0, 0, R_EVO, 0xA3A8, 99, 74, 100, 46, 63, 89, 2, T_BEAST, T_TOXIC, CLS_CREATURE, 1 },  // 48 endor
-  { "PORGLET", 50, 14, R_COMUN, 0xA3A8, 44, 52, 38, 75, 52, 39, 2, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 49 endor
-  { "PORG", 51, 32, R_EVO, 0xA3A8, 59, 70, 54, 104, 69, 55, 2, T_BEAST, T_COLD, CLS_CREATURE, 1 },  // 50 endor
-  { "PORG ELDER", 0, 0, R_EVO, 0xA3A8, 77, 97, 67, 129, 88, 67, 2, T_BEAST, T_LIGHT, CLS_CREATURE, 2 },  // 51 endor
-  { "GORAX", 0, 0, R_LEGENDARIO, 0xA3A8, 119, 98, 133, 60, 83, 107, 2, T_BEAST, T_BLADE, CLS_CREATURE, 0 },  // 52 endor
-  { "GONK DROID", 0, 0, R_COMUN, 0x3D53, 73, 50, 82, 51, 75, 99, 2, T_TECH, T_ION, CLS_DROID, 0 },  // 53 endor
-  { "SCOUT CADET", 55, 18, R_COMUN, 0xF506, 45, 52, 37, 73, 50, 42, 2, T_BLASTER, T_NONE, CLS_RECRUIT, 0 },  // 54 endor
-  { "FOREST SCOUT", 56, 36, R_EVO, 0xF506, 60, 75, 56, 100, 64, 55, 2, T_BLASTER, T_BEAST, CLS_RECRUIT, 1 },  // 55 endor
-  { "PATHFINDER", 0, 0, R_EVO, 0xF506, 77, 91, 66, 132, 86, 73, 2, T_BLASTER, T_LIGHT, CLS_RECRUIT, 2 },  // 56 endor
-  { "BIKER SCOUT", 0, 0, R_EVO, 0xF506, 71, 92, 69, 133, 89, 71, 2, T_BLASTER, T_DARK, CLS_RECRUIT, 2 },  // 57 endor
-  { "EMBERLING", 59, 20, R_RARO, 0xEAE6, 44, 33, 43, 55, 73, 52, 3, T_THERMAL, T_NONE, CLS_CREATURE, 0 },  // 58 mustafar
-  { "CINDER WYRM", 60, 40, R_EVO, 0xEAE6, 65, 48, 60, 71, 96, 71, 3, T_THERMAL, T_BEAST, CLS_CREATURE, 1 },  // 59 mustafar
-  { "MAGMA WYRM", 0, 0, R_EVO, 0xEAE6, 79, 60, 74, 91, 124, 97, 3, T_THERMAL, T_DARK, CLS_CREATURE, 2 },  // 60 mustafar
-  { "BATTLE MK I", 62, 18, R_COMUN, 0x3D53, 52, 69, 47, 49, 38, 45, 3, T_TECH, T_BLASTER, CLS_DROID, 0 },  // 61 mustafar
-  { "BATTLE MK II", 63, 36, R_EVO, 0x3D53, 68, 102, 61, 66, 53, 60, 3, T_TECH, T_BLASTER, CLS_DROID, 1 },  // 62 mustafar
-  { "DROIDEKA", 0, 0, R_EVO, 0x3D53, 90, 126, 81, 85, 66, 78, 3, T_TECH, T_ION, CLS_DROID, 2 },  // 63 mustafar
-  { "MAGNAGUARD", 0, 0, R_EVO, 0x3D53, 89, 128, 78, 84, 67, 80, 3, T_TECH, T_BLADE, CLS_DROID, 2 },  // 64 mustafar
-  { "FORCE WAIF", 66, 15, R_RARO, 0xC987, 44, 32, 43, 49, 72, 49, 3, T_DARK, T_NONE, CLS_RECRUIT, 0 },  // 65 mustafar
-  { "APPRENTICE", 67, 30, R_EVO, 0xC987, 55, 44, 53, 69, 89, 69, 3, T_DARK, T_BLADE, CLS_RECRUIT, 1 },  // 66 mustafar
-  { "DEFECTOR", 68, 48, R_EVO, 0x7E5F, 69, 55, 67, 85, 109, 85, 3, T_LIGHT, T_BLADE, CLS_RECRUIT, 2 },  // 67 mustafar
-  { "WANDERER", 0, 0, R_EVO, 0x7E5F, 79, 61, 79, 96, 140, 105, 3, T_LIGHT, T_BLADE, CLS_RECRUIT, 3 },  // 68 mustafar
-  { "INQUISITOR", 70, 48, R_EVO, 0xC987, 65, 49, 67, 84, 118, 87, 3, T_DARK, T_BLADE, CLS_RECRUIT, 2 },  // 69 mustafar
-  { "GRAND INQUIS", 0, 0, R_EVO, 0xC987, 83, 65, 79, 99, 139, 96, 3, T_DARK, T_THERMAL, CLS_RECRUIT, 3 },  // 70 mustafar
-  { "LOTH-KIT", 72, 16, R_COMUN, 0xA3A8, 46, 58, 40, 77, 48, 41, 4, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 71 coruscant
-  { "LOTH-CAT", 0, 0, R_EVO, 0xA3A8, 71, 84, 65, 114, 74, 63, 4, T_BEAST, T_LIGHT, CLS_CREATURE, 1 },  // 72 coruscant
-  { "MYNOCK", 0, 0, R_COMUN, 0xA3A8, 59, 77, 54, 108, 74, 59, 4, T_BEAST, T_ION, CLS_CREATURE, 0 },  // 73 coruscant
-  { "MED MK I", 75, 18, R_COMUN, 0x3D53, 57, 34, 57, 35, 49, 67, 4, T_TECH, T_NONE, CLS_DROID, 0 },  // 74 coruscant
-  { "MED MK II", 76, 36, R_EVO, 0x3D53, 71, 48, 84, 47, 64, 96, 4, T_TECH, T_LIGHT, CLS_DROID, 1 },  // 75 coruscant
-  { "SURGEON", 0, 0, R_EVO, 0x3D53, 94, 61, 99, 61, 90, 119, 4, T_TECH, T_BLADE, CLS_DROID, 2 },  // 76 coruscant
-  { "BACTA UNIT", 0, 0, R_EVO, 0x3D53, 98, 62, 107, 59, 86, 114, 4, T_TECH, T_COLD, CLS_DROID, 2 },  // 77 coruscant
-  { "YOUNGLING", 79, 15, R_COMUN, 0x7E5F, 40, 31, 40, 53, 74, 51, 4, T_LIGHT, T_NONE, CLS_RECRUIT, 0 },  // 78 coruscant
-  { "PADAWAN", 80, 30, R_EVO, 0x7E5F, 57, 46, 55, 70, 89, 63, 4, T_LIGHT, T_BLADE, CLS_RECRUIT, 1 },  // 79 coruscant
-  { "JEDI KNIGHT", 81, 48, R_EVO, 0x7E5F, 70, 55, 66, 79, 114, 86, 4, T_LIGHT, T_BLADE, CLS_RECRUIT, 2 },  // 80 coruscant
-  { "JEDI MASTER", 0, 0, R_EVO, 0x7E5F, 77, 63, 84, 97, 136, 103, 4, T_LIGHT, T_BLADE, CLS_RECRUIT, 3 },  // 81 coruscant
-  { "FALLEN JEDI", 83, 48, R_EVO, 0xC987, 65, 50, 69, 87, 112, 87, 4, T_DARK, T_BLADE, CLS_RECRUIT, 2 },  // 82 coruscant
-  { "DARK JEDI", 0, 0, R_EVO, 0xC987, 80, 66, 80, 94, 137, 103, 4, T_DARK, T_BLADE, CLS_RECRUIT, 3 },  // 83 coruscant
+  { "DEWLET", 2, 18, R_COMUN, 0xA3A8, 66, 48, 71, 29, 40, 57, 0, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 1 tatooine
+  { "DEWBACK", 0, 0, R_EVO, 0xA3A8, 98, 78, 112, 45, 59, 78, 0, T_BEAST, T_THERMAL, CLS_CREATURE, 1 },  // 2 tatooine
+  { "KRAYTLING", 4, 20, R_RARO, 0xA3A8, 52, 68, 46, 49, 41, 44, 0, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 3 tatooine
+  { "SAND KRAYT", 5, 40, R_EVO, 0xA3A8, 69, 94, 61, 67, 54, 64, 0, T_BEAST, T_THERMAL, CLS_CREATURE, 1 },  // 4 tatooine
+  { "KRAYT DRAGON", 0, 0, R_EVO, 0xA3A8, 83, 116, 80, 91, 75, 80, 0, T_BEAST, T_THERMAL, CLS_CREATURE, 2 },  // 5 tatooine
+  { "WOMP RAT", 0, 0, R_COMUN, 0xA3A8, 61, 80, 55, 109, 68, 58, 0, T_BEAST, T_TOXIC, CLS_CREATURE, 0 },  // 6 tatooine
+  { "ASTRO MK I", 8, 18, R_COMUN, 0x3D53, 52, 50, 48, 48, 52, 50, 0, T_TECH, T_NONE, CLS_DROID, 0 },  // 7 tatooine
+  { "ASTRO MK II", 9, 36, R_EVO, 0x3D53, 64, 68, 70, 72, 68, 70, 0, T_TECH, T_ION, CLS_DROID, 1 },  // 8 tatooine
+  { "ASTRO JET", 0, 0, R_EVO, 0x3D53, 90, 87, 92, 87, 84, 84, 0, T_TECH, T_BLASTER, CLS_DROID, 2 },  // 9 tatooine
+  { "ASTRO WELDER", 0, 0, R_EVO, 0x3D53, 82, 88, 90, 90, 90, 85, 0, T_TECH, T_THERMAL, CLS_DROID, 2 },  // 10 tatooine
+  { "FOUNDLING", 12, 18, R_COMUN, 0xF506, 50, 72, 46, 51, 39, 42, 0, T_BLASTER, T_NONE, CLS_RECRUIT, 0 },  // 11 tatooine
+  { "MANDALORIAN", 13, 36, R_EVO, 0xF506, 68, 102, 61, 66, 53, 60, 0, T_BLASTER, T_BLADE, CLS_RECRUIT, 1 },  // 12 tatooine
+  { "PROTECTOR", 0, 0, R_EVO, 0xF506, 84, 125, 76, 89, 73, 78, 0, T_BLASTER, T_LIGHT, CLS_RECRUIT, 2 },  // 13 tatooine
+  { "DEATH WATCH", 0, 0, R_EVO, 0xF506, 84, 125, 78, 84, 71, 83, 0, T_BLASTER, T_DARK, CLS_RECRUIT, 2 },  // 14 tatooine
+  { "KAADU CHICK", 16, 16, R_COMUN, 0xA3A8, 48, 55, 39, 78, 49, 41, 1, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 15 naboo
+  { "KAADU", 0, 0, R_EVO, 0xA3A8, 69, 87, 63, 118, 75, 58, 1, T_BEAST, T_COLD, CLS_CREATURE, 1 },  // 16 naboo
+  { "FAMBAA CALF", 18, 24, R_COMUN, 0xA3A8, 64, 51, 71, 30, 41, 53, 1, T_BEAST, T_COLD, CLS_CREATURE, 0 },  // 17 naboo
+  { "FAMBAA", 0, 0, R_EVO, 0xA3A8, 101, 80, 106, 44, 57, 83, 1, T_BEAST, T_COLD, CLS_CREATURE, 1 },  // 18 naboo
+  { "OPEE FRY", 20, 18, R_RARO, 0xAF1E, 49, 68, 47, 50, 39, 47, 1, T_COLD, T_NONE, CLS_CREATURE, 0 },  // 19 naboo
+  { "OPEE", 21, 38, R_EVO, 0xAF1E, 66, 96, 63, 66, 55, 63, 1, T_COLD, T_BEAST, CLS_CREATURE, 1 },  // 20 naboo
+  { "SEA KILLER", 0, 0, R_EVO, 0xAF1E, 85, 119, 77, 91, 75, 79, 1, T_COLD, T_BEAST, CLS_CREATURE, 2 },  // 21 naboo
+  { "SHAAK", 0, 0, R_COMUN, 0xA3A8, 71, 71, 71, 71, 75, 73, 1, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 22 naboo
+  { "NUNA", 0, 0, R_COMUN, 0xA3A8, 60, 78, 54, 107, 73, 58, 1, T_BEAST, T_TOXIC, CLS_CREATURE, 0 },  // 23 naboo
+  { "PROTO MK I", 25, 18, R_COMUN, 0x3D53, 45, 33, 45, 52, 75, 52, 1, T_TECH, T_NONE, CLS_DROID, 0 },  // 24 naboo
+  { "PROTO MK II", 26, 36, R_EVO, 0x3D53, 58, 48, 58, 69, 100, 76, 1, T_TECH, T_LIGHT, CLS_DROID, 1 },  // 25 naboo
+  { "AMBASSADOR", 0, 0, R_EVO, 0x3D53, 80, 58, 80, 92, 121, 95, 1, T_TECH, T_LIGHT, CLS_DROID, 2 },  // 26 naboo
+  { "INFILTRATOR", 0, 0, R_EVO, 0x3D53, 76, 62, 76, 89, 130, 92, 1, T_TECH, T_DARK, CLS_DROID, 2 },  // 27 naboo
+  { "PALACE PAGE", 29, 18, R_COMUN, 0xF506, 51, 51, 51, 49, 47, 50, 1, T_BLASTER, T_NONE, CLS_RECRUIT, 0 },  // 28 naboo
+  { "SECURITY OFC", 30, 36, R_EVO, 0xF506, 68, 68, 68, 68, 68, 72, 1, T_BLASTER, T_LIGHT, CLS_RECRUIT, 1 },  // 29 naboo
+  { "ROYAL GUARD", 0, 0, R_EVO, 0xF506, 89, 84, 86, 89, 89, 89, 1, T_BLASTER, T_LIGHT, CLS_RECRUIT, 2 },  // 30 naboo
+  { "PALACE SPY", 0, 0, R_EVO, 0xF506, 84, 89, 84, 89, 92, 87, 1, T_BLASTER, T_DARK, CLS_RECRUIT, 2 },  // 31 naboo
+  { "TAUN CALF", 33, 18, R_COMUN, 0xA3A8, 52, 50, 49, 52, 53, 55, 2, T_BEAST, T_COLD, CLS_CREATURE, 0 },  // 32 hoth
+  { "TAUNTAUN", 0, 0, R_EVO, 0xA3A8, 81, 76, 74, 78, 81, 81, 2, T_BEAST, T_COLD, CLS_CREATURE, 1 },  // 33 hoth
+  { "WAMPA CUB", 35, 20, R_RARO, 0xAF1E, 52, 68, 42, 50, 41, 46, 2, T_COLD, T_NONE, CLS_CREATURE, 0 },  // 34 hoth
+  { "WAMPA", 36, 40, R_EVO, 0xAF1E, 72, 95, 63, 66, 56, 59, 2, T_COLD, T_BEAST, CLS_CREATURE, 1 },  // 35 hoth
+  { "WAMPA ALPHA", 0, 0, R_EVO, 0xAF1E, 93, 122, 76, 82, 70, 81, 2, T_COLD, T_BEAST, CLS_CREATURE, 2 },  // 36 hoth
+  { "PROBE MK I", 38, 18, R_COMUN, 0x3D53, 42, 55, 39, 77, 49, 38, 2, T_TECH, T_NONE, CLS_DROID, 0 },  // 37 hoth
+  { "PROBE MK II", 39, 36, R_EVO, 0x3D53, 61, 77, 56, 99, 64, 54, 2, T_TECH, T_BLASTER, CLS_DROID, 1 },  // 38 hoth
+  { "VIPER PROBE", 0, 0, R_EVO, 0x3D53, 76, 95, 69, 130, 86, 69, 2, T_TECH, T_ION, CLS_DROID, 2 },  // 39 hoth
+  { "SEEKER", 0, 0, R_EVO, 0x3D53, 78, 98, 67, 122, 87, 72, 2, T_TECH, T_BLASTER, CLS_DROID, 2 },  // 40 hoth
+  { "CADET", 42, 18, R_COMUN, 0xF506, 51, 48, 51, 52, 50, 48, 2, T_BLASTER, T_NONE, CLS_RECRUIT, 0 },  // 41 hoth
+  { "TROOPER", 43, 36, R_EVO, 0xF506, 63, 67, 69, 71, 71, 67, 2, T_BLASTER, T_COLD, CLS_RECRUIT, 1 },  // 42 hoth
+  { "REBEL MAJOR", 0, 0, R_EVO, 0xF506, 85, 83, 88, 85, 91, 93, 2, T_BLASTER, T_LIGHT, CLS_RECRUIT, 2 },  // 43 hoth
+  { "IMP OFFICER", 0, 0, R_EVO, 0xF506, 87, 84, 89, 84, 89, 92, 2, T_BLASTER, T_DARK, CLS_RECRUIT, 2 },  // 44 hoth
+  { "BOARWOLF PUP", 46, 18, R_COMUN, 0xA3A8, 53, 71, 46, 51, 41, 49, 3, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 45 endor
+  { "BOARWOLF", 0, 0, R_EVO, 0xA3A8, 83, 110, 68, 74, 63, 73, 3, T_BEAST, T_BLADE, CLS_CREATURE, 1 },  // 46 endor
+  { "BLURRGLING", 48, 20, R_COMUN, 0xA3A8, 63, 49, 68, 29, 42, 59, 3, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 47 endor
+  { "BLURRG", 0, 0, R_EVO, 0xA3A8, 99, 74, 100, 46, 63, 89, 3, T_BEAST, T_TOXIC, CLS_CREATURE, 1 },  // 48 endor
+  { "PORGLET", 50, 14, R_COMUN, 0xA3A8, 44, 52, 38, 75, 52, 39, 3, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 49 endor
+  { "PORG", 51, 32, R_EVO, 0xA3A8, 59, 70, 54, 104, 69, 55, 3, T_BEAST, T_COLD, CLS_CREATURE, 1 },  // 50 endor
+  { "PORG ELDER", 0, 0, R_EVO, 0xA3A8, 77, 97, 67, 129, 88, 67, 3, T_BEAST, T_LIGHT, CLS_CREATURE, 2 },  // 51 endor
+  { "GORAX", 0, 0, R_LEGENDARIO, 0xA3A8, 119, 98, 133, 60, 83, 107, 3, T_BEAST, T_BLADE, CLS_CREATURE, 0 },  // 52 endor
+  { "GONK DROID", 0, 0, R_COMUN, 0x3D53, 73, 50, 82, 51, 75, 99, 3, T_TECH, T_ION, CLS_DROID, 0 },  // 53 endor
+  { "SCOUT CADET", 55, 18, R_COMUN, 0xF506, 45, 52, 37, 73, 50, 42, 3, T_BLASTER, T_NONE, CLS_RECRUIT, 0 },  // 54 endor
+  { "FOREST SCOUT", 56, 36, R_EVO, 0xF506, 60, 75, 56, 100, 64, 55, 3, T_BLASTER, T_BEAST, CLS_RECRUIT, 1 },  // 55 endor
+  { "PATHFINDER", 0, 0, R_EVO, 0xF506, 77, 91, 66, 132, 86, 73, 3, T_BLASTER, T_LIGHT, CLS_RECRUIT, 2 },  // 56 endor
+  { "BIKER SCOUT", 0, 0, R_EVO, 0xF506, 71, 92, 69, 133, 89, 71, 3, T_BLASTER, T_DARK, CLS_RECRUIT, 2 },  // 57 endor
+  { "EMBERLING", 59, 20, R_RARO, 0xEAE6, 44, 33, 43, 55, 73, 52, 4, T_THERMAL, T_NONE, CLS_CREATURE, 0 },  // 58 mustafar
+  { "CINDER WYRM", 60, 40, R_EVO, 0xEAE6, 65, 48, 60, 71, 96, 71, 4, T_THERMAL, T_BEAST, CLS_CREATURE, 1 },  // 59 mustafar
+  { "MAGMA WYRM", 0, 0, R_EVO, 0xEAE6, 79, 60, 74, 91, 124, 97, 4, T_THERMAL, T_DARK, CLS_CREATURE, 2 },  // 60 mustafar
+  { "BATTLE MK I", 62, 18, R_COMUN, 0x3D53, 52, 69, 47, 49, 38, 45, 4, T_TECH, T_BLASTER, CLS_DROID, 0 },  // 61 mustafar
+  { "BATTLE MK II", 63, 36, R_EVO, 0x3D53, 68, 102, 61, 66, 53, 60, 4, T_TECH, T_BLASTER, CLS_DROID, 1 },  // 62 mustafar
+  { "DROIDEKA", 0, 0, R_EVO, 0x3D53, 90, 126, 81, 85, 66, 78, 4, T_TECH, T_ION, CLS_DROID, 2 },  // 63 mustafar
+  { "MAGNAGUARD", 0, 0, R_EVO, 0x3D53, 89, 128, 78, 84, 67, 80, 4, T_TECH, T_BLADE, CLS_DROID, 2 },  // 64 mustafar
+  { "FORCE WAIF", 66, 15, R_RARO, 0xC987, 44, 32, 43, 49, 72, 49, 4, T_DARK, T_NONE, CLS_RECRUIT, 0 },  // 65 mustafar
+  { "APPRENTICE", 67, 30, R_EVO, 0xC987, 55, 44, 53, 69, 89, 69, 4, T_DARK, T_BLADE, CLS_RECRUIT, 1 },  // 66 mustafar
+  { "DEFECTOR", 68, 48, R_EVO, 0x7E5F, 69, 55, 67, 85, 109, 85, 4, T_LIGHT, T_BLADE, CLS_RECRUIT, 2 },  // 67 mustafar
+  { "WANDERER", 0, 0, R_EVO, 0x7E5F, 79, 61, 79, 96, 140, 105, 4, T_LIGHT, T_BLADE, CLS_RECRUIT, 3 },  // 68 mustafar
+  { "INQUISITOR", 70, 48, R_EVO, 0xC987, 65, 49, 67, 84, 118, 87, 4, T_DARK, T_BLADE, CLS_RECRUIT, 2 },  // 69 mustafar
+  { "GRAND INQUIS", 0, 0, R_EVO, 0xC987, 83, 65, 79, 99, 139, 96, 4, T_DARK, T_THERMAL, CLS_RECRUIT, 3 },  // 70 mustafar
+  { "LOTH-KIT", 72, 16, R_COMUN, 0xA3A8, 46, 58, 40, 77, 48, 41, 5, T_BEAST, T_NONE, CLS_CREATURE, 0 },  // 71 coruscant
+  { "LOTH-CAT", 0, 0, R_EVO, 0xA3A8, 71, 84, 65, 114, 74, 63, 5, T_BEAST, T_LIGHT, CLS_CREATURE, 1 },  // 72 coruscant
+  { "MYNOCK", 0, 0, R_COMUN, 0xA3A8, 59, 77, 54, 108, 74, 59, 5, T_BEAST, T_ION, CLS_CREATURE, 0 },  // 73 coruscant
+  { "MED MK I", 75, 18, R_COMUN, 0x3D53, 57, 34, 57, 35, 49, 67, 5, T_TECH, T_NONE, CLS_DROID, 0 },  // 74 coruscant
+  { "MED MK II", 76, 36, R_EVO, 0x3D53, 71, 48, 84, 47, 64, 96, 5, T_TECH, T_LIGHT, CLS_DROID, 1 },  // 75 coruscant
+  { "SURGEON", 0, 0, R_EVO, 0x3D53, 94, 61, 99, 61, 90, 119, 5, T_TECH, T_BLADE, CLS_DROID, 2 },  // 76 coruscant
+  { "BACTA UNIT", 0, 0, R_EVO, 0x3D53, 98, 62, 107, 59, 86, 114, 5, T_TECH, T_COLD, CLS_DROID, 2 },  // 77 coruscant
+  { "YOUNGLING", 79, 15, R_COMUN, 0x7E5F, 40, 31, 40, 53, 74, 51, 5, T_LIGHT, T_NONE, CLS_RECRUIT, 0 },  // 78 coruscant
+  { "PADAWAN", 80, 30, R_EVO, 0x7E5F, 57, 46, 55, 70, 89, 63, 5, T_LIGHT, T_BLADE, CLS_RECRUIT, 1 },  // 79 coruscant
+  { "JEDI KNIGHT", 81, 48, R_EVO, 0x7E5F, 70, 55, 66, 79, 114, 86, 5, T_LIGHT, T_BLADE, CLS_RECRUIT, 2 },  // 80 coruscant
+  { "JEDI MASTER", 0, 0, R_EVO, 0x7E5F, 77, 63, 84, 97, 136, 103, 5, T_LIGHT, T_BLADE, CLS_RECRUIT, 3 },  // 81 coruscant
+  { "FALLEN JEDI", 83, 48, R_EVO, 0xC987, 65, 50, 69, 87, 112, 87, 5, T_DARK, T_BLADE, CLS_RECRUIT, 2 },  // 82 coruscant
+  { "DARK JEDI", 0, 0, R_EVO, 0xC987, 80, 66, 80, 94, 137, 103, 5, T_DARK, T_BLADE, CLS_RECRUIT, 3 },  // 83 coruscant
   { "TUK'ATA PUP", 85, 20, R_COMUN, 0xC987, 54, 71, 47, 49, 42, 48, 6, T_DARK, T_BEAST, CLS_CREATURE, 0 },  // 84 korriban
   { "TUK'ATA", 0, 0, R_EVO, 0xC987, 78, 113, 75, 78, 61, 66, 6, T_DARK, T_BEAST, CLS_CREATURE, 1 },  // 85 korriban
   { "TERENTATEK", 0, 0, R_LEGENDARIO, 0xC987, 127, 98, 137, 59, 74, 105, 6, T_DARK, T_BEAST, CLS_CREATURE, 0 },  // 86 korriban

@@ -238,7 +238,10 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     gRegionArt = m;
   }
   if (g_shotEpoch >= 0) { rtcSetEpoch((uint32_t)g_shotEpoch); pet.lastSeenEpoch = rtcEpoch(); }
-  if (g_shotHour >= 0) { rtcSetEpoch(1767225600UL + g_shotHour * 3600UL); pet.lastSeenEpoch = rtcEpoch(); }
+  if (g_shotHour >= 0) {   // that hour on 2026-01-01, or on the --epoch day when one is given
+    uint32_t day = g_shotEpoch >= 0 ? (uint32_t)g_shotEpoch - (uint32_t)g_shotEpoch % 86400UL : 1767225600UL;
+    rtcSetEpoch(day + g_shotHour * 3600UL); pet.lastSeenEpoch = rtcEpoch();
+  }
   if (g_shotSteps >= 0) pet.setStepsToday((uint32_t)g_shotSteps);
   for (int i = 0; i < 4; i++) loop();          // let the sketch settle
   bool firstBoot = !strcmp(screen, "side") || !strcmp(screen, "class") || !strcmp(screen, "classd") ||
