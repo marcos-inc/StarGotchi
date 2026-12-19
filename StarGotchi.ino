@@ -7610,6 +7610,27 @@ void drawTripCallAsk() {
   uiTextFit(UIF_SMALL, 248 + 50, 284, T(S_NO), UI_WHITE, 1, 92);
 }
 
+// A recruit item tier away from a contact (shop, bag, supply-run story): one stock
+// serves all three classes, so the icon cycles through the three and a sub-line
+// names all three. On a Patrol the contact's class picks the one name and icon.
+static uint8_t recruitKitCls() { return (uint8_t)((millis() / 900) % CLS_COUNT); }
+static const char *const *recruitKitIcon(uint8_t tier) {
+  return SPR_RECRUIT_ITEM[recruitKitCls()][tier % WILD_BALL_KINDS];
+}
+// A shop or bag row has no room for all three: it names the class the icon is showing
+// right now ("DROID: Scrap Bolt"), so the two cycle together.
+static const char *recruitKitRowName(uint8_t tier, char *buf, size_t n) {
+  static const StrId CLS[CLS_COUNT] = { S_CLS_CREATURE, S_CLS_DROID, S_CLS_RECRUIT };
+  uint8_t c = recruitKitCls();
+  snprintf(buf, n, "%s: %s", T(CLS[c]), T(recruitItemName(c, tier)));
+  return buf;
+}
+static const char *recruitKitNames(uint8_t tier, char *buf, size_t n) {
+  snprintf(buf, n, "%s / %s / %s", T(recruitItemName(CLS_CREATURE, tier)),
+           T(recruitItemName(CLS_DROID, tier)), T(recruitItemName(CLS_RECRUIT, tier)));
+  return buf;
+}
+
 // The story it came home with. It stays until she taps it.
 void drawTripTale() {
   static const StrId A[TALE_KINDS] = { S_TALE_COINS_A, S_TALE_COINS_A, S_TALE_BALL_A, S_TALE_FRIEND_A, S_TALE_COOKIE_A, S_TALE_SEED_A, S_TALE_SOAP_A, S_TALE_GRASS_A, S_TALE_GREAT_A };
@@ -7621,7 +7642,7 @@ void drawTripTale() {
   const uint8_t *th = t == TALE_FRIEND && pet.tripFriend > 0 ? thumbs.get(pet.tripFriend) : nullptr;
   if (th) drawThumb(th, CX - 40, 156, 2, false);
   else {
-    const char *const *ic = t == TALE_BALL ? SPR_RECRUIT_ITEM[pet.companionClass()][0] : t == TALE_GREAT ? SPR_RECRUIT_ITEM[pet.companionClass()][1] : t == TALE_COOKIE ? SPR_FOODS[FOOD_COOKIE]
+    const char *const *ic = t == TALE_BALL ? recruitKitIcon(0) : t == TALE_GREAT ? recruitKitIcon(1) : t == TALE_COOKIE ? SPR_FOODS[FOOD_COOKIE]
                           : t == TALE_SEED ? SPR_PLACE_SEED : t == TALE_SOAP ? SPR_CARE_SOAP : t == TALE_GRASS ? SPR_PLACE_SCANNER
                           : t == TALE_FRIEND ? SPR_ICON_MISSION : SPR_ICON_COIN;
     drawMap(ic, 16, CX - 32, 164, 4, false);
@@ -7637,7 +7658,9 @@ void drawTripTale() {
   if (t == TALE_COINS) snprintf(line, sizeof(line), T(B[t]), (unsigned)pet.tripCoins);
   else snprintf(line, sizeof(line), "%s", T(B[t]));
   uiTextFit(UIF_SMALL, CX, 292, line, UI_INK, 1, 306);
-  uiText(UIF_TINY, CX, 340, "tap...", UI_TRACK_TEXT, 1);
+  if (t == TALE_BALL || t == TALE_GREAT)   // which one it is depends on the contact
+    uiTextFit(UIF_TINY, CX, 318, recruitKitNames(t == TALE_GREAT ? 1 : 0, line, sizeof(line)), UI_TRACK_TEXT, 1, 300);
+  uiText(UIF_TINY, CX, 344, "tap...", UI_TRACK_TEXT, 1);
 }
 
 // roll is 0..99: below the chance is a catch. Split out so the tests can choose it.
@@ -8571,7 +8594,7 @@ void renderPlayerAlign() {
   const uint16_t RED = C565(200, 48, 60), GRAY = C565(150, 150, 160), BLUE = C565(80, 160, 240);
   char n[8];
   snprintf(n, sizeof(n), "%+d", (int)a);
-  uint16_t tone = a < -ALIGN_GRAY ? RED : a >= ALIGN_GRAY ? BLUE : GRAY;
+  uint16_t tone = alignGray(a) ? GRAY : a < 0 ? RED : BLUE;
   uiText(UIF_BIG, CX - 60, 172, n, tone, 1);
   uiTextFit(UIF_MID, CX + 60, 172, T(alignBand(a)), tone, 1, 140);
   for (int x = 0; x < ALIGN_BAR_W; x++) {                  // red .. gray .. blue
@@ -12905,12 +12928,18 @@ static bool inPanel(int16_t x, int16_t y) {
   return x >= PANEL_X && x <= PANEL_X + PANEL_W && y >= PANEL_Y && y <= PANEL_Y + PANEL_H;
 }
 
-static void drawItemRow(int i, const char *const *icon, const char *label, bool lit) {
+static void drawItemRow(int i, const char *const *icon, const char *label, bool lit, const char *sub = nullptr) {
   int y = SHOP_ROW_Y(i);
   gfx->fillRoundRect(PANEL_X + 14, y, PANEL_W - 28, SHOP_ROW_H, 12, lit ? lerp565(UI_BAR_OK, UI_WHITE, 5, 8) : UI_BG_DAY);
   gfx->drawRoundRect(PANEL_X + 14, y, PANEL_W - 28, SHOP_ROW_H, 12, UI_INK);
   if (icon) drawMap(icon, 16, PANEL_X + 24, y + 9, 2, false);
-  uiTextFit(UIF_SMALL, PANEL_X + (icon ? 66 : 30), uiMidY(UIF_SMALL, y, SHOP_ROW_H), label, UI_INK, 0, icon ? 160 : 260);
+  int lx = PANEL_X + (icon ? 66 : 30), lw = icon ? 160 : 260;
+  if (sub) {   // two lines: the label on top, the small print under it
+    uiTextFit(UIF_SMALL, lx, uiMidY(UIF_SMALL, y, SHOP_ROW_H) - 9, label, UI_INK, 0, lw);
+    uiTextFit(UIF_TINY, lx, uiMidY(UIF_TINY, y, SHOP_ROW_H) + 11, sub, UI_TRACK_TEXT, 0, lw);
+  } else {
+    uiTextFit(UIF_SMALL, lx, uiMidY(UIF_SMALL, y, SHOP_ROW_H), label, UI_INK, 0, lw);
+  }
 }
 
 // ---------- the hub ----------
@@ -13047,7 +13076,7 @@ static StrId decorName(uint8_t d) {
 }
 static StrId foodName(uint8_t f);
 static const char *const *catIcon(uint8_t c, uint8_t id) {
-  if (c == CAT_BALLS) return SPR_RECRUIT_ITEM[pet.companionClass()][id % WILD_BALL_KINDS];
+  if (c == CAT_BALLS) return recruitKitIcon(id);
   if (c == CAT_GARDEN && id >= 3) return SPR_FRUIT[(id - 3) % FRUIT_KINDS];
   if (CARE_LIKE(c)) return id == 0 ? SPR_CARE_SOAP : id == 1 ? SPR_CARE_BRUSH : SPR_PLACE_SEED;
   if (c == CAT_SCENE) return id == SCENERY_ROOM ? SPR_FURN_WINDOW : SPR_PLACE_TREE;
@@ -13183,8 +13212,9 @@ void renderShop() {
     int k = shopPage * SHOP_PER_PAGE + i;
     if (k >= catCount(c)) break;
     uint8_t id = catItem(c, k);
-    char lb[32];
-    drawItemRow(i, catIcon(c, id), catLabel(c, id, lb, sizeof(lb)), catInUse(c, id));
+    char lb[32], sb[64];
+    drawItemRow(i, catIcon(c, id), catLabel(c, id, lb, sizeof(lb)), catInUse(c, id),
+                c == CAT_BALLS ? recruitKitRowName(id, sb, sizeof(sb)) : nullptr);
     int y = SHOP_ROW_Y(i);
     if (catOwned(c, id) && !catConsumable(c, id)) {
       StrId tag = !catInUse(c, id) || c == CAT_SCENE ? S_OWNED : c == CAT_HATS ? S_WEARING : S_ON_FLOOR;
@@ -13206,6 +13236,7 @@ void renderShop() {
     gfx->drawRoundRect(84, 121, 298, 228, 17, UI_INK);
     drawMap(catIcon(c, id), 16, CX - 32, 132, 4, false);
     uiTextFit(UIF_MID, CX, 222, T(catName(c, id)), UI_INK, 1, 270);
+    if (c == CAT_BALLS) { char sb[64]; uiTextFit(UIF_TINY, CX, 238, recruitKitRowName(id, sb, sizeof(sb)), UI_TRACK_TEXT, 1, 270); }
     char pr[8];
     snprintf(pr, sizeof(pr), "%u", catPrice(c, id));
     drawMap(SPR_ICON_COIN, 16, CX - 44, 234, 2, false);
@@ -13313,8 +13344,9 @@ void renderBag() {
     else {
       uint8_t id = (uint8_t)e[k];
       bool use = catInUse(c, id);
-      char lb[32];
-      drawItemRow(i, catIcon(c, id), catLabel(c, id, lb, sizeof(lb)), use);
+      char lb[32], sb[64];
+      drawItemRow(i, catIcon(c, id), catLabel(c, id, lb, sizeof(lb)), use,
+                  c == CAT_BALLS ? recruitKitRowName(id, sb, sizeof(sb)) : nullptr);
       if (use)
         uiText(UIF_TINY, PANEL_X + PANEL_W - 26, uiMidY(UIF_TINY, SHOP_ROW_Y(i), SHOP_ROW_H),
                T(c == CAT_HATS ? S_WEARING : c == CAT_SCENE ? S_OWNED : S_ON_FLOOR), UI_BAR_OK, 2);

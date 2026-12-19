@@ -11,6 +11,7 @@
 #include "Preferences.h"
 #include "pet.h"
 #include "dex.h"
+#include "classtext.h"
 #include <cstdio>
 #include <cstring>
 uint32_t g_seed = 61;
@@ -191,6 +192,15 @@ int main(){
       ck(g.fittedPart == PART_NONE && g.partBag[jet] == 1, "a probe brought back holds no astro part; the thruster is back in the bag");
       ck(g.saberColour == SABER_NONE && !g.kyberBoost, "nor anyone else's saber or kyber boost");
     }
+    {   // an ending (farewell, runaway, release) starts a new egg: the unused part comes back too
+      Pet g; g.begin();
+      memset(g.partBag, 0, sizeof(g.partBag));
+      g.dbgHatchAs(DEX_ASTRO_MK_I, false);
+      g.addPart(jet); g.fitPart(jet);
+      ck(g.partBag[jet] == 0 && g.fittedPart == jet, "fitting takes the part out of the bag");
+      g.newEgg();
+      ck(g.fittedPart == PART_NONE && g.partBag[jet] == 1, "a new egg puts an unused fitted part back in the bag");
+    }
     // the finds: half the time one the line can use
     p.dbgHatchAs(DEX_ASTRO_MK_I, false);
     bool mine = true, any = false;
@@ -213,8 +223,17 @@ int main(){
        "Light players pick blue, green or yellow, not red");
     ck(Pet::saberAllowed(SABER_RED, -1) && !Pet::saberAllowed(SABER_BLUE, -1), "Dark players pick red, not blue");
     ck(Pet::saberAllowed(SABER_PURPLE, ALIGN_GRAY - 1) && Pet::saberAllowed(SABER_PURPLE, -ALIGN_GRAY + 1) &&
-       !Pet::saberAllowed(SABER_PURPLE, ALIGN_GRAY) && !Pet::saberAllowed(SABER_PURPLE, -ALIGN_GRAY),
-       "purple only while the meter is gray");
+       !Pet::saberAllowed(SABER_PURPLE, ALIGN_GRAY) && Pet::saberAllowed(SABER_PURPLE, -ALIGN_GRAY) &&
+       !Pet::saberAllowed(SABER_PURPLE, -ALIGN_GRAY - 1),
+       "purple only while the meter is gray (-25..24)");
+    {
+      bool agree = true;
+      for (int a = -100; a <= 100; a++)
+        if ((alignBand((int8_t)a) == S_ALIGN_GRAY) != Pet::saberAllowed(SABER_PURPLE, (int8_t)a)) {
+          agree = false; printf("  disagree at %d\n", a);
+        }
+      ck(agree, "the card's GRAY band and the purple crystal agree at every alignment");
+    }
     ck(!Pet::saberAllowed(SABER_NONE, 0) && !Pet::saberAllowed(SABER_COUNT, 0), "no crystal and out of range are never allowed");
 
     Pet p; p.begin();

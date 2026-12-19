@@ -461,7 +461,10 @@ enum AlignEvent : uint8_t { AE_LET_GO = 0, AE_RECRUIT, AE_KO, AE_NEGLECT, AE_SPA
 // Spare parts (the droid bag) and kyber crystals (recruits).
 #define PART_STACK_MAX 9     // of each part
 #define KYBER_ATK 3          // the one-off ATK a recruit gets from its first crystal
-#define ALIGN_GRAY 25        // |alignment| below this: the purple (gray) crystal is open
+#define ALIGN_GRAY 25        // the GRAY band is -25..24: the purple crystal is open there
+// The one answer to "is this alignment gray?": the band name, the meter colour and
+// the purple crystal all ask it, so they can never disagree at an edge.
+static inline bool alignGray(int a) { return a >= -ALIGN_GRAY && a < ALIGN_GRAY; }
 enum SaberColour : uint8_t { SABER_NONE = 0, SABER_BLUE, SABER_GREEN, SABER_YELLOW, SABER_PURPLE, SABER_RED, SABER_COUNT };
 enum FitResult : uint8_t { FIT_OK = 0, FIT_NONE_LEFT, FIT_NOT_DROID, FIT_WRONG_PART };
 enum KyberResult : uint8_t { KY_OK = 0, KY_NONE_LEFT, KY_NOT_RECRUIT, KY_COLOUR_LOCKED };

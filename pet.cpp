@@ -71,6 +71,7 @@ void Pet::begin() {
 
 void Pet::newEgg() {
   lvlBonus = 0;
+  if (fittedPart != PART_NONE) addPart(fittedPart);   // an unused part goes back in the bag, as on a swap
   fittedPart = PART_NONE;   // a new arrival has no part fitted
   saberColour = SABER_NONE; // nor a crystal
   kyberBoost = false;
@@ -665,7 +666,7 @@ bool Pet::saberAllowed(uint8_t colour, int8_t align) {
   switch (colour) {
     case SABER_BLUE: case SABER_GREEN: case SABER_YELLOW: return align >= 0;
     case SABER_RED: return align < 0;
-    case SABER_PURPLE: return align > -ALIGN_GRAY && align < ALIGN_GRAY;
+    case SABER_PURPLE: return alignGray(align);
     default: return false;
   }
 }

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "i18n.h"
 #include "dex.h"
+#include "pet.h"   // alignGray()
 
 // Care by class. The four stats and every number behind them are the same for all three
 // classes; what changes is the WORD: a droid charges, takes an oil bath and runs a repair
@@ -57,8 +58,8 @@ static const uint16_t SABER_RGB[6] = { 0x8410, 0x4D7F, 0x3FE8, 0xFFA0, 0xA81F, 0
 // The alignment band's name, for the player card.
 static inline StrId alignBand(int8_t a) {
   if (a <= -60) return S_ALIGN_SITH;
-  if (a < -25) return S_ALIGN_DARK;
-  if (a < 25) return S_ALIGN_GRAY;
+  if (alignGray(a)) return S_ALIGN_GRAY;   // pet.h: one rule with the purple crystal
+  if (a < 0) return S_ALIGN_DARK;
   if (a < 60) return S_ALIGN_LIGHT;
   return S_ALIGN_JEDI;
 }

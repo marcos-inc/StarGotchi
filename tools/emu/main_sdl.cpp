@@ -167,6 +167,8 @@ void startLinkBattle();
 // thread 6: Patrol, the alignment page, the GEAR card page, the quest choice
 bool startWildBattle();
 extern uint32_t btlScanUntil;
+extern int8_t shopCat, bagCat;
+extern uint8_t shopPage, bagPage;
 extern uint8_t mapPage;
 extern bool battleOpen, btlWild, questView;
 extern uint8_t btlMenu, btlMsgCount;
@@ -295,18 +297,19 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
   else if (!strcmp(screen, "profile")){ cardOpen = true; cardPage = 0; }
   else if (!strcmp(screen, "medals")) { cardOpen = true; cardPage = 3; }
   else if (!strcmp(screen, "progress")){cardOpen = true; cardPage = 3; }
-  else if (!strcmp(screen, "gear")) {          // the GEAR page: parts for a droid, kyber for a recruit (--dex picks)
+  else if (!strcmp(screen, "gear") || !strcmp(screen, "geargray")) {          // the GEAR page: parts for a droid, kyber for a recruit (--dex picks)
     cardOpen = true; cardPage = 4;
     pet.crystals = 2; pet.mineShards = 6;
     for (uint8_t p = 0; p < PART_COUNT; p++) pet.partBag[p] = (uint8_t)(p % 3);
     for (uint8_t p = 0; p < PART_COUNT; p++) if (Pet::partFits(pet.speciesId, p)) { pet.partBag[p] = 2; }
     for (uint8_t p = 0; p < PART_COUNT; p++) if (Pet::partFits(pet.speciesId, p)) { pet.fitPart(p); break; }
-    if (pet.companionClass() == CLS_RECRUIT) { pet.setAlignment(42); pet.useKyber(SABER_GREEN); }
+    if (!strcmp(screen, "geargray")) pet.setAlignment(-ALIGN_GRAY);   // the gray band's dark edge: purple is open
+    else if (pet.companionClass() == CLS_RECRUIT) { pet.setAlignment(42); pet.useKyber(SABER_GREEN); }
   }
-  else if (!strcmp(screen, "align") || !strcmp(screen, "aligndark")) {   // the player card's alignment page
-    bool dark = !strcmp(screen, "aligndark");
-    pet.chooseSide(dark ? SIDE_DARK : SIDE_LIGHT);
-    pet.setAlignment(dark ? -48 : 37);
+  else if (!strcmp(screen, "align") || !strcmp(screen, "aligndark") || !strcmp(screen, "aligngray")) {   // the player card's alignment page
+    bool dark = !strcmp(screen, "aligndark"), gray = !strcmp(screen, "aligngray");
+    pet.chooseSide(dark || gray ? SIDE_DARK : SIDE_LIGHT);
+    pet.setAlignment(gray ? -ALIGN_GRAY : dark ? -48 : 37);   // gray: the band's dark edge
     playerOpen = true; playerPage = GYM_REGIONS + 1;
   }
   else if (!strcmp(screen, "map2")) { mapOpen = true; mapPage = 1; pet.wildFreeDay = 0; pet.wildCharges = 2; }   // the Patrol tile
@@ -517,6 +520,10 @@ static int shotMode(const char *screen, const char *out, int lvl, int iv, int de
     if (!strcmp(what, "ball")) startGame();
     if (!strcmp(what, "stadium")) openStadium();
     if (!strcmp(what, "scenery")) pet.sceneryPick = (int8_t)n;
+    if (!strcmp(what, "shopcat")) { shopOpen = true; shopCat = (int8_t)n; shopPage = 0; }   // a shop category
+    if (!strcmp(what, "bagcat")) { bagOpen = true; bagCat = (int8_t)n; bagPage = 0;
+      if (n == 8) { pet.wildBalls[0] = 5; pet.wildBalls[1] = 2; pet.wildBalls[2] = 1; } }   // recruit kits to show      // a bag category
+    if (!strcmp(what, "tale")) pet.tripTale = (uint8_t)n;                                   // a supply-run story
     emuSetTimeScale(20);
     for (int i = 0; i < 40; i++) { usleep(20000); loop(); }
     emuSetTimeScale(1);

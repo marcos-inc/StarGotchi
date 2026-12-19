@@ -203,8 +203,8 @@ The shop's **CARE** category sells **soap** (10 coins a bar, used up) and the
   coins (2-4, at most 3 finds a day), a wild berry (+10 FOOD, +5 JOY), or a wild
   Pokemon that says hello (+3 JOY, bond). Too tired below 15 ENE.
 - **Store** -- GO IN opens the shop over the store; leaving it returns there.
-- **Pokemon Center** -- HEAL cures any sickness and grumpiness and gives +30 ENE.
-  Free once a day, then 20 coins.
+- **Medbay** -- BACTA cures any sickness and grumpiness and gives +30 ENE.
+  Free once a day, then 20 coins. For a droid it is the **repair bay** (REPAIR), same rules.
 - **Garden** -- PLANT a seed (5 coins, CARE in the shop); it grows for **8 hours**
   of real time, then HARVEST gives one serving of food (mostly juice and sweets,
   sometimes a meal) into the bag.
@@ -254,10 +254,10 @@ Globetrotter (250 000), Trail Ace (500 000) and Legend (1 000 000).
 
 ### Health that stays (v1.31)
 Damage from a fight stays with the Pokemon, the live one and each team member, until the
-**Pokemon Center** heals it. Healing fight damage there is always free, for everyone at
+**Medbay** (the repair bay for a droid) heals it. Healing fight damage there is always free, for everyone at
 once, even after the day's free visit and with no coins; curing sickness and the +30 energy
 keep their rule of free once a day, then coins. A Pokemon at 0 health sits out: the next one
-leads, and if nobody can fight a wild or gym fight won't start and says to go to the Center.
+leads, and if nobody can fight a wild or gym fight won't start and says to go to the Medbay.
 The team screen shows a thin health bar on each slot, empty when it has fainted. Health is
 kept as a percentage, so growing a level keeps a Pokemon as hurt as it was. Moving a Pokemon
 to the box and back keeps it too. A Pokemon you catch, or one that retires, arrives at full
@@ -296,7 +296,7 @@ The companion card has a fifth page, **GEAR**.
   part fitted, the upgrade picks a branch the Databank is still missing. Knocking out a droid on Patrol can also
   drop a part (30%).
 - **A recruit** sees its kyber crystals. Tap a colour to use one: Light players (alignment 0 or more) pick
-  blue, green or yellow, Dark players red, and purple is open to anyone while the meter is gray (-24..24). The
+  blue, green or yellow, Dark players red, and purple is open to anyone while the meter is gray (-25..24, the GRAY band on the card). The
   **first** crystal a recruit gets adds **+3 ATK** for good; later ones only change the colour. Colour and boost
   belong to that companion and are not kept in the bank: the next arrival starts without, and so does
   anyone swapped in or brought back (a fitted part goes back in the bag; the colour and boost are lost).
@@ -326,17 +326,8 @@ Open the team, tap a member, and the left button reads **SWAP** (tap it twice to
 **BRING BACK** as before). Your companion goes into that member's slot and the member comes out as your companion, **no egg
 and no release needed**. Both keep growing: the one that goes into the team is saved with its exact age, bond and needs
 and picks up where it left off the next time you swap it back; it does not age or get hungry while it is in the team. A
-member retired in an earlier version comes out at its level with its needs topped up. A swap ends a Mega Evolution, and
-it is refused while the companion sleeps, is away or is in a ceremony.
-
-### Mega Evolution (v1.47)
-Win the first gold of the day in the Tournament on **three different days** and you earn a **Mega Stone** (you can keep
-three). On the first profile card (swipe up on the main screen) a violet **MEGA STONE** button shows for a companion whose
-species has a Mega form (41 do, from Charizard and Gengar to Rayquaza); tap it, then tap again to confirm. It evolves
-with the blink and stays **Mega for 24 hours**: the Mega sprite on the main screen (with sparkles around it), the time left on
-the card, and **+15 % in every Tournament event**. Battles are not changed. When the 24 hours end it changes back with a
-message. A new egg or an evolution ends it too. The stone is only spent if the Mega art is on the card: install it with the
-installer's **Mega forms** button (optional, about 12 MB). A shiny companion shows the normal Mega colours.
+member retired in an earlier version comes out at its level with its needs topped up. A swap is
+refused while the companion sleeps, is away or is in a ceremony.
 
 ### The Stadium: the Tournament (v1.45)
 The **Stadium** tile is on page 3 of the map. It holds eleven events, three to a page (swipe left/right for the
@@ -367,7 +358,9 @@ a Credit Chit / Holo-Invite / Holocron Invite. An item that misses costs the tur
 adds the companion to the squad, or the box if the squad is full, and to the Databank.
 Chances with a tier-1 item at full health: common 30%, evolved 24%, rare 18%, legendary 5%,
 up to 1.8 times that when the contact is nearly knocked out, and 95% at most. Tier 2 is 1.5
-times tier 1 and tier 3 2 times; they cost 5, 15 and 30 credits (shop: Recruit Kit I-III),
+times tier 1 and tier 3 2 times; they cost 5, 15 and 30 credits (shop: Recruit Kit I-III;
+one stock serves every class, so in the shop and the bag the icon and the small print cycle through the three
+(CREATURE: Womp Jerky, DROID: Scrap Bolt, RECRUIT: Credit Chit), and a supply-run story lists all three),
 and everyone starts with 5 of tier 1. Each walking rank adds +1% and makes rare paint more
 likely. Knocking a contact out can drop a tier-1 item (or, from a droid, a spare part), 30%.
 
