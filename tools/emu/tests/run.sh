@@ -36,6 +36,8 @@ bash "$EMU/build.sh" >/dev/null
 if [ -z "$FILTER" ]; then
   python3 "$ROOT/tools/check_no_poke.py" || exit 1
   python3 "$ROOT/tools/gen_theme_tables.py" --check || exit 1
+  # every recruit, boss portrait, avatar and the holo-transmission has its art
+  python3 "$ROOT/tools/sprites_sw/recruits/check.py" || exit 1
 fi
 
 # The emulator generates proto.h with every prototype at the top, so it will
@@ -65,6 +67,9 @@ needs_sketch() { case "$1" in closex_test|drawer_test|games46_test|hp_test|trip_
 # symbols the test never calls.
 standalone() { case "$1" in synth_test|cry_test|powersave_test) return 0;; *) return 1;; esac; }
 
+# portrait_test only reads the generated art headers: no game code at all
+art_only() { case "$1" in portrait_test) return 0;; *) return 1;; esac; }
+
 # sprite_test drives PmdMon straight off the sprite directory, so it needs the
 # host's SD stubs but none of the sketch
 needs_host() { case "$1" in sprite_test) return 0;; *) return 1;; esac; }
@@ -83,6 +88,7 @@ for src in "$HERE"/*_test.cpp; do
   srcs=("${CORE[@]}")
   standalone "$name" && srcs=("$ROOT/gbsynth.cpp" "$ROOT/cry.cpp")
   visit_only "$name" && srcs=("$ROOT/visit.cpp")
+  art_only "$name" && srcs=()
   # every test starts from a clean NVS so one cannot leak state into the next
   rm -f "$OUT/stargotchi.nvs"
   if ! g++ "${FLAGS[@]}" -o "$OUT/$name" "$src" "${srcs[@]}" "${extra[@]}" 2>"$OUT/$name.log"; then
