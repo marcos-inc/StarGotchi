@@ -107,8 +107,50 @@ def check_web(path, problems):
             problems.append(f'{os.path.relpath(path, ROOT)}:{ln}: {h!r}: {line.strip()[:100]}')
 
 
+# The life-sim words (thread 9): the TamaPoke holidays, items and places that the re-theme
+# replaced. Checked only in the StrIds that thread owns -- other threads re-theme the rest
+# (scenery names, minigames, the pens), and thread 11's final pass can widen the prefixes.
+OFF_THEME = re.compile(r'\b(santa|witch|pumpkins?|christmas|halloween|easter|valentine|berry|berries|'
+                       r'nursery|pirate|viking|rubber duck|beach ball|piggy|grandma|homework|sandcastle|'
+                       r'capsule|ribbon)\b', re.I)
+LIFE_PREFIXES = ('S_TK_', 'S_TALK_', 'S_MIS_', 'S_MISD_', 'S_QUEST_', 'S_QD_', 'S_QK_', 'S_QKD_',
+                 'S_HAT_', 'S_ACC_', 'S_FOOD_', 'S_DEC_', 'S_FURN_', 'S_LETTER_', 'S_GIFT_', 'S_JOB_',
+                 'S_RIB_', 'S_CHORE_', 'S_BERRY_', 'S_WISH_', 'S_TRO_')
+LIFE_SKIP = {'S_TK_NURSERY_1', 'S_TK_NURSERY_2'}   # the pens are thread 6's
+
+
+def life_strings():
+    """(StrId, text) for the positional table, by reading i18n.h and i18n.cpp."""
+    h = open(os.path.join(ROOT, 'i18n.h')).read()
+    body = h[h.index('enum StrId'):]
+    body = re.sub(r'//[^\n]*', '', body[body.index('{') + 1: body.index('STR_COUNT')])
+    ids = [t.strip() for t in body.split(',') if t.strip()]
+    src = open(os.path.join(ROOT, 'i18n.cpp')).read()
+    a = src.index('STRINGS[LANG_COUNT][STR_COUNT]')
+    a = src.index('{', src.index('{', a) + 1) + 1
+    seg = strip_c_comments(src[a:src.index('\n  }\n};', a)])
+    lits = STRING.findall(seg)
+    if len(lits) != len(ids):
+        return None, f'i18n: {len(ids)} ids but {len(lits)} strings'
+    return list(zip(ids, (l[1:-1] for l in lits))), None
+
+
+def check_life(problems):
+    pairs, err = life_strings()
+    if err:
+        problems.append(err)
+        return
+    for sid, text in pairs:
+        if sid in LIFE_SKIP or not sid.startswith(LIFE_PREFIXES):
+            continue
+        m = OFF_THEME.search(text)
+        if m:
+            problems.append(f'i18n.cpp: {sid} still says {m.group(0)!r}: "{text}"')
+
+
 def main():
     problems = []
+    check_life(problems)
     for f in sorted(os.listdir(ROOT)):
         if f.endswith(('.ino', '.cpp', '.h')):
             check_c(os.path.join(ROOT, f), problems)
@@ -117,7 +159,7 @@ def main():
         if f.endswith(('.html', '.js', '.json')):
             check_web(os.path.join(web, f), problems)
     if problems:
-        print('Pokemon is still visible to the player:')
+        print('Pokemon (or a TamaPoke life-sim word) is still visible to the player:')
         for p in problems:
             print('  ' + p)
         sys.exit(1)

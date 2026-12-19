@@ -302,14 +302,18 @@ int main(){
     Pet p; fresh(p, 20000);
     p.accOwned = 0; p.accOn[0] = p.accOn[1] = p.accOn[2] = -1; p.hatsOwned = 0; p.hatOn = -1;
     p.coins = 2000;
+    p.setAlignment(10);                  // the robe is Light-side gear
     ck(p.buyAcc(ACC_SUNGLASSES) && p.wearingAcc(ACC_SUNGLASSES), "bought glasses are worn");
     ck(p.buyAcc(ACC_STARGLASSES) && p.wearingAcc(ACC_STARGLASSES) && !p.wearingAcc(ACC_SUNGLASSES), "one pair at a time: the new one replaces it");
     ck(p.buyAcc(ACC_CAPE) && p.wearingAcc(ACC_CAPE) && p.wearingAcc(ACC_STARGLASSES), "a cape goes on the back, the glasses stay");
-    ck(p.wearingSet() == 1, "cape + star glasses: the superhero set");
+    ck(p.wearingSet() < 0, "a Jedi robe alone is not the Jedi set");
+    p.buyHat(HAT_WREATH); p.wearHat(HAT_WREATH);
+    ck(p.wearingSet() == 1, "Jedi hood + Jedi robe: the Jedi set");
+    p.wearHat(-1);
     p.wearAcc(ACC_CAPE);
     ck(!p.wearingAcc(ACC_CAPE) && p.wearingSet() < 0, "tapped again: off, and no set");
     p.buyHat(HAT_PIRATE); p.wearHat(HAT_PIRATE); p.buyAcc(ACC_BANDANA); p.buyAcc(ACC_MONOCLE);
-    ck(p.wearingSet() == 0, "pirate hat + bandana + monocle: the pirate set");
+    ck(p.wearingSet() == 0, "smuggler hat + bandolier + scope: the smuggler set");
     p.setClock(p.lastSeenEpoch);
     Pet q; q.begin();
     ck(q.ownsAcc(ACC_CAPE) && q.wearingAcc(ACC_MONOCLE) && q.wearingAcc(ACC_BANDANA) && q.wearingSet() == 0, "the wardrobe persists");

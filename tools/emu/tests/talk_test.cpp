@@ -64,7 +64,7 @@ int main(){
       if (g == TG_STORM) storm++;
       if (g == TG_HALLOWEEN) halloween++;
       if (g != TG_STORM && g != TG_EVENING && g != TG_HALLOWEEN && g != TG_HAPPY && g != TG_LOVE &&
-          g != TG_ARCADE && g != TG_SUN) offTopic++;
+          g != TG_ARCADE && g != TG_SUN && g != TG_LIGHT && g != TG_DARK) offTopic++;   // its side's voice fits any moment
     }
     ck(repeats == 0, "60 lines in a row, never one of the last six");
     ck(offTopic == 0, "every line fits the moment (a stormy Halloween evening)");
