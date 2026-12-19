@@ -43,7 +43,7 @@ extern uint32_t restartConfirmUntil;
 static int bad=0;
 static void ck(bool ok,const char*w){printf("%s  %s\n",ok?"PASS":"FAIL",w); if(!ok)bad++;}
 
-#define SET_RESTART 10
+#include "uienums.h"
 // the button and the confirm, as in the sketch
 #define BTN_X 233
 #define BTN_Y (200 + 64/2)
@@ -58,8 +58,8 @@ static void tap(int x,int y){ down(x,y); up(); }
 static void holdFor(int x,int y,int ms){ down(x,y); pump(ms/30); up(); }
 static void openPage(){ dimStage=0; clockOpen=true; settingsPage=SET_RESTART; restartConfirmUntil=0; pump(2); }
 
-static uint8_t nvsU8(const char *k, uint8_t d){ Preferences p; p.begin("tamapoke", true); uint8_t v=p.getUChar(k,d); p.end(); return v; }
-static bool nvsHas(const char *k){ Preferences p; p.begin("tamapoke", true); bool v=p.isKey(k); p.end(); return v; }
+static uint8_t nvsU8(const char *k, uint8_t d){ Preferences p; p.begin("stargotchi", true); uint8_t v=p.getUChar(k,d); p.end(); return v; }
+static bool nvsHas(const char *k){ Preferences p; p.begin("stargotchi", true); bool v=p.isKey(k); p.end(); return v; }
 
 int main(){
   setup();
@@ -69,8 +69,7 @@ int main(){
   pet.saveNow();
   PartyMon m; m.dex=25; m.level=30; m.ivAtk=m.ivDef=m.ivSpe=m.ivHp=20;
   party.slots[0]=m; party.save();
-  setLang(LANG_FR);
-  { Preferences p; p.begin("tamapoke", false); p.putUChar("bri", 4); p.end(); }
+  { Preferences p; p.begin("stargotchi", false); p.putUChar("bri", 4); p.putUChar("h24", 1); p.end(); }
   const int16_t species = pet.speciesId;
   ck(!pet.awaitingStarter() && party.count()==1, "a game is under way before any of this");
 
@@ -137,13 +136,13 @@ int main(){
     ck(fresh.awaitingStarter(), "the next boot finds no save: region and starter choice"); }
   { Party p2; p2.begin();
     ck(p2.count()==0, "the party is gone"); }
-  ck(nvsU8("lang", 255)==LANG_FR, "the language survives the restart");
+  ck(nvsU8("h24", 255)==1, "the clock format survives the restart");
   ck(nvsU8("bri", 255)==4, "and so does the brightness");
 
   // the serial WIPE is a full factory reset: the same erase, settings included
-  setLang(LANG_FR);
+  { Preferences p; p.begin("stargotchi", false); p.putUChar("h24", 1); p.end(); }
   wipeGame(false);
-  ck(!nvsHas("lang") && !nvsHas("bri"), "WIPE takes the settings too, so the kept check is not vacuous");
+  ck(!nvsHas("h24") && !nvsHas("bri"), "WIPE takes the settings too, so the kept check is not vacuous");
 
   if (bad) printf("FAILURES\n");
   return bad ? 1 : 0;

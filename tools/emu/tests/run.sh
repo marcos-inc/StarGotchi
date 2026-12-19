@@ -31,11 +31,21 @@ trap 'rm -rf "$OUT"' EXIT
 
 bash "$EMU/build.sh" >/dev/null
 
+# Nothing the player sees may say Pokemon, and the theme bible's tables must
+# match the data they are generated from. Both are cheap; run them every time.
+if [ -z "$FILTER" ]; then
+  python3 "$ROOT/tools/check_no_poke.py" || exit 1
+  python3 "$ROOT/tools/gen_theme_tables.py" --check || exit 1
+  # every recruit, boss portrait, avatar and the holo-transmission has its art
+  python3 "$ROOT/tools/sprites_sw/recruits/check.py" || exit 1
+fi
+
 # The emulator generates proto.h with every prototype at the top, so it will
 # happily compile a sketch that arduino-cli rejects for using a function before
 # it is declared. That shipped once. If arduino-cli is installed, the firmware
 # build is the one that decides.
-if command -v arduino-cli >/dev/null; then
+# SKIP_FW=1 skips it for a quick inner loop; the full run never should.
+if [ -z "$SKIP_FW" ] && command -v arduino-cli >/dev/null; then
   FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
   if ! arduino-cli compile --fqbn "$FQBN" "$ROOT" >/dev/null 2>"$OUT_FW"; then
     echo "=== THE FIRMWARE DOES NOT COMPILE (the emulator does; that is not the same thing)"
@@ -57,6 +67,9 @@ needs_sketch() { case "$1" in closex_test|drawer_test|games46_test|hp_test|trip_
 # symbols the test never calls.
 standalone() { case "$1" in synth_test|cry_test|powersave_test) return 0;; *) return 1;; esac; }
 
+# portrait_test only reads the generated art headers: no game code at all
+art_only() { case "$1" in portrait_test) return 0;; *) return 1;; esac; }
+
 # sprite_test drives PmdMon straight off the sprite directory, so it needs the
 # host's SD stubs but none of the sketch
 needs_host() { case "$1" in sprite_test) return 0;; *) return 1;; esac; }
@@ -75,15 +88,16 @@ for src in "$HERE"/*_test.cpp; do
   srcs=("${CORE[@]}")
   standalone "$name" && srcs=("$ROOT/gbsynth.cpp" "$ROOT/cry.cpp")
   visit_only "$name" && srcs=("$ROOT/visit.cpp")
+  art_only "$name" && srcs=()
   # every test starts from a clean NVS so one cannot leak state into the next
-  rm -f "$OUT/tamapoke.nvs"
+  rm -f "$OUT/stargotchi.nvs"
   if ! g++ "${FLAGS[@]}" -o "$OUT/$name" "$src" "${srcs[@]}" "${extra[@]}" 2>"$OUT/$name.log"; then
     echo "=== $name: DID NOT COMPILE"; tail -5 "$OUT/$name.log"; fail=$((fail+1)); continue
   fi
   echo "=== $name"
   # pipefail matters: piping the test through grep would otherwise report
   # grep's exit status and every failure would be counted as a pass
-  if (cd "$OUT" && set -o pipefail && "./$name" 2>&1 | grep -vE '^(TamaPoke fw|emu:|RTC )'); then
+  if (cd "$OUT" && set -o pipefail && "./$name" 2>&1 | grep -vE '^(StarGotchi fw|emu:|RTC )'); then
     pass=$((pass+1))
   else
     echo "    ^ $name FAILED"

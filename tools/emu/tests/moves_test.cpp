@@ -36,13 +36,13 @@ static void dump(const char *tag, const uint8_t *mv) {
 }
 
 int main() {
-  // --- a level-100 Charizard should know four real, distinct moves
+  // --- a level-100 Krayt Dragon should know four real, distinct abilities
   Pet p;
-  p.dbgHatchAs(6, false);
+  p.dbgHatchAs(DEX_KRAYT_DRAGON, false);
   p.ageMinutes = 5940;                 // level 100
   p.relearnFromLevel();
-  dump("Charizard L100", p.moves);
-  ck(p.moveCount() == 4, "L100 Charizard knows 4 moves");
+  dump("Krayt L100", p.moves);
+  ck(p.moveCount() == 4, "L100 Krayt Dragon knows 4 abilities");
   bool distinct = true, valid = true;
   for (int i = 0; i < MOVE_SLOTS; i++) {
     if (p.moves[i] >= MOVE_COUNT) valid = false;
@@ -54,10 +54,10 @@ int main() {
 
   // --- a freshly hatched pet knows fewer, and never more than it should
   Pet baby;
-  baby.dbgHatchAs(6, false);
+  baby.dbgHatchAs(DEX_KRAYT_DRAGON, false);
   baby.ageMinutes = 0;                 // level 1
   baby.relearnFromLevel();
-  dump("Charizard L1  ", baby.moves);
+  dump("Krayt L1  ", baby.moves);
   ck(baby.moveCount() >= 1, "a level 1 pet still knows at least one move");
   ck(baby.moveCount() <= 4, "never exceeds 4 slots");
 
@@ -66,15 +66,16 @@ int main() {
   for (int i = 0; i < MOVE_SLOTS; i++) {
     if (!baby.moves[i]) continue;
     bool found = false;
-    for (uint8_t k = 0; k < learnCount(6); k++)
-      if (learnMove(6, k) == baby.moves[i] && learnLevel(6, k) <= 1) found = true;
+    for (uint8_t k = 0; k < learnCount(DEX_KRAYT_DRAGON); k++)
+      if (learnMove(DEX_KRAYT_DRAGON, k) == baby.moves[i] && learnLevel(DEX_KRAYT_DRAGON, k) <= 1) found = true;
     if (!found) legal = false;
   }
   ck(legal, "a level 1 pet knows nothing it has not learned yet");
 
   // --- a default set must be mostly attacks, not a pile of stat-lowering
-  // status moves. This is what caught GROWL/LEER on a level 100 Charizard.
-  for (int dex : { 6, 9, 3, 65, 68, 25, 143, 150 }) {
+  // status moves. This is what caught GROWL/LEER on a level 100 Charizard upstream.
+  for (int dex : { DEX_KRAYT_DRAGON, DEX_SEA_KILLER, DEX_MAGMA_WYRM, DEX_SITH_LORD, DEX_JEDI_MASTER,
+                   DEX_GORAX, DEX_DROIDEKA, DEX_BACTA_UNIT, DEX_AMBASSADOR, DEX_GONK_DROID }) {
     Pet q;
     q.dbgHatchAs(dex, false);
     q.ageMinutes = 5940;
@@ -111,14 +112,14 @@ int main() {
   uint8_t legacy[PARTY_SLOTS * (sizeof(PartyMon))];
   for (int i = 0; i < PARTY_SLOTS; i++) {
     PartyMon m;
-    m.dex = 1 + i * 20;                // 1, 21, 41, 61, 81, 101
+    m.dex = 1 + i * 15;                // 1, 16, 31, 46, 61, 76
     m.level = 40 + i;
     m.ivAtk = m.ivDef = m.ivSpe = m.ivHp = 20;
     snprintf(m.nick, sizeof(m.nick), "OLD%d", i);
     memcpy(legacy + i * oldStride, &m, oldStride);   // old records, old stride
   }
   Preferences seed;
-  seed.begin("tamapoke", false);
+  seed.begin("stargotchi", false);
   seed.putBytes("party", legacy, PARTY_SLOTS * oldStride);
   seed.end();
 
@@ -126,7 +127,7 @@ int main() {
   pty.begin();
   bool aligned = true;
   for (int i = 0; i < PARTY_SLOTS; i++) {
-    if (pty.slots[i].dex != 1 + i * 20 || pty.slots[i].level != 40 + i) aligned = false;
+    if (pty.slots[i].dex != 1 + i * 15 || pty.slots[i].level != 40 + i) aligned = false;
     printf("     slot %d: dex=%d lvl=%u nick=%s\n",
            i, pty.slots[i].dex, pty.slots[i].level, pty.slots[i].nick);
   }
@@ -149,20 +150,19 @@ int main() {
     ck(zero == 0, "no learnset entry anywhere unlocks at level 0");
     ck(tooEarly == 0, "and no TM is reachable before a creature is built");
 
-    const int16_t CHARMELEON = 5;
-    bool early = false, late = false, ember1 = false, flame34 = false;
-    for (uint8_t i = 0; i < learnCount(CHARMELEON); i++) {
-      uint8_t mv = learnMove(CHARMELEON, i);
-      if (mv >= MOVE_COUNT) continue;
-      uint8_t at = moveUnlockLevel(CHARMELEON, i);
-      if (!strcmp(MOVE_TBL[mv].name, "FIRE BLAST")) { early = at <= 22; late = at >= 40; }
-      if (!strcmp(MOVE_TBL[mv].name, "EMBER")) ember1 = (at == 1);
-      if (!strcmp(MOVE_TBL[mv].name, "FLAMETHROWER")) flame34 = (at == 34);
-    }
-    ck(!early, "a level 22 Charmeleon is NOT offered FIRE BLAST");
-    ck(late, "it waits for the TM level like every other TM");
-    ck(ember1 && flame34,
-       "while its real level-up moves keep their real levels (EMBER 1, FLAMETHROWER 34)");
+    // Every companion: a taught ability (a TM, stored as level 0) waits for the TM level,
+    // while level-up abilities keep their own levels. Counted, so neither half is vacuous.
+    int tms = 0, tmEarly = 0, ups = 0, upMoved = 0;
+    for (int16_t d = 1; d <= DEX_COUNT; d++)
+      for (uint8_t i = 0; i < learnCount(d); i++) {
+        uint8_t mv = learnMove(d, i);
+        if (!mv || mv >= MOVE_COUNT) continue;
+        uint8_t at = moveUnlockLevel(d, i), lv = learnLevel(d, i);
+        if (lv == 0) { tms++; if (at < 40) tmEarly++; }
+        else if (lv > 1) { ups++; if (at != lv) upMoved++; }
+      }
+    ck(tms > 0 && tmEarly == 0, "a taught ability waits for the TM level (40) on every companion");
+    ck(ups > 0 && upMoved == 0, "while level-up abilities keep their own levels");
   }
 
   printf("%s\n", bad ? "FAILURES" : "all good");

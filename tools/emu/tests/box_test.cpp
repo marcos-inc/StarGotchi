@@ -19,14 +19,14 @@ static PartyMon mk(int dex,int lvl){ PartyMon m; m.dex=dex; m.level=lvl;
 
 int main(){
   // a save from BEFORE the box existed: party key only, no box key
-  { Preferences seed; seed.begin("tamapoke", false);
+  { Preferences seed; seed.begin("stargotchi", false);
     PartyMon old[PARTY_SLOTS];
-    for (int i=0;i<PARTY_SLOTS;i++) old[i]=mk(1+i*20, 30+i);
+    for (int i=0;i<PARTY_SLOTS;i++) old[i]=mk(1+i*15, 30+i);
     seed.putBytes("party", old, sizeof(old));
     seed.end(); }
   Party p; p.begin();
   bool kept = true;
-  for (int i=0;i<PARTY_SLOTS;i++) if (p.slots[i].dex != 1+i*20) kept=false;
+  for (int i=0;i<PARTY_SLOTS;i++) if (p.slots[i].dex != 1+i*15) kept=false;
   ck(kept, "a pre-box save keeps its whole party");
   ck(p.boxCount()==0, "and comes up with an empty box, not garbage");
 
@@ -39,7 +39,7 @@ int main(){
   ck(p.slots[0].dex==was && p.box[0].empty(), "and swapping back withdraws");
 
   // a real exchange, both occupied
-  p.box[3] = mk(150, 70);
+  p.box[3] = mk(90, 70);
   int16_t a = p.slots[2].dex, b = p.box[3].dex;
   p.swapPartyBox(2, 3);
   ck(p.slots[2].dex==b && p.box[3].dex==a, "two occupied slots exchange");
@@ -57,11 +57,11 @@ int main(){
     for (int i=0;i<PARTY_SLOTS;i++) r.slots[i]=mk(1+i,40);
     for (int i=0;i<BOX_SLOTS;i++) r.box[i]=PartyMon();
     r.save(); r.boxSave();
-    PartyMon newcomer = mk(150, 73);
+    PartyMon newcomer = mk(90, 73);
     bool toParty = r.add(newcomer);
     bool toBox = toParty ? false : r.boxAdd(newcomer);
     ck(!toParty && toBox, "a full party sends the newcomer to the box");
-    ck(r.box[0].dex==150, "and it is really there");
+    ck(r.box[0].dex==90, "and it is really there");
     // a full party AND a full box is the only case that should refuse
     for (int i=0;i<BOX_SLOTS;i++) r.box[i]=mk(19,5);
     ck(!r.add(newcomer) && !r.boxAdd(newcomer),

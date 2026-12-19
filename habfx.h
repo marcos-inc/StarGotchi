@@ -4,7 +4,7 @@
 // wind-blown seeds, birds, bubbles, snow, leaves, petals, fireflies, embers,
 // sand, dust and confetti. A handful of pixels
 // a frame, nothing in standby, and none of it when the battery saver is at its lowest.
-// Ported from Tamanimals. Included by TamaPoke.ino after gfx and gNight; the table of who gets what is in habitats.h.
+// Ported from Tamanimals. Included by StarGotchi.ino after gfx and gNight; the table of who gets what is in habitats.h.
 
 enum : uint16_t {
   HFX_SWAY = 1 << 0,      // wind: seeds and fluff blown across

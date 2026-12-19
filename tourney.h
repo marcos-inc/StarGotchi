@@ -26,29 +26,19 @@ struct Athlete {
   uint8_t geneAtk, geneDef, geneSpe;   // 90..110 (% of the species stat)
   uint8_t trAtk, trDef, trSpe;         // 0..100 trained
   uint16_t level;
-  bool mega;
 };
 
-// 1 = a first form, 2 = it evolved from another, 3 = from one that had evolved too. Legendaries
-// count as a final form. A branch evolution (Eevee's) has no single predecessor in the table: it is
-// an evolved form, so 2.
+// 1 = a first form, 2 = grown once, 3 = grown twice or more. Legendaries count as a final form.
+// DexEntry::stage is the line position, so a fork (a branch) needs no special case.
 static inline uint8_t evoStage(int16_t dex) {
   if (dex < 1 || dex > DEX_COUNT) return 1;
   if (DEX_TBL[dex].rarity == R_LEGENDARIO) return 3;
-  uint8_t stage = 1;
-  for (int turn = 0; turn < 3; turn++) {
-    int16_t prev = 0;
-    for (int16_t p = 1; p <= DEX_COUNT && !prev; p++)
-      if (DEX_TBL[p].evolvesTo == dex) prev = p;
-    if (!prev) { if (turn == 0 && DEX_TBL[dex].rarity == R_EVO) stage = 2; break; }
-    stage++;
-    dex = prev;
-  }
+  uint8_t stage = (uint8_t)(DEX_TBL[dex].stage + 1);
   return stage > 3 ? 3 : stage;
 }
 
 static inline Athlete athleteOf(int16_t dex, uint16_t level = 1) {
-  Athlete a = { dex, 100, 100, 100, 0, 0, 0, level, false };
+  Athlete a = { dex, 100, 100, 100, 0, 0, 0, level };
   return a;
 }
 
@@ -65,28 +55,18 @@ static inline Athlete rivalAthlete(int16_t dex, uint16_t level, float uAtk, floa
 // What each event favours: some types do better (>1) and some worse (<1)
 struct TypeMod { uint8_t ev, type; float mul; };
 static const TypeMod TYPE_MODS[] = {
-  { EV_SPRINT, T_ELECTRIC, 1.15f }, { EV_SPRINT, T_FIGHTING, 1.10f }, { EV_SPRINT, T_NORMAL, 1.05f },
-  { EV_SPRINT, T_ROCK, 0.90f }, { EV_SPRINT, T_STEEL, 0.90f },
-  { EV_HURDLES, T_FIGHTING, 1.15f }, { EV_HURDLES, T_BUG, 1.10f }, { EV_HURDLES, T_GRASS, 1.05f },
-  { EV_HURDLES, T_ROCK, 0.90f }, { EV_HURDLES, T_STEEL, 0.90f },
-  { EV_SWIM, T_WATER, 1.25f }, { EV_SWIM, T_ICE, 1.10f }, { EV_SWIM, T_DRAGON, 1.05f },
-  { EV_SWIM, T_FIRE, 0.85f }, { EV_SWIM, T_ROCK, 0.85f }, { EV_SWIM, T_GROUND, 0.90f }, { EV_SWIM, T_STEEL, 0.90f },
-  { EV_LONGJUMP, T_FIGHTING, 1.15f }, { EV_LONGJUMP, T_FLYING, 1.15f }, { EV_LONGJUMP, T_BUG, 1.10f },
-  { EV_LONGJUMP, T_NORMAL, 1.05f }, { EV_LONGJUMP, T_ROCK, 0.90f }, { EV_LONGJUMP, T_STEEL, 0.90f },
-  { EV_HIGHJUMP, T_FLYING, 1.25f }, { EV_HIGHJUMP, T_PSYCHIC, 1.15f }, { EV_HIGHJUMP, T_FIGHTING, 1.10f },
-  { EV_HIGHJUMP, T_FAIRY, 1.05f }, { EV_HIGHJUMP, T_ROCK, 0.85f }, { EV_HIGHJUMP, T_STEEL, 0.85f }, { EV_HIGHJUMP, T_GROUND, 0.90f },
-  { EV_LIFT, T_FIGHTING, 1.20f }, { EV_LIFT, T_STEEL, 1.15f }, { EV_LIFT, T_ROCK, 1.15f }, { EV_LIFT, T_GROUND, 1.10f },
-  { EV_LIFT, T_FLYING, 0.90f }, { EV_LIFT, T_FAIRY, 0.90f }, { EV_LIFT, T_BUG, 0.90f },
-  { EV_CLIMB, T_ROCK, 1.20f }, { EV_CLIMB, T_GROUND, 1.15f }, { EV_CLIMB, T_BUG, 1.10f }, { EV_CLIMB, T_GRASS, 1.05f },
-  { EV_CLIMB, T_WATER, 0.90f }, { EV_CLIMB, T_STEEL, 0.90f },
-  { EV_DIVE, T_WATER, 1.20f }, { EV_DIVE, T_PSYCHIC, 1.10f }, { EV_DIVE, T_FLYING, 1.10f }, { EV_DIVE, T_FAIRY, 1.10f },
-  { EV_DIVE, T_FIRE, 0.85f }, { EV_DIVE, T_ROCK, 0.85f }, { EV_DIVE, T_STEEL, 0.90f },
-  { EV_SKATE, T_ICE, 1.25f }, { EV_SKATE, T_FAIRY, 1.10f }, { EV_SKATE, T_PSYCHIC, 1.05f },
-  { EV_SKATE, T_FIRE, 0.85f }, { EV_SKATE, T_GRASS, 0.90f },
-  { EV_TORCH, T_FIRE, 1.25f }, { EV_TORCH, T_DRAGON, 1.10f }, { EV_TORCH, T_NORMAL, 1.05f },
-  { EV_TORCH, T_WATER, 0.90f }, { EV_TORCH, T_ICE, 0.90f },
-  { EV_TRAIL, T_DARK, 1.15f }, { EV_TRAIL, T_GHOST, 1.15f }, { EV_TRAIL, T_POISON, 1.10f }, { EV_TRAIL, T_GRASS, 1.10f },
-  { EV_TRAIL, T_BUG, 1.05f }, { EV_TRAIL, T_STEEL, 0.90f }, { EV_TRAIL, T_ROCK, 0.90f },
+  { EV_SPRINT, T_ION, 1.15f }, { EV_SPRINT, T_BEAST, 1.10f }, { EV_SPRINT, T_BLASTER, 1.05f },
+  { EV_SPRINT, T_TECH, 0.90f },
+  { EV_HURDLES, T_BEAST, 1.15f }, { EV_HURDLES, T_BLADE, 1.10f }, { EV_HURDLES, T_TECH, 0.90f },
+  { EV_SWIM, T_COLD, 1.25f }, { EV_SWIM, T_TOXIC, 1.05f }, { EV_SWIM, T_THERMAL, 0.85f }, { EV_SWIM, T_TECH, 0.85f },
+  { EV_LONGJUMP, T_BEAST, 1.15f }, { EV_LONGJUMP, T_LIGHT, 1.10f }, { EV_LONGJUMP, T_TECH, 0.90f },
+  { EV_HIGHJUMP, T_LIGHT, 1.20f }, { EV_HIGHJUMP, T_DARK, 1.10f }, { EV_HIGHJUMP, T_BEAST, 1.05f }, { EV_HIGHJUMP, T_TECH, 0.85f },
+  { EV_LIFT, T_TECH, 1.20f }, { EV_LIFT, T_BEAST, 1.15f }, { EV_LIFT, T_BLADE, 1.05f }, { EV_LIFT, T_ION, 0.90f },
+  { EV_CLIMB, T_BEAST, 1.20f }, { EV_CLIMB, T_BLADE, 1.10f }, { EV_CLIMB, T_COLD, 0.90f },
+  { EV_DIVE, T_COLD, 1.20f }, { EV_DIVE, T_TOXIC, 1.10f }, { EV_DIVE, T_THERMAL, 0.85f }, { EV_DIVE, T_TECH, 0.90f },
+  { EV_SKATE, T_COLD, 1.25f }, { EV_SKATE, T_ION, 1.05f }, { EV_SKATE, T_THERMAL, 0.85f },
+  { EV_TORCH, T_THERMAL, 1.25f }, { EV_TORCH, T_LIGHT, 1.05f }, { EV_TORCH, T_COLD, 0.90f },
+  { EV_TRAIL, T_DARK, 1.15f }, { EV_TRAIL, T_TOXIC, 1.10f }, { EV_TRAIL, T_BEAST, 1.10f }, { EV_TRAIL, T_TECH, 0.90f },
 };
 
 static inline float typeBonusOne(uint8_t ev, uint8_t type) {
@@ -128,7 +108,7 @@ static inline float athleteRating(const Athlete &a, uint8_t ev) {
   float training = 1.0f + 0.12f * tr / 100.0f;
   float lv = a.level > 100 ? 100 : a.level;
   float level = 1.0f + 0.002f * lv;                                  // a high level is worth up to +20 %
-  return base * STAGE[evoStage(a.dex)] * training * level * (a.mega ? 1.15f : 1.0f) *
+  return base * STAGE[evoStage(a.dex)] * training * level *
          typeBonus(ev, d.type1, d.type2);
 }
 

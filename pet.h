@@ -17,7 +17,6 @@ inline void sweepTimer(uint32_t &t, uint32_t now) { if (t && (int32_t)(t - now) 
 #include "dex.h"
 #include "trainers.h"   // GYM_REGIONS sizes the badge masks
 #include "party.h"
-#include "mega.h"
 #include "mine.h"
 #include "fruit.h"
 
@@ -443,6 +442,14 @@ enum MissionId : uint8_t {
   MIS_COUNT
 };
 
+// The two sides, chosen at first boot. Values are what NVS stores ("side").
+enum : uint8_t { SIDE_LIGHT = 0, SIDE_DARK = 1 };
+#define ALIGN_MAX 100      // the alignment meter runs -ALIGN_MAX (Dark) .. ALIGN_MAX (Light)
+#define ALIGN_START 10     // where it starts, towards the side picked
+#define PART_NONE 0xFF     // no droid part fitted
+#define BRANCH_MAX 4       // most branches one fork can have
+#include "save.h"   // SAVE_SCHEMA, the "sgv" key
+
 enum PetMood : uint8_t { MOOD_HAPPY, MOOD_SAD, MOOD_EATING, MOOD_SLEEPING };
 
 // the individual's medals (bitmask)
@@ -477,6 +484,10 @@ static_assert(REGION_COUNT <= 16, "gRegionArt needs a bit per region");
 bool regionAvailable(uint8_t r);
 extern uint16_t gRegionOff;          // the regions switched off, a bit each (NVS "roff")
 bool regionHasPack(uint8_t r);       // its pack is on the card, switched on or not
+// THE answer for first boot, asked by its screens, its taps and Pet::chooseStarter():
+// a starter can be picked only if its sector is playable. With no sector playable at
+// all nothing is locked (nothing could be drawn anyway: the no-sprites path).
+bool starterPickable(int16_t dex);
 void setRegionOn(uint8_t r, bool on);
 
 // Which region a dex number belongs to, or REGION_ALL if somehow none. The
@@ -887,20 +898,9 @@ public:
   uint16_t tourGold = 0, tourSilver = 0, tourBronze = 0;
   uint32_t tourGoldDay = 0;
   struct TourPay { uint16_t coins; bool record; bool bonus; bool stone; };
-  // Mega Evolution (mega.h): stones earned from the Stadium, and the 24 h it lasts. megaDex is the
-  // species it was started on, so a different companion (a new egg, an evolution) is never Mega.
-  uint8_t megaStones = 0;       // kept, up to MEGA_STONE_MAX
-  uint8_t megaGoldDays = 0;     // first-gold days towards the next stone
-  uint16_t megaDex = 0;
-  uint32_t megaUntil = 0;       // epoch seconds, 0 = not Mega
-  uint8_t megaSeen[(DEX_COUNT + 7) / 8] = { 0 };   // species it has been Mega as (Pokedex mark)
-  bool megaEnded = false;       // set when the time ran out; the screen says so and clears it
-  bool megaActive() const { return !isEgg() && megaUntil && megaDex == speciesId && megaRunning(megaUntil, lastSeenEpoch); }
-  uint32_t megaLeft() const { return megaActive() ? megaRemaining(megaUntil, lastSeenEpoch) : 0; }
-  bool canMega() const { return !isEgg() && megaHas(speciesId) && megaStones > 0 && !megaActive() && ceremony == CER_NONE && !sleeping; }
-  bool megaWasSeen(int16_t dex) const { return dex >= 1 && dex <= DEX_COUNT && (megaSeen[(dex - 1) >> 3] >> ((dex - 1) & 7) & 1); }
-  bool startMega();             // spends a stone; false if it cannot (the screen checks the art first)
-  void endMega(bool animate);   // early (a new companion) or when the time is up
+  // Crystals from the Mine (mine.h): CRYSTAL_SHARDS shards make one, kept to CRYSTAL_MAX.
+  // Thread "Mechanics" gives them their use (kyber crystals for recruits).
+  uint8_t crystals = 0;
   bool canCompete() const;                                       // awake, healthy, at home, not tired
   TourPay tourFinish(uint8_t ev, uint8_t place, uint16_t mark);  // what an event pays, and what it costs
   uint8_t dozeStart = 21;      // the hour it may doze off with the light on: 21, 22, 23 or 0 (midnight)
@@ -921,7 +921,7 @@ public:
   uint8_t lastFishCoins = 0;
   uint8_t fishPaidLeft() const { return fishDay == today() ? (fishToday < FISH_PER_DAY ? FISH_PER_DAY - fishToday : 0) : FISH_PER_DAY; }
   FishResult fishCatch();              // a fish on the line, caught in time
-  // The Mine (mine.h): digs a day, Mega Stone shards, and a fossil waiting to hatch. fossilDex is
+  // The Mine (mine.h): digs a day, crystal shards, and a fossil waiting to hatch. fossilDex is
   // the species of the next fossil egg, from the moment it is found until it hatches.
   uint32_t mineDay = 0;
   uint8_t mineToday = 0, mineShards = 0;
@@ -1221,10 +1221,17 @@ public:
   // the user decides in a dialog; "keep/stay together" postpones and re-offers later
   bool wantFarewellButton() const { return canFarewellNow() && ageMinutes >= farDeclinedAge; }
   void declineFarewell() { farDeclinedAge = ageMinutes + 1440; } // re-offers within 1 day
-  // first game: the player picks a starter (Bulbasaur/Charmander/Squirtle)
+  // first game: the player picks a starter (side, class, then one of three)
   bool awaitingStarter() const { return starterPick; }
+  // First boot, in order: side, then class, then the starter (StarGotchi.ino).
+  void chooseSide(uint8_t s) {
+    setSide(s);
+    setAlignment(s == SIDE_DARK ? -ALIGN_START : ALIGN_START);
+  }
   void chooseStarter(int16_t dex) {
+    if (!starterPickable(dex)) return;   // its sector's pack is not on the card
     eggTarget = dex; starterPick = false;
+    region = regionOfDex(dex);           // playable: starterPickable() said so
     // its cycle starts from the pick, never from a day that was already running
     if (daily()) { dailyDay = lastSeenEpoch ? dailyFirstDay(lastSeenEpoch) : 0; dailyEvos = 0; }
     save();
@@ -1274,16 +1281,28 @@ public:
   // none is left in the tier) one whose line still has a missing evolution, then anything.
   int16_t eggRoll(uint8_t use, uint8_t tier) const;
   void recheckEgg();               // just before it cracks: a species that has become a repeat is rolled again
-  // Which of EEVEE's branches this player can actually be handed right now.
-  // THE single answer: evolve() picks from it and lineHasUnregistered() asks it
-  // whether the line is finished, and those two having their own opinions is how
-  // the branch stayed at 134-136 while five more Eeveelutions sat in the dex.
-  //
-  // Filtered by the sprite pack AND by whether the species has art at all --
-  // evolving into something that can only draw as a dex number is the same fault
-  // just removed from the gym rosters, and here it would be permanent. `out`
-  // must hold EEVEE_EVO_COUNT; returns how many were written.
-  uint8_t eeveeOptions(int16_t *out) const;
+  // Which branches of a fork (BRANCH_TBL in dex.h) this player can actually be handed
+  // right now. THE single answer: changeForm() picks from it and lineHasUnregistered()
+  // asks it whether the line is finished. Filtered by the sprite pack AND by whether
+  // the species has art at all. `out` must hold BRANCH_MAX; returns how many.
+  uint8_t branchOptions(int16_t from, int16_t *out) const;
+  // The branch a fork takes for THIS player: a recruit follows the alignment
+  // (>= 0 Light, < 0 Dark), a droid the part fitted (fittedPart), and with no part
+  // fitted one still missing from the Databank. 0 = `from` is not a fork.
+  int16_t branchPick(int16_t from) const;
+
+  // ---- side and alignment: PLAYER-wide, they outlive every companion ----
+  // The side picked at first boot, and the Light/Dark meter (-100 Dark .. +100 Light).
+  // Thread "Mechanics" adds what moves it; this is the store and its accessors.
+  uint8_t side() const { return playerSide; }            // SIDE_LIGHT / SIDE_DARK
+  int8_t alignment() const { return playerAlign; }
+  void setSide(uint8_t s) { playerSide = s == SIDE_DARK ? SIDE_DARK : SIDE_LIGHT; }
+  void setAlignment(int v) { playerAlign = (int8_t)(v < -ALIGN_MAX ? -ALIGN_MAX : v > ALIGN_MAX ? ALIGN_MAX : v); }
+  void addAlignment(int delta) { setAlignment((int)playerAlign + delta); }
+  bool alignedLight() const { return playerAlign >= 0; }
+  // The droid part fitted for the next upgrade (PART_NAMES in dex.h), 0xFF = none.
+  // Per companion: a new arrival starts with none.
+  uint8_t fittedPart = PART_NONE;
   uint8_t lowestStat() const { return min(min(fullness, joy), min(energy, hygiene)); }
   PetMood mood() const;
   // progress of the farewell/runaway ceremony, 0..1 (to animate it)
@@ -1390,7 +1409,7 @@ private:
   //
   //     Pet foe; foe.dbgHatchAs(dex, false);   // -> hatch() -> save()
   //
-  // Every Pet shares the one "tamapoke" NVS namespace, so that save() landed on
+  // Every Pet shares the one "stargotchi" NVS namespace, so that save() landed on
   // the PLAYER'S stored creature -- species, IVs, level, the lot -- and
   // registerSpecies() put the opponent in their Pokedex on the way past. The
   // live `pet` object in RAM was untouched, so nothing looked wrong until the
@@ -1415,6 +1434,8 @@ private:
   uint32_t needBeepMs = 0;
   uint32_t farDeclinedAge = 0;  // "stay together": do not offer farewell until this age
   bool starterPick = false;     // first game: waiting for the player to pick a starter
+  uint8_t playerSide = SIDE_LIGHT;   // NVS "side"
+  int8_t playerAlign = 0;            // NVS "algn", -ALIGN_MAX..ALIGN_MAX
   uint8_t evoPen = 0;           // levels added to this creature's evolution gate
   bool retirePending = false;   // an early retire is under way; newEgg() spends it
   uint8_t neglectTicks = 0;

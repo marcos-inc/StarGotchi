@@ -124,7 +124,7 @@ def main(manifest_name="manifest.json"):
 
     # The page shows these two straight from the manifest, so they must be right.
     root = os.path.join(WEB, "..")
-    ino = open(os.path.join(root, "TamaPoke.ino"), encoding="utf-8").read()
+    ino = open(os.path.join(root, "StarGotchi.ino"), encoding="utf-8").read()
     fw = re.search(r'#define FW_VERSION "([^"]+)"', ino).group(1)
     if manifest.get("version") != fw:
         print("\nFAIL: the manifest says %s, the firmware says %s" % (manifest.get("version"), fw))

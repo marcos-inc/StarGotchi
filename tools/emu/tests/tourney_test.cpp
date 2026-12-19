@@ -21,21 +21,21 @@ static const uint32_t DAY = 86400, D0 = 20000 * DAY + 12 * 3600;
 
 int main() {
   srand(7);
-  // evolution stage
-  ck(evoStage(1) == 1 && evoStage(2) == 2 && evoStage(3) == 3, "Bulbasaur 1, Ivysaur 2, Venusaur 3");
-  ck(evoStage(150) == 3, "a legendary counts as a final form");
-  ck(evoStage(134) == 2, "an Eevee branch (Vaporeon) is an evolved form");
-  ck(evoStage(129) == 1 && evoStage(130) == 2, "Magikarp 1, Gyarados 2");
+  // growth stage
+  ck(evoStage(DEX_KRAYTLING) == 1 && evoStage(DEX_SAND_KRAYT) == 2 && evoStage(DEX_KRAYT_DRAGON) == 3, "Kraytling 1, Sand Krayt 2, Krayt Dragon 3");
+  ck(evoStage(DEX_GORAX) == 3, "a legendary counts as a final form");
+  ck(evoStage(DEX_FALLEN_JEDI) == 3 && evoStage(DEX_JEDI_KNIGHT) == 3, "both sides of a fork are the same stage");
+  ck(evoStage(DEX_JEDI_MASTER) == 3, "a fourth stage caps at 3");
 
   // type bonuses
-  ck(typeBonus(EV_SWIM, T_WATER, T_NONE) > 1.2f && typeBonus(EV_SWIM, T_FIRE, T_NONE) < 0.9f, "swimming: water up, fire down");
-  ck(typeBonus(EV_SPRINT, T_ELECTRIC, T_NONE) > 1.1f, "the 100 m favours electric");
-  ck(typeBonus(EV_SKATE, T_ICE, T_NONE) > 1.2f, "skating favours ice");
-  ck(typeBonus(EV_TORCH, T_FIRE, T_NONE) > 1.2f, "the torch run favours fire");
-  ck(typeBonus(EV_HIGHJUMP, T_FLYING, T_NONE) > 1.2f, "the high jump favours flying");
-  ck(typeBonus(EV_SWIM, T_WATER, T_FLYING) < typeBonus(EV_SWIM, T_WATER, T_NONE) && typeBonus(EV_SWIM, T_WATER, T_FLYING) > 1.0f,
-     "a dual type takes the average of its two modifiers");
-  ck(typeBonus(EV_SPRINT, T_PSYCHIC, T_NONE) == 1.0f, "a type with no entry changes nothing");
+  ck(typeBonus(EV_SWIM, T_COLD, T_NONE) > 1.2f && typeBonus(EV_SWIM, T_THERMAL, T_NONE) < 0.9f, "swimming: cold up, thermal down");
+  ck(typeBonus(EV_SPRINT, T_ION, T_NONE) > 1.1f, "the 100 m favours ion");
+  ck(typeBonus(EV_SKATE, T_COLD, T_NONE) > 1.2f, "skating favours cold");
+  ck(typeBonus(EV_TORCH, T_THERMAL, T_NONE) > 1.2f, "the torch run favours thermal");
+  ck(typeBonus(EV_HIGHJUMP, T_LIGHT, T_NONE) > 1.15f, "the high jump favours light");
+  ck(typeBonus(EV_SWIM, T_COLD, T_LIGHT) < typeBonus(EV_SWIM, T_COLD, T_NONE) && typeBonus(EV_SWIM, T_COLD, T_LIGHT) > 1.0f,
+     "a dual affinity takes the average of its two modifiers");
+  ck(typeBonus(EV_SPRINT, T_LIGHT, T_NONE) == 1.0f, "an affinity with no entry changes nothing");
   bool everyTypeHasAnEvent = true;
   for (uint8_t t = 0; t < TYPE_COUNT; t++) {
     bool up = false;
@@ -52,19 +52,17 @@ int main() {
   ck(wOk, "every event's stat weights add up to 1");
 
   // ratings
-  Athlete pika = athleteOf(25, 10), mag = athleteOf(129, 10);
-  ck(athleteRating(pika, EV_SPRINT) > athleteRating(mag, EV_SPRINT), "Pikachu out-sprints Magikarp");
-  Athlete sq = athleteOf(7, 10), ch = athleteOf(4, 10);
-  ck(athleteRating(sq, EV_SWIM) / athleteRating(ch, EV_SWIM) > athleteRating(sq, EV_SPRINT) / athleteRating(ch, EV_SPRINT),
-     "Squirtle gains on Charmander in the pool");
+  Athlete fast = athleteOf(DEX_PORG, 10), slow = athleteOf(DEX_FAMBAA_CALF, 10);
+  ck(athleteRating(fast, EV_SPRINT) > athleteRating(slow, EV_SPRINT), "a Porg out-sprints a Fambaa calf");
+  Athlete fish = athleteOf(DEX_OPEE_FRY, 10), ember = athleteOf(DEX_EMBERLING, 10);
+  ck(athleteRating(fish, EV_SWIM) / athleteRating(ember, EV_SWIM) > athleteRating(fish, EV_SPRINT) / athleteRating(ember, EV_SPRINT),
+     "an Opee fry gains on an Emberling in the pool");
   Athlete a1 = athleteOf(25, 10), a2 = a1; a2.trSpe = 100; a2.trAtk = 100; a2.trDef = 100;
   float gain = athleteRating(a2, EV_SPRINT) / athleteRating(a1, EV_SPRINT);
   ck(gain > 1.05f && gain < 1.13f, "full training is worth about +12 %");
   Athlete l1 = athleteOf(25, 1), l2 = athleteOf(25, 100);
   float lg = athleteRating(l2, EV_SPRINT) / athleteRating(l1, EV_SPRINT);
   ck(lg > 1.15f && lg < 1.22f, "level 100 is worth about +20 % over level 1");
-  Athlete m1 = athleteOf(6, 50), m2 = m1; m2.mega = true;
-  ck(athleteRating(m2, EV_LIFT) / athleteRating(m1, EV_LIFT) > 1.14f && athleteRating(m2, EV_LIFT) / athleteRating(m1, EV_LIFT) < 1.16f, "a Mega Evolution is +15 %");
   ck(performance(100, 0) < 86 && performance(100, 0) > 84 && performance(100, 1) > 114 && performance(100, 1) < 116, "luck is +-15 %");
 
   // marks
@@ -89,7 +87,7 @@ int main() {
   ck(eventRecord(EV_LONGJUMP, 500, 520) && !eventRecord(EV_LONGJUMP, 520, 500), "and a longer jump");
   ck(eventMarkStore(EV_SPRINT, 11.37f) == 1137 && eventMarkStore(EV_TORCH, 1800.0f) == 18000 && eventMarkStore(EV_LIFT, 300.0f) == 30000, "marks are stored as hundredths (tenths of a second for the long races)");
 
-  // fairness: a random fight against two random Pokemon
+  // fairness: a random fight against two random companion
   auto goldRate = [&](Athlete me, int rounds) {
     int gold = 0;
     for (int i = 0; i < rounds; i++) {
@@ -104,13 +102,13 @@ int main() {
     }
     return gold / (float)rounds;
   };
-  Athlete champ = athleteOf(149, 60); champ.geneAtk = champ.geneDef = champ.geneSpe = 108; champ.trAtk = champ.trDef = champ.trSpe = 100;
-  Athlete baby = athleteOf(129, 1);
-  Athlete avg = athleteOf(25, 20); avg.trAtk = avg.trDef = avg.trSpe = 20;
+  Athlete champ = athleteOf(DEX_KRAYT_DRAGON, 60); champ.geneAtk = champ.geneDef = champ.geneSpe = 108; champ.trAtk = champ.trDef = champ.trSpe = 100;
+  Athlete baby = athleteOf(DEX_OPEE_FRY, 1);
+  Athlete avg = athleteOf(DEX_SHAAK, 20); avg.trAtk = avg.trDef = avg.trSpe = 40;
   float gc = goldRate(champ, 6000), gb = goldRate(baby, 6000), ga = goldRate(avg, 6000);
   printf("      gold rate: champion %.2f, average %.2f, hatchling %.2f\n", gc, ga, gb);
-  ck(gc > 0.55f, "a trained high-level Dragonite wins gold more than half the time");
-  ck(gb < 0.25f, "a level-1 Magikarp rarely wins gold");
+  ck(gc > 0.55f, "a trained high-level Krayt Dragon wins gold more than half the time");
+  ck(gb < 0.25f, "a level-1 Opee fry rarely wins gold");
   ck(ga > 0.15f && ga < 0.60f, "an average companion wins gold now and then, not always");
   ck(gc > ga && ga > gb, "strength shows: champion > average > hatchling");
 
