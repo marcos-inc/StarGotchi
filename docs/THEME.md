@@ -454,11 +454,11 @@ Patrol, Kessel, supply run, hyperspace route and pens/workshop are thread 6's.
 | school | **ARCHIVES** (Light) / **ACADEMY** (Dark) | the quiz is NAV MATH |
 | lake fishing | **NABOO LAKE** | catches: a rusty droid part, a gungan shell, a glow pearl |
 | kitchen | **GALLEY** | |
-| beach | **SCARIF BEACH** | a sand bunker instead of a castle |
-| library | **HOLO LIBRARY** | holocrons |
-| music hall | **CANTINA BAND** | |
-| contest | **SENATE GALA** | honours instead of ribbons |
-| arcade | **HOLO-ARCADE** | |
+| beach | **SCARIF** (the beach) | a sand bunker instead of a castle |
+| library | **HOLOCRONS** | the holo library |
+| music hall | **CANTINA** | the band plays here |
+| contest | **GALA** | the Senate gala; honours instead of ribbons |
+| arcade | **ARCADE** | holo-games; short names fit the map tiles |
 | jobs | **JOB BOARD** | cantina shift, droid repair, cargo run |
 | mail | **MESSAGES** | a quartermaster, a Jawa trader, a moisture farmer, an astromech, an old mentor, a squadmate |
 | room | **QUARTERS** | |

@@ -124,9 +124,9 @@ use the TamaPoke words until the manual is rewritten). Full tables: [THEME.md](T
 
 - **Places:** the park is the LANDING PAD, the shop the JAWA SHOP (its capsule machine the
   **Jawa grab bag**), the garden the HOMESTEAD (a moisture farm), the school the ARCHIVES (Light) or the
-  ACADEMY (Dark), the lake NABOO LAKE, the kitchen the GALLEY, the beach SCARIF BEACH, the
-  library the HOLO LIBRARY, the music hall the CANTINA BAND, the contest the SENATE GALA, the
-  arcade the HOLO-ARCADE, the jobs the JOB BOARD (cantina shift, droid repair, cargo run), the
+  ACADEMY (Dark), the lake NABOO LAKE, the kitchen the GALLEY, the beach SCARIF, the
+  library the HOLOCRONS, the music hall the CANTINA, the contest the GALA (at the Senate), the
+  arcade the ARCADE, the jobs the JOB BOARD (cantina shift, droid repair, cargo run), the
   mail MESSAGES, the room your QUARTERS, the diary the LOGBOOK, the piggy bank SAVINGS.
 - **Gear:** the 22 hats and 12 accessories are helmets, hoods, goggles, vests, cloaks and
   packs, at the same prices. **Side-only gear:** the Jedi hood, Jedi robe, rebel vest and hero
