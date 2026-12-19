@@ -19,6 +19,15 @@ affinity, "move" as ability, "shiny" as rare paint, "Pokedex" as Databank.
   96 companions, branches, abilities, learnsets, first-boot starters. Regenerate
   with `gen_dex.py`, `gen_moves.py`, `gen_ladders.py`, `gen_habitats.py` and
   `gen_theme_tables.py`. Nothing is fetched from PokeAPI any more.
+- **Boss ladders come from `tools/sw_ladders.py`** (hand-authored: one ladder per
+  sector PER SIDE, 13 rows each) through `tools/gen_ladders.py` -> `trainers.h`
+  (`LADDERS[side][sector]`). The firmware reads them only through `TRAINER_SETS`,
+  which picks `pet.side()`; never index `LADDERS` by hand. `gen_ladders.py --check`
+  (run by `run.sh`) enforces the camps, specialty, grow levels and "no placeholder
+  lead"; `roster_test` checks the generated data. Insignia are drawn by
+  `tools/gen_insignia.py` -> `insignia.h` (4 bpp, a set per side). The TamaPoke-era
+  `verify_rosters.py`, `badges.h` and the badge generators are gone: history below
+  that mentions them is history.
 - **Sprites come from `tools/sprites_sw/build.py`** (code-drawn, TPK2 format, all
   12 actions + rare paint; `--pack` writes thumbs.bin and the seven
   `web/sprites-<sector>.pak`). A species without its own `species/<slug>.py` gets a
@@ -50,7 +59,7 @@ affinity, "move" as ability, "shiny" as rare paint, "Pokedex" as Databank.
 | `audio.cpp/.h` | ES8311 codec over I2S |
 | `rtcbat.cpp/.h` | PCF85063 RTC + AXP2101 battery/PMU/PWR button |
 | `sdmon.cpp/.h` | SD sprite streaming (`PmdMon`, `SdThumbs`) + USB `PUT` file transfer |
-| `battle.cpp/.h`, `trainers.h`, `backs.h` | Turn-based battle engine, the gym/Elite 4 rosters, the 12 battle backdrops (day/night x six biomes) |
+| `battle.cpp/.h`, `trainers.h`, `insignia.h`, `backs.h` | Turn-based battle engine, the boss ladders per sector and side (GENERATED), the insignia (GENERATED), the 12 battle backdrops |
 | `link.cpp/.h`, `linknow.cpp/.h` | LAN battle: the protocol state machine, and the ESP-NOW transport under it. `linkNowBeginRaw()` lends the radio to any other user (the playdate) |
 | `visit.cpp/.h` | Playdate: two balls as one 932 px stage. Each ball owns its own creature, the left one owns the toy ball; full snapshots at 10 Hz, so a lost frame costs nothing. No hardware dependency; `visit_test` runs two of them over a lossy fake radio. The emulator answers with a fake friend (EEVEE) |
 | `save.cpp/.h` | Key-driven NVS export/import (`EXPORT` / `IMPORT`) |
