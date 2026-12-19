@@ -30,11 +30,13 @@ static StrId fromGroup(uint8_t g, uint32_t (*rnd)(uint32_t)) {
 
 StrId talkPick(const TalkCtx &c, uint32_t (*rnd)(uint32_t)) {
   // something it needs comes first, as it always did
-  if (c.sick) return fromGroup(TG_SICK, rnd);
+  // a droid says its needs its own way, half the time (the plain lines still fit it)
+  auto need = [&](uint8_t g, uint8_t droidG) { return fromGroup(c.droid && rnd(2) == 0 ? droidG : g, rnd); };
+  if (c.sick) return need(TG_SICK, TG_DROID_SICK);
   if (c.lonely) return fromGroup(TG_LONELY, rnd);
-  if (c.hungry) return fromGroup(TG_HUNGRY, rnd);
-  if (c.dirty) return fromGroup(TG_DIRTY, rnd);
-  if (c.sleepy) return fromGroup(TG_SLEEPY, rnd);
+  if (c.hungry) return need(TG_HUNGRY, TG_DROID_HUNGRY);
+  if (c.dirty) return need(TG_DIRTY, TG_DROID_DIRTY);
+  if (c.sleepy) return need(TG_SLEEPY, TG_DROID_SLEEPY);
   if (c.bored) return fromGroup(TG_BORED, rnd);
   // otherwise whatever fits the moment; things to go and do count double
   uint8_t cand[32], n = 0;
@@ -64,6 +66,8 @@ StrId talkPick(const TalkCtx &c, uint32_t (*rnd)(uint32_t)) {
   if (c.event == EVENT_WINTER) add(TG_WINTER, 2);
   if (c.event == EVENT_EASTER) add(TG_EASTER, 2);
   if (c.event == EVENT_SUMMER) add(TG_SUMMER, 2);
+  if (c.event == EVENT_MAY4) add(TG_MAY4, 3);
+  add(c.side == SIDE_DARK ? TG_DARK : TG_LIGHT, 1);   // the side it fights for
   if (c.bondHigh) add(TG_BOND, 1);
   if (c.evolve) add(TG_EVOLVE, 2);
   add(TG_HAPPY, 2);

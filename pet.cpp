@@ -2173,7 +2173,7 @@ uint16_t Pet::hatPrice(uint8_t h) {
 }
 
 bool Pet::buyHat(uint8_t h) {
-  if (h >= HAT_SHOP_COUNT || ownsHat(h)) return false;
+  if (h >= HAT_SHOP_COUNT || ownsHat(h) || !hatAllowed(h)) return false;
   if (!spendCoins(hatPrice(h))) return false;
   noteBought();
   hatsOwned |= 1UL << h;
@@ -2506,7 +2506,7 @@ CapsuleResult Pet::spinCapsule(bool paid) {
   CapsuleResult res;
   if (r < 10) {                                          // the rare one: a hat or decoration not owned yet
     uint8_t free[HAT_COUNT + DEC_COUNT], n = 0;
-    for (uint8_t h = 0; h < HAT_SHOP_COUNT; h++) if (!ownsHat(h)) free[n++] = h;
+    for (uint8_t h = 0; h < HAT_SHOP_COUNT; h++) if (!ownsHat(h) && hatAllowed(h)) free[n++] = h;   // never the other side's gear
     for (uint8_t d = 0; d < DEC_SHOP_COUNT; d++) if (!ownsDecor(d)) free[n++] = 100 + d;
     if (n) {
       uint8_t pick = free[random(n)];
@@ -2615,7 +2615,7 @@ uint16_t Pet::accPrice(uint8_t a) {
 }
 
 bool Pet::buyAcc(uint8_t a) {
-  if (a >= ACC_COUNT || ownsAcc(a)) return false;
+  if (a >= ACC_COUNT || ownsAcc(a) || !accAllowed(a)) return false;
   if (!spendCoins(accPrice(a))) return false;
   noteBought();
   accOwned |= 1 << a;
@@ -2633,11 +2633,11 @@ void Pet::wearAcc(uint8_t a) {
 
 const OutfitSet &Pet::outfitSet(uint8_t i) {
   static const OutfitSet S_[OUTFIT_SETS] = {
-    { HAT_PIRATE, ACC_BANDANA, ACC_MONOCLE },      // pirate
-    { 255, ACC_CAPE, ACC_STARGLASSES },            // superhero
-    { HAT_WREATH, ACC_WINGS, ACC_HEARTGLASSES },   // angel
-    { HAT_WITCH, ACC_BATWINGS, ACC_SUNGLASSES },   // spooky
-    { HAT_CHEF, ACC_BOWTIE, 255 },                 // chef
+    { HAT_PIRATE, ACC_BANDANA, ACC_MONOCLE },      // smuggler: hat, bandolier, target scope
+    { HAT_WREATH, ACC_CAPE, 255 },                 // Jedi: hood and robe (Light)
+    { HAT_WITCH, ACC_WINGS, ACC_HEARTGLASSES },    // Sith: hood, cloak and mask (Dark)
+    { HAT_HELMET, ACC_BOWTIE, ACC_SUNGLASSES },    // rebel pilot: helmet, vest, goggles
+    { HAT_CHEF, ACC_SCARF, 255 },                  // cantina cook
   };
   return S_[i % OUTFIT_SETS];
 }
@@ -3017,6 +3017,7 @@ EventId Pet::eventToday() const {
   if (!t) return EVENT_NONE;
   int y, m, d;
   civilDate(t, y, m, d);
+  if (m == 5 && d == 4) return EVENT_MAY4;                 // May the 4th: one day only
   if (m == 7) return EVENT_SUMMER;
   if (m == 10 && d >= 24) return EVENT_HALLOWEEN;
   if ((m == 12 && d >= 20) || (m == 1 && d <= 6)) return EVENT_WINTER;
@@ -3085,7 +3086,7 @@ bool Pet::questNote(uint8_t kind) {
   joy = clamp100(joy + 3);
   if (questStep >= QUEST_STEPS) {               // the end of the story: a hat not owned yet, or coins
     uint8_t free[HAT_COUNT], n = 0;
-    for (uint8_t h = 0; h < HAT_SHOP_COUNT; h++) if (!ownsHat(h)) free[n++] = h;
+    for (uint8_t h = 0; h < HAT_SHOP_COUNT; h++) if (!ownsHat(h) && hatAllowed(h)) free[n++] = h;   // never the other side's gear
     if (n) hatsOwned |= 1UL << free[random(n)];
     else earnCoins(QUEST_COINS, false);
     earnCoins(10, false);
@@ -3451,6 +3452,7 @@ GiftKind Pet::holidayToday() const {
   if (m == 12 && d >= 24 && d <= 26) return GIFT_CHRISTMAS;
   if (m == 1 && d == 1) return GIFT_NEWYEAR;
   if (m == 2 && d == 14) return GIFT_VALENTINE;
+  if (m == 5 && d == 4) return GIFT_MAY4;
   return GIFT_NONE;
 }
 
@@ -3465,6 +3467,7 @@ GiftKind Pet::claimHolidayGift() {
     case GIFT_CHRISTMAS: if (!ownsHat(HAT_SANTA)) hatsOwned |= 1UL << HAT_SANTA; else earnCoins(20, false); break;
     case GIFT_NEWYEAR:   if (!ownsHat(HAT_PARTY)) hatsOwned |= 1UL << HAT_PARTY; else earnCoins(20, false); break;
     case GIFT_VALENTINE: if (!ownsDecor(DEC_FLOWERS)) decorOwned |= 1 << DEC_FLOWERS; else earnCoins(20, false); break;
+    case GIFT_MAY4:      if (!ownsDecor(DEC_SABER)) decorOwned |= 1 << DEC_SABER; else earnCoins(20, false); break;
     default: break;
   }
   save();

@@ -21,6 +21,8 @@ struct TalkCtx {
   uint8_t event = 0;           // an EventId (pet.h)
   bool bondHigh = false, evolve = false;
   uint8_t joy = 80;
+  uint8_t side = 0;            // SIDE_LIGHT / SIDE_DARK: a little side chatter (thread 9)
+  bool droid = false;          // a droid says its needs its own way (power, oil, sleep mode)
 };
 
 #define TALK_RECENT 6          // none of the last this-many lines comes back

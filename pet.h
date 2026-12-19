@@ -179,6 +179,7 @@ enum DecorId : uint8_t {
   DEC_BALL = 0, DEC_PLUSH, DEC_DUCK, DEC_BLOCKS, DEC_DRUM, DEC_KITE,
   DEC_PLANT, DEC_FLOWERS, DEC_LAMP, DEC_BED, DEC_GIFT, DEC_PUMPKIN,
   DEC_CABINET,                    // an arcade prize (phase 26)
+  DEC_SABER,                      // the May the 4th gift (thread 9): a saber hilt on a stand
   DEC_COUNT
 };
 #define DEC_SHOP_COUNT DEC_CABINET
@@ -218,7 +219,9 @@ enum ParkResult : uint8_t { PARK_TIRED = 0, PARK_COINS, PARK_BERRY, PARK_FRIEND,
 enum CenterResult : uint8_t { CENTER_FREE = 0, CENTER_PAID, CENTER_NO_COINS, CENTER_HP_ONLY };
 // Seasonal gifts, by the RTC date. GIFT_NONE when today is no holiday or the
 // gift was already handed out today.
-enum GiftKind : uint8_t { GIFT_NONE = 0, GIFT_HALLOWEEN, GIFT_CHRISTMAS, GIFT_NEWYEAR, GIFT_VALENTINE };
+// GIFT_CHRISTMAS is Life Day, GIFT_HALLOWEEN the Night of the Sith, GIFT_NEWYEAR the Galactic
+// New Year, GIFT_VALENTINE a holo-card, GIFT_MAY4 May the 4th (thread 9).
+enum GiftKind : uint8_t { GIFT_NONE = 0, GIFT_HALLOWEEN, GIFT_CHRISTMAS, GIFT_NEWYEAR, GIFT_VALENTINE, GIFT_MAY4 };
 
 // The capsule machine in the store: a surprise for coins. What comes out is
 // worth about the price on average (see coins_test), with a small chance of
@@ -311,7 +314,9 @@ enum Personality : uint8_t { PERS_PLAYFUL = 0, PERS_LAZY, PERS_HUNGRY, PERS_SHY,
 #define LONELY_SECS (3UL * 3600)          // awake and nobody cared for it this long
 #define BIRTHDAY_DAYS 30                  // a party every month of its life
 // Seasonal events by the date (besides the one-day holiday gifts).
-enum EventId : uint8_t { EVENT_NONE = 0, EVENT_EASTER, EVENT_SUMMER, EVENT_HALLOWEEN, EVENT_WINTER };
+// Easter week is the Jawa scavenger hunt, July Scarif summer, Halloween the Night of the
+// Sith, winter Life Day. EVENT_MAY4 is 4 May only (thread 9). Append only.
+enum EventId : uint8_t { EVENT_NONE = 0, EVENT_EASTER, EVENT_SUMMER, EVENT_HALLOWEEN, EVENT_WINTER, EVENT_MAY4 };
 // Story quests (phase 19, 12 stories since phase 31): one a week, four steps,
 // each on a later day than the last.
 enum QuestKind : uint8_t { QK_PARK = 0, QK_BEACH, QK_READ, QK_FISH, QK_COOK, QK_MEAL, QK_ADV, QK_CENTER, QK_BATH, QK_SONG, QK_GAME, QK_STUDY,
@@ -447,6 +452,18 @@ enum : uint8_t { SIDE_LIGHT = 0, SIDE_DARK = 1 };
 #define ALIGN_MAX 100      // the alignment meter runs -ALIGN_MAX (Dark) .. ALIGN_MAX (Light)
 #define ALIGN_START 10     // where it starts, towards the side picked
 #define PART_NONE 0xFF     // no droid part fitted
+// Which side may buy a piece of gear (thread 9). GEAR_ANY: anybody.
+#define GEAR_ANY 0xFF
+static inline uint8_t hatSide(uint8_t h) {
+  return h == HAT_WREATH ? SIDE_LIGHT                     // the Jedi hood
+       : (h == HAT_WITCH || h == HAT_GRAD) ? SIDE_DARK    // the Sith hood, the Imperial cap
+       : GEAR_ANY;
+}
+static inline uint8_t accSide(uint8_t a) {
+  return (a == ACC_CAPE || a == ACC_BOWTIE || a == ACC_MEDAL) ? SIDE_LIGHT   // Jedi robe, rebel vest, hero medal
+       : (a == ACC_WINGS || a == ACC_HEARTGLASSES) ? SIDE_DARK               // Sith cloak, Sith mask
+       : GEAR_ANY;
+}
 #define BRANCH_MAX 4       // most branches one fork can have
 #include "save.h"   // SAVE_SCHEMA, the "sgv" key
 
@@ -1300,6 +1317,12 @@ public:
   void setAlignment(int v) { playerAlign = (int8_t)(v < -ALIGN_MAX ? -ALIGN_MAX : v > ALIGN_MAX ? ALIGN_MAX : v); }
   void addAlignment(int delta) { setAlignment((int)playerAlign + delta); }
   bool alignedLight() const { return playerAlign >= 0; }
+  // Side-only gear (thread 9): a GEAR_ANY piece is for everybody, a side's piece is
+  // sold (and drawn from the grab bag) only while the alignment leans that way.
+  // Owning one is never taken away: it stays wearable if the meter drifts later.
+  bool gearAllowed(uint8_t gearSide) const { return gearSide == GEAR_ANY || (gearSide == SIDE_LIGHT) == alignedLight(); }
+  bool hatAllowed(uint8_t h) const { return gearAllowed(hatSide(h)); }
+  bool accAllowed(uint8_t a) const { return gearAllowed(accSide(a)); }
   // The droid part fitted for the next upgrade (PART_NAMES in dex.h), 0xFF = none.
   // Per companion: a new arrival starts with none.
   uint8_t fittedPart = PART_NONE;

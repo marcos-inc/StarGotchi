@@ -20,7 +20,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "SCORE: %u", "So much fun!", "+happiness",
     "SET TIME", "HOUR", "MIN", "swipe up: cancel", 
     "MEDAL!", "AWESOME!", "%u DAY STREAK!",
-    "STREAK %u  best %u", "BOND", "BERRY ???", "RED BERRY", "BLUE BERRY", "GREEN BERRY",
+    "STREAK %u  best %u", "BOND", "FRUIT ???", "MEILOORUN", "JOGAN FRUIT", "MUJA FRUIT",
     "%s   AGE %lud", "tap name: rename",
     "BATTLE", "ATK", "DEF", "SPD", "WGT", "TRAIN STRENGTH",
     "MEDALS %d/%d", "tap: back",
@@ -52,35 +52,35 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // Fun Pack
     "PUNCH BAG", "REACTION", "BALL GAME", "FUN",
     // coins and daily missions
-    "CREDITS", "TODAY'S MISSIONS", "Feed it %u times", "Its favourite berry", "Play %u minigames", "Walk %u steps", "Give it a bath", "Pet it %u times", "A strength game", "A speed game", "A defence game", "Score %u points", "From play today: %u/%u", "All of them: +%u extra", "HOW TO EARN", "Play and care", "+%u per 1000 steps", "First care of the day +%u", "Each mission +%u", "New insignia +%u", "Bedtime, light off +%u", "The shop is coming soon!",
+    "CREDITS", "TODAY'S MISSIONS", "Share %u meals together", "Its favourite fruit", "Train together: %u games", "Base patrol: %u steps", "Clean up after the mission", "Show it kindness %u times", "A strength drill", "A speed drill", "A shield drill", "Score %u points", "From play today: %u/%u", "All of them: +%u extra", "HOW TO EARN", "Play and care", "+%u per 1000 steps", "First care of the day +%u", "Each mission +%u", "New insignia +%u", "Bedtime, light off +%u", "The Jawas are on their way!",
     // shop, bag and hats
-    "SHOP", "BAG", "HATS", "CAP", "BOW", "FLOWER", "BEANIE", "PARTY HAT", "STRAW HAT", "WITCH HAT", "SANTA HAT", "TOP HAT", "CROWN", "BUY", "NO", "OWNED", "Not enough credits", "Bought!", "WEARING", "TAKE HAT OFF", "MOVE HAT", "Nothing here yet", "DONE",
+    "JAWA SHOP", "INVENTORY", "HELMETS", "REBEL CAP", "SIDE BUNS", "EWOK HOOD", "PARKA HOOD", "FESTIVAL HAT", "FARMER HAT", "SITH HOOD", "LIFE DAY HOOD", "CANTINA HAT", "NABOO CROWN", "BUY", "NO", "OWNED", "Not enough credits", "Bought!", "WEARING", "HELMET OFF", "MOVE HELMET", "Nothing here yet", "DONE",
     // toys and decorations
-    "TOYS", "DECORATION", "OUT", "BEACH BALL", "PLUSH", "RUBBER DUCK", "BLOCKS", "DRUM", "KITE", "PLANT", "FLOWERS", "LAMP", "BED", "GIFT", "PUMPKIN",
+    "TOYS", "DECOR", "OUT", "BALL DROID", "LOTH-CAT TOY", "PORG FLOAT", "HOLO BLOCKS", "EWOK DRUM", "TOY FIGHTER", "ENDOR FERN", "NABOO FLOWERS", "GLOW LAMP", "BUNK", "SUPPLY CRATE", "SITH LANTERN",
     // foods
-    "FOOD", "MEALS", "SWEETS", "DRINKS", "MEDICINE", "SANDWICH", "CURRY", "SOUP", "RICE BALL", "CAKE", "COOKIE", "ICE CREAM", "MILK", "JUICE", "None left: try the shop", "x%u",
+    "FOOD", "MEALS", "SWEETS", "DRINKS", "MEDICINE", "RATION BAR", "BANTHA STEAK", "GUNGAN SOUP", "PORTION LOAF", "JOGAN CAKE", "PORG COOKIE", "HOTH SORBET", "BLUE MILK", "GREEN MILK", "None left: try the Jawas", "x%u",
     // bath and sleep menus
     "BATH", "QUICK WASH", "BUBBLE BATH", "SCRUB", "BRUSH", "Rub the dirt off!", "Squeaky clean!", "You need soap", "Buy a brush first", "SLEEP", "BEDTIME", "30 MIN NAP", "LULLABY", "CARE", "SOAP", "BRUSH",
     // places, garden, seasonal gifts
-    "GO OUT", "PARK", "MEDBAY", "GARDEN", "WALK", "GO IN", "BACK", "HEAL", "Free today", "Good as new!", "It found %u credits!", "It found a berry!", "A wild %s says hi!", "What a nice walk", "Too tired", "PLANT", "HARVEST", "Buy some seeds", "Growing... %u%%", "SEED", "You picked: %s", "A Halloween gift!", "A Christmas gift!", "Happy New Year!", "A Valentine gift!",
+    "TRAVEL", "LANDING PAD", "MEDBAY", "HOMESTEAD", "WALK", "GO IN", "BACK", "HEAL", "Free today", "Good as new!", "It found %u credits!", "It found a fruit!", "A wild %s says hi!", "Ships everywhere! A nice walk", "Too tired", "PLANT", "HARVEST", "Buy some seeds", "Growing... %u%%", "SEED", "You picked: %s", "Night of the Sith: a gift!", "Happy Life Day! A gift", "Happy Galactic New Year!", "A holo-card for you!",
     // capsules, scenery, trophies, teeth, school, quiz, parents, talk
-    "SCENERY", "MEADOW", "BEACH", "FOREST", "VOLCANO", "MOUNTAIN", "SNOW", "GRAVEYARD", "TROPHIES", "New trophy! +10", "100 meals", "50 games", "30 baths", "25 walks", "5 harvests", "1000 credits", "5 hats", "6 decorations", "7-day streak", "Level 20", "10 study times", "14 brushings", "Perfect quiz", "10 capsules", "CAPSULE", "%u left today", "You got: %s!", "2 soaps!", "2 seeds!", "%u credits!", "Come back tomorrow", "BRUSH TEETH", "Sparkly teeth!", "Already brushed twice today", "Tap to brush", "SCHOOL", "STUDY", "MATH", "How long?", "%u min", "Studying...", "Great work! +%u", "Great work!", "STOP", "%u out of 10!", "PARENTS", "Bedtime", "Games a day", "OFF", "Tap to change", "It's bedtime", "Enough games for today", "I'm hungry!", "I need a bath", "I'm sleepy...", "I don't feel well...", "Let's play!", "It's raining!", "It's snowing!", "The garden is ready!", "I love you!", "What a great day!", "Shall we study?",
+    "SCENERY", "MEADOW", "BEACH", "FOREST", "VOLCANO", "MOUNTAIN", "SNOW", "GRAVEYARD", "TROPHIES", "New trophy! +10", "100 meals", "50 games", "30 baths", "25 walks", "5 harvests", "1000 credits", "5 gear pieces", "6 decorations", "7-day streak", "Level 20", "10 lessons", "14 brushings", "Perfect quiz", "10 grab bags", "GRAB BAG", "%u left today", "You got: %s!", "2 soaps!", "2 seeds!", "%u credits!", "Come back tomorrow", "BRUSH TEETH", "Sparkly teeth!", "Already brushed twice today", "Tap to brush", "ARCHIVES", "STUDY", "NAV MATH", "How long?", "%u min", "Studying...", "Great work! +%u", "Great work!", "STOP", "%u out of 10!", "PARENTS", "Bedtime", "Games a day", "OFF", "Tap to change", "It's bedtime", "Enough games for today", "I'm hungry!", "I need a wash", "I'm sleepy...", "I don't feel well...", "Let's train!", "It's raining!", "It's snowing! Like Hoth!", "The farm crop is ready!", "You're my favourite pilot!", "What a great day!", "Shall we hit the archives?",
     // adventures, lake, kitchen, chores, piggy bank, diary, alarm
-    "BERRY PIE", "STEW", "PARFAIT", "LAKE", "ADVENTURE", "KITCHEN", "FISH", "Waiting...", "A bite! Tap now!", "Too soon...", "It got away...", "You caught: %s", "an old boot", "a shell", "a pearl", "Prizes left today: %u", "Just for fun now", "FOREST PATH", "SUNNY BEACH", "MOUNTAIN TRAIL", "VOLCANO CAVE", "OPEN", "%u steps to go", "A chest! %u credits", "It found: %s", "Route complete! +10", "Walk with the ball!", "Missing ingredients", "Tap to stir!", "Ready: %s!", "CHORES", "PIGGY BANK", "DIARY", "Make the bed", "Do homework", "Tidy the room", "Help at home", "Read a little", "Brush my teeth", "Thank you! +4", "Saved", "TAKE OUT", "+%u in %u days", "Save and earn interest every week", "Today", "Yesterday", "Ate %u times", "Played %u games", "Had %u baths", "Went for %u walks", "Went fishing %u times", "Studied %u times", "You did %u chores", "Earned %u credits", "We cooked together", "We went on an adventure", "Won a trophy!", "A rare capsule!", "A quiet day", "ALARM", "ON", "Good morning!", "Tap to stop", "Time for bed!", "20 fish", "First route", "MEDBAY",
+    "MUJA PIE", "MANDO STEW", "STAR PARFAIT", "NABOO LAKE", "ADVENTURE", "GALLEY", "FISH", "Waiting...", "A bite! Tap now!", "Too soon...", "It got away...", "You caught: %s", "a rusty droid part", "a gungan shell", "a glow pearl", "Prizes left today: %u", "Just for fun now", "FOREST PATH", "SUNNY BEACH", "MOUNTAIN TRAIL", "VOLCANO CAVE", "OPEN", "%u steps to go", "A chest! %u credits", "It found: %s", "Route complete! +10", "Walk with the ball!", "Missing ingredients", "Tap to stir!", "Ready: %s!", "CHORES", "SAVINGS", "LOGBOOK", "Make your bunk", "Do your lessons", "Tidy the quarters", "Help the crew", "Read a datapad", "Brush my teeth", "Thank you! +4", "Saved", "TAKE OUT", "+%u in %u days", "Save and earn interest every week", "Today", "Yesterday", "Ate %u times", "Played %u games", "Had %u baths", "Went for %u walks", "Went fishing %u times", "Studied %u times", "You did %u chores", "Earned %u credits", "We cooked together", "We went on an adventure", "Won a trophy!", "A rare grab bag!", "A quiet day", "ALARM", "ON", "Good morning!", "Tap to stop", "Time for bed!", "20 fish", "First route", "MEDBAY",
     // phase 12 games
     "MEMORY", "SIMON SAYS", "FLAPPY FLIGHT", "TILT MAZE", "Find the pairs", "Repeat the sequence", "Watch...", "Tap to fly", "Tilt the ball or drag",
     // phase 13: hats and the room
-    "CHEF HAT", "PIRATE HAT", "CAT EARS", "BUNNY EARS", "HEADPHONES", "GRAD CAP", "FLOWER CROWN", "HARD HAT", "BERET", "VIKING HELMET", "FURNITURE", "MY ROOM", "WINDOW", "CLOCK", "PAINTING", "SHELF", "SOFA", "TV", "AQUARIUM", "BOOKCASE", "FIREPLACE", "RUG", "BLUE WALLPAPER", "PINK WALLPAPER", "MINT WALLPAPER",
+    "COOK HAT", "SMUGGLER HAT", "LOTH-CAT EARS", "SCOUT HELMET", "COMLINK SET", "IMPERIAL CAP", "JEDI HOOD", "PILOT HELMET", "TROOPER HELM", "MANDO HELMET", "FURNITURE", "QUARTERS", "VIEWPORT", "CHRONO", "HOLO POSTER", "SHELF", "CREW BENCH", "HOLOVID", "FISH TANK", "DATAPAD RACK", "FIRE PIT", "BANTHA RUG", "NABOO BLUE", "TATOOINE SAND", "HULL GREY",
     // phase 14
-    "I want %s!", "I want to play!", "Let's go to the park!", "I want a bath!", "Let's go fishing!", "Pet me!", "Wish granted! +5", "Feels lonely", "Having a great day!", "I missed you...", "Happy birthday! +20", "%u months old!", "An Easter egg! +5", "Summer festival: a free ice cream!", "Personality: %s", "playful", "lazy", "a big eater", "shy",
+    "I want %s!", "I want to play!", "Let's go to the landing pad!", "I want a bath!", "Let's fish at the lake!", "Pet me!", "Wish granted! +5", "Feels lonely", "Having a great day!", "I missed you...", "Remembrance Day! +20", "%u months old!", "A hidden datacard! +5", "Scarif summer: a free sorbet!", "Personality: %s", "playful", "lazy", "a big eater", "shy",
     // phase 15
     "GAMES", "BRAIN", "ARCADE", "BALLOON POP", "SHAKE RACE", "CATCH", "BALANCE", "AFFINITY QUIZ", "SLIDE PUZZLE", "BUBBLES", "DRAWING", "Pop balloons, not bombs", "Shake the ball or tap fast", "Catch them, dodge droids", "Tilt, or touch a side", "How effective is it?", "Put 1 to 8 in order", "Tap groups of one colour", "DONE",
     // phase 16
-    "OUTFITS", "SUNGLASSES", "STAR GLASSES", "HEART GLASSES", "MONOCLE", "SCARF", "BOW TIE", "MEDAL", "BANDANA", "CAPE", "BACKPACK", "ANGEL WINGS", "BAT WINGS", "Looking great!",
+    "GEAR", "GOGGLES", "MACROBINOCS", "SITH MASK", "TARGET SCOPE", "HOTH SCARF", "REBEL VEST", "HERO MEDAL", "BANDOLIER", "JEDI ROBE", "JETPACK", "SITH CLOAK", "MYNOCK WINGS", "Looking sharp!",
     // phase 17
-    "BEACH", "LIBRARY", "MUSIC HALL", "CONTEST", "ARCADE", "JOBS", "CASTLE", "A shell! +1", "No more shells today", "A sandcastle!", "Already built one today", "READ", "Enough reading today", "Enough music today", "BATTLE", "VICTORY", "LULLABY", "ENTER", "Come back next week", "No ribbon this time... +2", "Bronze ribbon! +5", "Silver ribbon! +10", "Gold ribbon! +20", "Outfit, bond and joy count", "CAFE", "FLOWER SHOP", "POST OFFICE", "3 h   +15", "It's at work", "Back at %u:%02u", "Home from work! +15", "More work tomorrow", "MAIL", "No letters", "The quartermaster: 5 credits for you.", "A trader: a free cookie for you!", "A farmer: a seed for your garden.", "A droid: beep boop! (a soap)", "Grandma: 8 credits for your savings.", "A friend: I miss you, let's play!",
+    "SCARIF BEACH", "HOLO LIBRARY", "CANTINA BAND", "SENATE GALA", "HOLO-ARCADE", "JOB BOARD", "BUNKER", "A shell! +1", "No more shells today", "A sand bunker!", "Already built one today", "READ", "Enough holocrons today", "Enough music today", "BATTLE", "VICTORY", "LULLABY", "ENTER", "Come back next week", "No honours this time... +2", "Bronze honour! +5", "Silver honour! +10", "Gold honour! +20", "Gear, bond and joy count", "CANTINA SHIFT", "DROID REPAIR", "CARGO RUN", "3 h   +15", "It's out on a job", "Back at %u:%02u", "Back from the job! +15", "More jobs tomorrow", "MESSAGES", "No messages", "The quartermaster: 5 credits for you.", "A Jawa trader: a free cookie! Utinni!", "A moisture farmer: a seed for you.", "An astromech: bweep! (a soap)", "Your old mentor: 8 credits saved.", "A squadmate: miss you, let's play!",
     // phase 19
-    "QUEST", "A lost helmet", "A trader's lunch", "A lost egg", "A song for the cantina", "Search the park", "Search the beach", "Ask at the library", "Catch something at the lake", "Cook a dish", "Eat something home-made", "Open an adventure stop", "Visit the Medbay", "Have a bath", "Play a song", "Play a game", "Study at school", "The next step tomorrow", "Quest complete! A new hat", "Trick or treat! A cookie", "A free hot cocoa!", "One year together! +50",
+    "QUEST", "The stolen plans", "Feed the refugees", "Rescue the prisoner", "A song for the cantina", "Search the landing pad", "Search Scarif beach", "Ask at the holo library", "Catch something at the lake", "Cook a dish", "Eat a galley meal", "Open an adventure stop", "Visit the Medbay", "Get cleaned up", "Play a song in the cantina", "Play a game", "Study at the archives", "The next step tomorrow", "Quest complete! New gear", "Night of the Sith! A cookie", "Life Day: a warm blue milk!", "One year together! +50",
     // the photo album
     "ALBUM", "No photos yet", "Photo saved to the album!", "PHOTO",
     // the Nursery
@@ -94,35 +94,35 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // the try-on mirror
     "TRY ON", "How do I look?",
     // the arcade
-    "PRIZES", "RECORDS", "Tickets", "You won it!", "Not enough tickets", "ARCADE CAP", "STAR VISOR", "ARCADE CABINET", "WEEK", "BEST", "Bronze insignia!", "Silver insignia!", "Gold insignia!",
+    "PRIZES", "RECORDS", "Tickets", "You won it!", "Not enough tickets", "HOLO CAP", "TARGET VISOR", "HOLO CABINET", "WEEK", "BEST", "Bronze insignia!", "Silver insignia!", "Gold insignia!",
     // arcade trophies
-    "10 gold insignia", "All 3 arcade prizes",
+    "10 gold insignia", "All 3 holo prizes",
     // what it says
-    "I'm hungry!", "My tummy is rumbling!", "Can we eat something?", "A berry, please!", "Something smells yummy...", "I need a snack!",
-    "I need a bath!", "Can we have a bath?", "I'm all muddy...", "Bubbles, please!", "I want to smell nice", "Yawn... so sleepy.",
-    "A little nap?", "My eyes are closing", "I'm a bit tired", "Will you tuck me in?", "I don't feel well...", "My tummy hurts",
-    "Achoo! Achoo!", "Can we go to the Medbay?", "Some medicine, please", "I missed you!", "Will you play with me?", "I was all alone...",
-    "Don't go away!", "Can I have a cuddle?", "I'm so bored...", "Let's play a game!", "Let's go to the park!", "Let's do something fun",
-    "Race you!", "What a lovely day!", "I'm so happy!", "I'm glad you're here", "Look what I can do!", "Today I'll be brave",
-    "La la la!", "We make a great team!", "I want to learn something", "I like our home", "What shall we do today?", "Tell me a story!",
-    "I'm ready for anything!", "I love you lots!", "You're my best friend", "Best friends forever!", "You take good care of me", "A giant hug!",
-    "Thank you for everything", "Everything's better with you", "You're special", "Good morning!", "Did you sleep well?", "Breakfast time!",
-    "A brand new day!", "Time to brush our teeth!", "Good afternoon!", "How was your day?", "Snack time!", "Did you do your homework?",
-    "Good evening!", "It's nearly bedtime", "What's for dinner?", "Look, the stars are out", "It was a good day", "Sweet dreams...",
-    "It's very late!", "The moon is pretty", "What a sunny day!", "The sun feels nice", "Shall we play outside?", "Blue sky!",
-    "So many clouds...", "That cloud looks like a ship", "It's cloudy today", "It's raining!", "Pitter patter...", "Puddle jumping?",
-    "Don't forget an umbrella", "Thunder! Stay close to me", "What a storm!", "I saw lightning!", "I can't see a thing!", "It's foggy today",
-    "How mysterious...", "It's snowing!", "Let's build a snowman!", "Snowflakes!", "Snowball fight!", "Snow all the way from New York!",
-    "It's cold in New York!", "It's so hot!", "An ice cream, please!", "I need cold water", "Brr, it's cold!", "I need a scarf",
-    "Hot cocoa?", "The garden is ready to pick!", "Something yummy grew!", "Let's go harvest!", "Shall we study a bit?", "I love numbers",
-    "Let's do the quiz!", "Let's go to the arcade!", "I want more tickets!", "Shall we beat a record?", "I want a gold insignia!", "An egg is waiting at the Nursery!",
-    "What will hatch?", "A letter came for us!", "Shall we read the mail?", "Shall we continue our quest?", "One more quest step today!", "I worked hard today!",
-    "I earned credits for us", "It's our birthday month!", "Is there cake?", "Thanks for another month together", "Trick or treat!", "Boo! Did I scare you?",
-    "I love pumpkins", "Happy holidays!", "Will there be presents?", "I love the lights", "Let's hunt for eggs!", "A colourful egg!",
-    "Let's go to the beach!", "Hooray for summer!", "I'll always be with you", "I trust you", "Together we're strong", "You're the best pilot",
+    "My stomach is growling!", "Is it mess time yet?", "I'd even eat a ration bar", "A fruit, please!", "Something smells good...", "Running on empty here!",
+    "I'm covered in sand!", "Can we have a wash?", "I smell like a bantha...", "Bubbles, please!", "Even a Jawa is cleaner", "Yawn... so sleepy.",
+    "A quick nap in the bunk?", "My eyes are closing", "Long day on patrol...", "Will you tuck me in?", "I don't feel so good...", "I need some bacta",
+    "Achoo! Space flu!", "Can we go to the Medbay?", "Some medicine, please", "Where did you go?", "Will you play with me?", "It's quiet without you...",
+    "Don't leave me behind!", "Can I have a hug?", "Nothing happens out here...", "Let's run a drill!", "Let's go to the landing pad!", "Let's do something fun",
+    "Race you to the hangar!", "What a lovely day!", "I'm so happy!", "I'm glad you're here", "Look what I can do!", "Today I'll be brave",
+    "Bee-doo! La la la!", "We make a great team!", "I want to learn something", "I like our quarters", "Where to today, pilot?", "Tell me a story of the old days!",
+    "I'm ready for anything!", "I'd follow you anywhere!", "You're my best friend", "Friends across the galaxy!", "You take good care of me", "A giant hug!",
+    "Thank you for everything", "Everything's better with you", "You're one in a million", "Good morning!", "Did you sleep well?", "Breakfast time!",
+    "A brand new day!", "Morning briefing, pilot!", "Good afternoon!", "How was your day?", "Snack time!", "Did you do your lessons?",
+    "Good evening!", "It's nearly lights out", "What's in the galley tonight?", "Look, the stars are out", "It was a good day", "Sweet dreams...",
+    "It's very late!", "Look at all those moons", "Bright as twin suns!", "The sun feels nice", "Shall we play outside?", "Clear skies for flying!",
+    "So many clouds...", "That cloud looks like a ship", "Cloudy, like Bespin", "It's raining!", "Pitter patter...", "Rainy, like Kamino",
+    "Puddle jumping?", "Thunder! Stay close to me", "What a storm!", "Was that a blaster or lightning?", "I can't see a thing!", "Foggy, like Dagobah",
+    "How mysterious...", "It's snowing!", "Let's build a snow wampa!", "Snowflakes!", "Snowball fight!", "Snow all the way from New York!",
+    "It's cold in New York!", "Hot as Tatooine!", "A Hoth sorbet, please!", "I need cold water", "Brr, it's like Hoth!", "I need a parka",
+    "Warm blue milk?", "The farm crop is ready!", "The vaporators did it!", "Let's go harvest!", "Shall we study a bit?", "I love star charts",
+    "Let's do the quiz!", "Let's go to the holo-arcade!", "I want more tickets!", "Shall we beat a record?", "I want a gold insignia!", "An egg is waiting at the Nursery!",
+    "What will hatch?", "A holo-message came for us!", "Shall we play the message?", "Shall we continue our quest?", "One more quest step today!", "That job was hard work!",
+    "I earned credits for us", "It's our anniversary month!", "Is there jogan cake?", "Another month together!", "The Sith walk tonight...", "Boo! Did I scare you?",
+    "I love the Sith lanterns", "Happy Life Day!", "Will there be presents?", "Look at the Life Day orb", "Let's hunt for datacards!", "The Jawas hid something!",
+    "Let's go to Scarif beach!", "Hooray for summer!", "I'll always be with you", "I trust you", "Together we're strong", "You're the best pilot",
     "I feel like I'm about to change...", "Something is happening to me!",
     // phase 31
-    "A bubble bath", "Brush its teeth", "A nap or a lullaby", "Eat a home-cooked dish", "Win %u tickets", "Spin the capsule", "Play the affinity quiz", "Enter the contest", "A walk in the park", "Reach an adventure stop", "Fish %u times", "Play at the beach", "Visit the Medbay", "Cook a dish", "Plant or harvest", "Do %u chores", "Read a book", "Study for a while", "Play a song", "Open a letter", "Save in the piggy bank", "Buy some food", "Buy something", "Decorate its home", "Help with a chore", "Buy at the shop", "Win arcade tickets", "Walk 3000 steps", "The farmer's garden", "A droid's headache", "A big nap", "A birthday party", "A beach day", "It wants to fly", "A night under two moons", "First day at the academy",
+    "A long bubble bath", "Brush its teeth", "A nap or a lullaby", "Eat a galley dish", "Win %u holo tickets", "Open a Jawa grab bag", "Play the affinity quiz", "Attend the Senate gala", "Visit the landing pad", "Reach an adventure stop", "Fish %u times at the lake", "Play on Scarif beach", "Check in at the Medbay", "Cook in the galley", "Tend the moisture farm", "Help the crew: %u chores", "Read a holocron", "Study at the archives", "Play with the cantina band", "Open a holo-message", "Put credits in savings", "Buy some food", "Trade with the Jawas", "Decorate the quarters", "Help the crew", "Trade at the sandcrawler", "Win holo tickets", "Walk 3000 steps", "The moisture farmer", "A droid's headache", "A quiet night at base", "A birthday on the base", "Repair the shield generator", "Learning to fly", "A night under two moons", "First day at the Temple",
     // phase 32
     "Sweep the poop", "Nothing to sweep", "Sweep the poop too!", "+%u clean", "All swept!",
     // phase 32b
@@ -140,7 +140,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // phase 40
     "%s! +%u credits", "Next prize at %u steps",
     // phase 43
-    "2500 steps! A snack", "5000 steps! A great walk", "10000 steps! Stronger", "Beginner", "Stroller", "Walker", "Hiker", "Trekker", "Route Guide", "Globetrotter", "Trail Ace", "Legend",
+    "2500 steps! A snack", "5000 steps! A great walk", "10000 steps! Stronger", "Beginner", "Deckhand", "Walker", "Scout", "Ranger", "Pathfinder", "Star Rover", "Trail Ace", "Legend",
     // phase 44
     "Patrol", "LURES", "Lure Mk1", "Lure Mk2", "Lure Mk3", "A wild %s!", "You caught %s!", "It went to the box.", "%s broke free!", "Team and box are full", "No lures: buy some in the shop", "You found a lure!", "The scanner picks something up!", "Walk %u more steps", "It's asleep right now", "Nothing on the scanner", "Use them on a Patrol",
     // phase 45
@@ -179,20 +179,46 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "CHOOSE YOUR SIDE", "LIGHT SIDE", "DARK SIDE", "Jedi, rebels and heroes", "Sith, the Empire and rogues",
     "WHO WILL YOU RAISE?", "CREATURE", "DROID", "RECRUIT",
     "grows up", "gets upgraded", "earns its rank",
+    // thread 9: life and activities (side texts, side-only gear, May the 4th, side and droid talk)
+    "ACADEMY", "Empire Day! +20", "May the 4th be with you!", "Light side only",
+    "Dark side only", "Keep it fed: %u rations", "Reward: its favourite fruit", "Drill it: %u games",
+    "Spy hunt: %u steps", "Inspection: get it clean", "Keep it loyal: %u pats", "A combat drill",
+    "A pursuit drill", "An armour drill", "Crush it: %u points", "A full scrub-down",
+    "Polish its teeth", "Rest before the next order", "Eat from the mess hall", "Take %u holo tickets",
+    "Shake down a grab bag", "Pass the affinity exam", "Impress the Senate gala", "Inspect the landing pad",
+    "Seize a hyperspace stop", "Drag the lake %u times", "Patrol Scarif beach", "Report to the med droid",
+    "Cook for the officers", "Work the moisture farm", "Do %u duties", "Study a Sith holocron",
+    "Study at the Academy", "Play for the cantina", "Intercept a holo-message", "Stash credits away",
+    "Requisition food", "Haggle with the Jawas", "Fit out the quarters", "Hunt the spy",
+    "Supply the garrison", "Catch the deserter", "Undercover in a cantina", "Tax the moisture farm",
+    "Wipe the droid's memory", "The officers' banquet", "A gift for the Moff", "Inspect the battle station",
+    "Steal a starfighter", "Recover the holocron", "First day at the Academy", "Sweep the landing pad",
+    "Comb Scarif beach", "Raid the holo library", "Drag the lake", "Cook for the troops",
+    "Eat in the mess", "Jump to a hyperspace stop", "Report to the Medbay", "Wash off the evidence",
+    "Play a song as cover", "Run a drill", "Study at the Academy", "Do your duty",
+    "Squeeze the Jawas", "Take holo tickets", "March 3000 steps", "The Force is with us today",
+    "Let's help someone today!", "Peace is worth fighting for", "Hope is like the sun", "For the Republic!",
+    "Spare them. It's the Jedi way", "I feel the power of the dark side", "Fear will keep them in line", "Victory is all that matters",
+    "The Empire rewards loyalty", "Let them come. We'll be ready", "Mercy is for the weak", "May the 4th be with you!",
+    "A day for the whole galaxy!", "Happy Star Day, pilot!", "Power low... recharge?", "Bweep! Battery at 10 percent",
+    "Need fuel cells, please", "My joints are full of sand", "An oil bath, please!", "Squeak... squeak...",
+    "Entering sleep mode...", "Low power mode, please", "Shutting down soon...", "Error! Error! Bzzt!",
+    "I need the repair bay", "My circuits feel funny",
+    "SABER HILT",
   }
 };
 
 // Medal names in their three lengths [language][medal].
 static const char *const MED_NAME[LANG_COUNT][MED_COUNT] = {
-  { "Lv.10", "Lv.25", "Lv.50", "BERRY", "7 STREAK", "BOND", "TOP FORM", "IN SHAPE" }
+  { "Lv.10", "Lv.25", "Lv.50", "FRUIT", "7 STREAK", "BOND", "TOP FORM", "IN SHAPE" }
 
 };
 static const char *const MED_LBL[LANG_COUNT][MED_COUNT] = {
-  { "Lv10", "Lv25", "Lv50", "BERRY", "7DAYS", "BOND", "TOP", "FIT" }
+  { "Lv10", "Lv25", "Lv50", "FRUIT", "7DAYS", "BOND", "TOP", "FIT" }
 
 };
 static const char *const MED_DSC[LANG_COUNT][MED_COUNT] = {
-  { "LEVEL 10", "LEVEL 25", "LEVEL 50", "BERRY FOUND",
+  { "LEVEL 10", "LEVEL 25", "LEVEL 50", "FRUIT FOUND",
     "7 DAY STREAK", "MAX BOND", "FINAL FORM", "IN SHAPE" }
 
 };

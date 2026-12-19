@@ -57,6 +57,7 @@
 #include <esp_sleep.h>
 #include <driver/gpio.h>
 #include "talk.h"
+#include "lifetext.h"
 #include "imu.h"
 #include "steps.h"
 #include "i18n.h"
@@ -1489,7 +1490,7 @@ void loop() {
   if (now - lastGiftCheck > 20000 && uiCurrentScreen() == SCR_MAIN && !screenOff) {
     lastGiftCheck = now;
     checkHolidayGift();
-    if (pet.claimBirthday()) { photoPending = true; sfxPlay(SFX_VICTORY); fpShowToast(pet.birthdayMonths() % 12 == 0 ? S_ANNIVERSARY : S_HAPPY_BIRTHDAY, UI_BAR_OK); }
+    if (pet.claimBirthday()) { photoPending = true; sfxPlay(SFX_VICTORY); fpShowToast(pet.birthdayMonths() % 12 == 0 ? S_ANNIVERSARY : birthdayToast(pet.side()), UI_BAR_OK); }
     else if (uint8_t ev = pet.claimFestivalTreat()) {
       sfxPlay(SFX_MEDAL);
       fpShowToast(ev == EVENT_HALLOWEEN ? S_HALLOWEEN_TREAT : ev == EVENT_WINTER ? S_WINTER_TREAT : S_FESTIVAL_TREAT, UI_BAR_OK);
@@ -1918,6 +1919,15 @@ void handleSerial() {
     rtcSetEpoch(e);
     pet.setClock(e);
     Serial.printf("rtc=%u\n", rtcEpoch());
+    Serial.println("DONE");
+  } else if (line.startsWith("SIDE ")) {     // SIDE L|D [alignment]: switch sides to check the side's words and gear
+    String rest = line.substring(5);
+    bool dark = rest.startsWith("D") || rest.startsWith("d");
+    pet.setSide(dark ? SIDE_DARK : SIDE_LIGHT);
+    int sp = rest.indexOf(' ');
+    pet.setAlignment(sp > 0 ? rest.substring(sp + 1).toInt() : (dark ? -50 : 50));
+    pet.saveNow();
+    Serial.printf("side=%s align=%d\n", dark ? "dark" : "light", (int)pet.alignment());
     Serial.println("DONE");
   } else if (line.startsWith("WIFI ")) {     // WIFI <ssid><TAB><password>
     String rest = line.substring(5);
@@ -12426,18 +12436,8 @@ void gymCardTap(int16_t x, int16_t y) {
   pickOpen = true;
 }
 
-static StrId missionText(uint8_t m) {
-  static const StrId T_[MIS_COUNT] = {
-    S_MIS_FEED, S_MIS_FEED_FAV, S_MIS_PLAY, S_MIS_STEPS, S_MIS_BATH,
-    S_MIS_PET, S_MIS_TRAIN_ATK, S_MIS_TRAIN_SPE, S_MIS_TRAIN_DEF, S_MIS_SCORE,
-    S_MIS_BUBBLE, S_MIS_TEETH, S_MIS_NAP, S_MIS_HOMEMEAL, S_MIS_SCORE, S_MIS_TICKETS,
-    S_MIS_CAPSULE, S_MIS_QUIZ, S_MIS_CONTEST, S_MIS_STEPS, S_MIS_PARK, S_MIS_ADV,
-    S_MIS_FISH, S_MIS_BEACH, S_MIS_CENTER, S_MIS_COOK, S_MIS_GARDEN, S_MIS_CHORES,
-    S_MIS_READ, S_MIS_STUDY, S_MIS_SONG, S_MIS_MAIL, S_MIS_PIGGY, S_MIS_BUY_FOOD,
-    S_MIS_SHOP, S_MIS_DECOR
-  };
-  return T_[m % MIS_COUNT];
-}
+// the words depend on the side (lifetext.h); the task is the same for both
+static StrId missionText(uint8_t m) { return missionTextFor(m, pet.side()); }
 
 // The two tabs across the top of the missions panel: today's missions | the adventure.
 #define MTAB_Y (PANEL_Y + 12)
@@ -12778,7 +12778,7 @@ static uint8_t bagItem(uint8_t c, uint8_t i) { return c == CAT_SCENE ? (i == 0 ?
 static StrId decorName(uint8_t d) {
   static const StrId T_[DEC_COUNT] = {
     S_DEC_BALL, S_DEC_PLUSH, S_DEC_DUCK, S_DEC_BLOCKS, S_DEC_DRUM, S_DEC_KITE,
-    S_DEC_PLANT, S_DEC_FLOWERS, S_DEC_LAMP, S_DEC_BED, S_DEC_GIFT, S_DEC_PUMPKIN, S_DEC_CABINET
+    S_DEC_PLANT, S_DEC_FLOWERS, S_DEC_LAMP, S_DEC_BED, S_DEC_GIFT, S_DEC_PUMPKIN, S_DEC_CABINET, S_DEC_SABER
   };
   return T_[d % DEC_COUNT];
 }
@@ -12835,6 +12835,14 @@ static bool catBuy(uint8_t c, uint8_t id) {
   if (c == CAT_FURN) return pet.buyFurn(id);
   if (c == CAT_HATS && id >= HAT_COUNT) return pet.buyAcc(id - HAT_COUNT);
   return c == CAT_HATS ? pet.buyHat(id) : c == CAT_FOOD ? pet.buyFood(id) : pet.buyDecor(id);
+}
+// Side-only gear the player may not buy yet (thread 9): shown, never hidden, with
+// the side it belongs to instead of a price. 0 = not locked, else the label.
+static StrId catLockedLabel(uint8_t c, uint8_t id) {
+  if (c != CAT_HATS || catOwned(c, id)) return (StrId)0;
+  uint8_t side = id >= HAT_COUNT ? accSide(id - HAT_COUNT) : hatSide(id);
+  if (pet.gearAllowed(side)) return (StrId)0;
+  return side == SIDE_LIGHT ? S_GEAR_LIGHT_ONLY : S_GEAR_DARK_ONLY;
 }
 // the row label: a food shows how many servings are in the bag
 static const char *catLabel(uint8_t c, uint8_t id, char *buf, size_t n) {
@@ -12923,7 +12931,10 @@ void renderShop() {
     char lb[32];
     drawItemRow(i, catIcon(c, id), catLabel(c, id, lb, sizeof(lb)), catInUse(c, id));
     int y = SHOP_ROW_Y(i);
-    if (catOwned(c, id) && !catConsumable(c, id)) {
+    StrId lock = catLockedLabel(c, id);
+    if (lock) {                                            // the other side's gear: its side, no price
+      uiText(UIF_TINY, PANEL_X + PANEL_W - 26, uiMidY(UIF_TINY, y, SHOP_ROW_H), T(lock), UI_TRACK_TEXT, 2);
+    } else if (catOwned(c, id) && !catConsumable(c, id)) {
       StrId tag = !catInUse(c, id) || c == CAT_SCENE ? S_OWNED : c == CAT_HATS ? S_WEARING : S_ON_FLOOR;
       uiText(UIF_TINY, PANEL_X + PANEL_W - 26, uiMidY(UIF_TINY, y, SHOP_ROW_H), T(tag), UI_BAR_OK, 2);
     } else {
@@ -13009,6 +13020,7 @@ void shopTap(int16_t x, int16_t y) {
   uint8_t id = catItem(c, k);
   sfxPlay(SFX_TAP);
   if (catOwned(c, id) && !catConsumable(c, id)) { catUse(c, id); return; }  // owned: tapping uses it
+  if (StrId lock = catLockedLabel(c, id)) { sfxPlay(SFX_DENY); fpShowToast(lock, UI_BAR_WARN); return; }
   shopConfirm = (int8_t)id;
 }
 
@@ -14493,7 +14505,7 @@ void placeTap(int16_t x, int16_t y) {
 void checkHolidayGift() {
   GiftKind g = pet.claimHolidayGift();
   if (g == GIFT_NONE) return;
-  static const StrId MSG[5] = { S_GIFT_HALLOWEEN, S_GIFT_HALLOWEEN, S_GIFT_CHRISTMAS, S_GIFT_NEWYEAR, S_GIFT_VALENTINE };
+  static const StrId MSG[6] = { S_GIFT_HALLOWEEN, S_GIFT_HALLOWEEN, S_GIFT_CHRISTMAS, S_GIFT_NEWYEAR, S_GIFT_VALENTINE, S_GIFT_MAY4 };
   sfxPlay(SFX_MEDAL);
   fpShowToast(MSG[g], UI_BAR_OK);
 }
@@ -14800,7 +14812,7 @@ static void renderSchool() {
       break;
     }
   }
-  if (schoolMode == SCH_ROOM) uiTextFit(UIF_MID, CX, 52, T(S_PLACE_SCHOOL), UI_INK, 1, 260);
+  if (schoolMode == SCH_ROOM) uiTextFit(UIF_MID, CX, 52, T(schoolName(pet.side())), UI_INK, 1, 260);
 }
 
 static void schoolTap(int16_t x, int16_t y) {
@@ -15505,6 +15517,8 @@ static StrId pickTalk() {
   c.bondHigh = pet.bond >= 80;
   c.evolve = false;   // it grows by itself now, there is nothing to ask for
   c.joy = pet.joy;
+  c.side = pet.side();
+  c.droid = !pet.isEgg() && pet.speciesId >= 1 && pet.speciesId <= DEX_COUNT && DEX_TBL[pet.speciesId].cls == CLS_DROID;
   return talkPick(c, talkRnd);
 }
 
@@ -15631,8 +15645,8 @@ static const uint8_t MAP_PLACE[MAP_PAGES][MAP_TILES] = {
 void renderMapGrid() {
   drawMenuTitle(S_MAP_TITLE);
   static const char *const *const ICON[MAP_PAGES][MAP_TILES] = {
-    { SPR_PLACE_TREE, SPR_ICON_COIN, SPR_PLACE_CROSS, SPR_PLACE_SPROUT, SPR_ICON_MISSION, SPR_PLACE_FISH, SPR_PLACE_FLAG, SPR_PLACE_POT },
-    { SPR_DEC_DUCK, SPR_ICON_DIARY, SPR_CARE_NOTE, SPR_ACC_MEDAL, SPR_CAT_ARCADE, SPR_FURN_CLOCK, SPR_PLACE_NURSERY, SPR_PLACE_GRASS },
+    { SPR_PLACE_TREE, SPR_PLACE_SHOP, SPR_PLACE_CROSS, SPR_PLACE_SPROUT, SPR_PLACE_SCHOOL, SPR_PLACE_FISH, SPR_PLACE_FLAG, SPR_PLACE_POT },
+    { SPR_PLACE_BEACH, SPR_PLACE_LIBRARY, SPR_CARE_NOTE, SPR_PLACE_GALA, SPR_CAT_ARCADE, SPR_PLACE_JOBS, SPR_PLACE_NURSERY, SPR_PLACE_GRASS },
     { SPR_PLACE_TRIP, SPR_PLACE_STADIUM, SPR_PLACE_MINE, SPR_PLACE_PLAYDATE },
   };
   static const StrId NAME[MAP_PAGES][MAP_TILES] = {
@@ -15647,7 +15661,8 @@ void renderMapGrid() {
     bool hot = (pg == 0 && ((i == 3 && pet.gardenReady()) || (i == 6 && pet.advReady()))) || (pg == 1 && i == 6 && pet.nurseryReady());
     if (MAP_PLACE[pg][i] == PLACE_GRASS) hot = pet.wildCount() > 0;
     if (MAP_PLACE[pg][i] == PLACE_TRIP) hot = pet.tripsLeft() > 0 && !pet.tripBlocked() && !Pet::tripTooLate(pet.lastSeenEpoch);
-    drawTile(TILE_X(i % 2), MAP_TILE_Y(i / 2), ICON[pg][i], NAME[pg][i], hot ? lit : UI_BG_DAY);
+    StrId name = NAME[pg][i] == S_PLACE_SCHOOL ? schoolName(pet.side()) : NAME[pg][i];   // the archives or the Academy
+    drawTile(TILE_X(i % 2), MAP_TILE_Y(i / 2), ICON[pg][i], name, hot ? lit : UI_BG_DAY);
     if ((MAP_PLACE[pg][i] == PLACE_GRASS || MAP_PLACE[pg][i] == PLACE_TRIP) && hot) {   // how many are waiting
       int bx = TILE_X(i % 2) + TILE_W - 8, by = MAP_TILE_Y(i / 2) + 8;
       gfx->fillCircle(bx, by, 10, UI_BAR_BAD);
@@ -16702,8 +16717,8 @@ bool fpRenderPhase12(uint32_t now) {
 void drawRoom(bool night) {
   uint16_t wall = C565(0xf4, 0xe8, 0xd0), accent = C565(0xe6, 0xd2, 0xb0);
   if (pet.wallpaper == FURN_PAPER_BLUE) { wall = C565(0xc4, 0xdc, 0xf4); accent = C565(0xa8, 0xc8, 0xec); }
-  else if (pet.wallpaper == FURN_PAPER_PINK) { wall = C565(0xf8, 0xd4, 0xdc); accent = C565(0xf0, 0xb8, 0xc8); }
-  else if (pet.wallpaper == FURN_PAPER_MINT) { wall = C565(0xd0, 0xf0, 0xe0); accent = C565(0xb4, 0xe2, 0xcc); }
+  else if (pet.wallpaper == FURN_PAPER_PINK) { wall = C565(0xec, 0xdc, 0xb8); accent = C565(0xd8, 0xc0, 0x90); }   // Tatooine sand
+  else if (pet.wallpaper == FURN_PAPER_MINT) { wall = C565(0xc8, 0xcc, 0xd4); accent = C565(0xa8, 0xae, 0xba); }   // hull grey
   if (night) { wall = lerp565(wall, C565(0x20, 0x28, 0x48), 4, 8); accent = lerp565(accent, C565(0x20, 0x28, 0x48), 4, 8); }
   const uint8_t paper = pet.wallpaper == FURN_PAPER_BLUE ? 1 : pet.wallpaper == FURN_PAPER_PINK ? 2 : pet.wallpaper == FURN_PAPER_MINT ? 3 : 0;
   if (!drawPlaceArt(PLC_ROOM + paper, night)) {   // the painted room in its wallpaper, or the drawn one
@@ -16803,14 +16818,17 @@ void drawEvents() {
   if (pet.isEgg() || pet.sceneryPick == SCENERY_ROOM) return;
   EventId e = pet.eventToday();
   uint32_t now = millis();
-  if (e == EVENT_EASTER) {                                    // eggs hidden in the grass
+  if (e == EVENT_EASTER) {                                    // the Jawa scavenger hunt: datacards in the dust
     static const int16_t EX[5] = { 70, 150, 318, 396, 230 };
     static const uint16_t EC[5] = { C565(0xf0, 0x8a, 0xa4), C565(0x7c, 0xc4, 0xea), C565(0xff, 0xd9, 0x5e), C565(0x8f, 0xd6, 0xb4), C565(0xc0, 0x90, 0xe8) };
     for (int i = 0; i < 4; i++) {
       int x = EX[i], y = PET_GROUND - 4 + (i % 2) * 4;
-      uint16_t sh[3];
-      decorShades(EC[i], sh);
-      drawDecorArt(DECOR_EGG, DECOR_EGG_W, DECOR_EGG_H, x - DECOR_EGG_W, y - DECOR_EGG_H - 4, 2, DECOR_EGG_PAL, sh);
+      gfx->fillRoundRect(x - 11, y - 14, 22, 14, 2, EC[i]);                     // the card
+      gfx->drawRoundRect(x - 11, y - 14, 22, 14, 2, UI_INK);
+      gfx->fillRect(x - 7, y - 10, 6, 6, C565(0xff, 0xd9, 0x5e));              // its chip
+      gfx->drawRect(x - 7, y - 10, 6, 6, UI_INK);
+      gfx->drawFastHLine(x + 1, y - 9, 7, UI_INK);
+      gfx->drawFastHLine(x + 1, y - 6, 5, UI_INK);
     }
   } else if (e == EVENT_SUMMER) {                             // a string of lanterns, fireworks at night
     for (int x = 30; x < 436; x += 4) {
@@ -19179,20 +19197,14 @@ void drawAwaySign() {
 
 void renderQuest() {
   pet.questRoll();
-  static const StrId QT[QUEST_COUNT] = { S_QUEST_1, S_QUEST_2, S_QUEST_3, S_QUEST_4, S_QUEST_5, S_QUEST_6,
-                                         S_QUEST_7, S_QUEST_8, S_QUEST_9, S_QUEST_10, S_QUEST_11, S_QUEST_12 };
-  static const StrId QK[QK_COUNT] = { S_QK_PARK, S_QK_BEACH, S_QK_READ, S_QK_FISH, S_QK_COOK, S_QK_MEAL, S_QK_ADV, S_QK_CENTER,
-                                      S_QK_BATH, S_QK_SONG, S_QK_GAME, S_QK_STUDY, S_MIS_GARDEN, S_QK_CHORE, S_MIS_NAP, S_MIS_TEETH,
-                                      S_MIS_QUIZ, S_MIS_CAPSULE, S_QK_SHOP, S_QK_TICKETS, S_QK_STEPS, S_MIS_FEED_FAV };
-  // who gives each quest (placeholder cast until the Life thread themes the quests)
-  static const int16_t WHO[QUEST_COUNT] = { DEX_PORG, DEX_LOTH_CAT, DEX_MED_MK_I, DEX_PORGLET, DEX_DEWLET, DEX_KAADU,
-                                            DEX_TAUNTAUN, DEX_GONK_DROID, DEX_ASTRO_MK_I, DEX_OPEE_FRY, DEX_SHAAK, DEX_PROTO_MK_I };
-  uint8_t q = pet.questToday();
+  // the story, its giver and the words of each step depend on the side (lifetext.h)
+  uint8_t q = pet.questToday(), side = pet.side();
+  const QuestStory &story = questStory(q, side);
   const UiFont *rf = &UIF_SMALL;                 // one size for all four rows: small if they all fit
   for (uint8_t i = 0; i < QUEST_STEPS; i++)
-    if (uiTextWidth(UIF_SMALL, T(QK[Pet::questStepKind(q, i) % QK_COUNT])) > PANEL_W - 80) rf = &UIF_TINY;
-  fpThumb(WHO[q], PANEL_X + 36, PANEL_Y + 72, 1, false);
-  uiTextFit(UIF_SMALL, PANEL_X + 62, uiMidY(UIF_SMALL, PANEL_Y + 52, 38), T(QT[q]), UI_INK, 0, PANEL_W - 80);
+    if (uiTextWidth(UIF_SMALL, T(questStepTextFor(Pet::questStepKind(q, i), side))) > PANEL_W - 80) rf = &UIF_TINY;
+  fpThumb(story.giver, PANEL_X + 36, PANEL_Y + 72, 1, false);
+  uiTextFit(UIF_SMALL, PANEL_X + 62, uiMidY(UIF_SMALL, PANEL_Y + 52, 38), T(story.title), UI_INK, 0, PANEL_W - 80);
   for (uint8_t i = 0; i < QUEST_STEPS; i++) {
     int y = PANEL_Y + 92 + i * 46;
     bool done = pet.questStep > i, next = pet.questStep == i;
@@ -19201,7 +19213,7 @@ void renderQuest() {
     int cx = PANEL_X + 34, cy = y + 21;
     if (done) drawCheck(cx, cy, 11, true);
     else { char n[2] = { (char)('1' + i), 0 }; gfx->drawCircle(cx, cy, 11, UI_INK); uiText(UIF_TINY, cx, cy + 5, n, UI_INK, 1); }
-    uiTextFit(*rf, PANEL_X + 54, uiMidY(*rf, y, 42), T(QK[Pet::questStepKind(q, i) % QK_COUNT]), done || next ? UI_INK : UI_TRACK_TEXT, 0, PANEL_W - 80);
+    uiTextFit(*rf, PANEL_X + 54, uiMidY(*rf, y, 42), T(questStepTextFor(Pet::questStepKind(q, i), side)), done || next ? UI_INK : UI_TRACK_TEXT, 0, PANEL_W - 80);
   }
   if (pet.questStep < QUEST_STEPS && !pet.questStepReady())
     uiTextFit(UIF_TINY, CX, uiMidY(UIF_TINY, PANEL_Y + 276, 22), T(S_QUEST_NEXT_DAY), UI_TRACK_TEXT, 1, PANEL_W - 60);
@@ -19211,17 +19223,23 @@ void renderQuest() {
 void drawSeasonDecor() {
   if (pet.isEgg() || pet.sceneryPick == SCENERY_ROOM) return;
   EventId e = pet.eventToday();
-  if (e == EVENT_HALLOWEEN) {                              // pumpkins in the grass, a little ghost
+  if (e == EVENT_HALLOWEEN) {                              // Night of the Sith: Sith lanterns, a drifting Force ghost
     for (int k = 0; k < 2; k++) {
       int x = k ? 392 : 74;
-      drawDecorArt(DECOR_PUMPKIN, DECOR_PUMPKIN_W, DECOR_PUMPKIN_H, x - DECOR_PUMPKIN_W, PET_GROUND - 2 * DECOR_PUMPKIN_H + 4,
-                   2, DECOR_PUMPKIN_PAL);
+      drawMap(SPR_DEC_PUMPKIN, 16, x - 24, PET_GROUND - 3 * (mapBottomRow(SPR_DEC_PUMPKIN) + 1) + 4, 3, false);
     }
     int gy = 170 + (int)(sinf(millis() * 0.002f) * 10);
-    drawDecorArt(DECOR_GHOST, DECOR_GHOST_W, DECOR_GHOST_H, 96 - DECOR_GHOST_W, gy - DECOR_GHOST_H, 2, DECOR_GHOST_PAL);
-  } else if (e == EVENT_WINTER) {                          // a snowman beside the creature, clear of the badge button
-    drawDecorArt(DECOR_SNOWMAN, DECOR_SNOWMAN_W, DECOR_SNOWMAN_H, 352 - DECOR_SNOWMAN_W, PET_GROUND - 2 * DECOR_SNOWMAN_H + 6,
-                 2, DECOR_SNOWMAN_PAL);
+    drawMap(SPR_SEASON_GHOST, 16, 96 - 24, gy - 40, 3, false);
+  } else if (e == EVENT_WINTER) {                          // Life Day: the glowing orb on its stand, clear of the badge button
+    drawMap(SPR_SEASON_ORB, 16, 352 - 30, PET_GROUND - 3 * (mapBottomRow(SPR_SEASON_ORB) + 1) + 6, 3, false);
+  } else if (e == EVENT_MAY4) {                            // May the 4th: a holo banner across the sky
+    static const char *const MSG = "MAY THE 4TH";
+    int w = uiTextWidth(UIF_SMALL, MSG) + 28, y = 150 + (int)(sinf(millis() * 0.0015f) * 4);
+    uint16_t holo = C565(0x9e, 0xf0, 0xff), deep = C565(0x2a, 0x6a, 0x90);
+    gfx->fillRoundRect(CX - w / 2, y, w, 34, 8, deep);
+    for (int ln = y + 3; ln < y + 32; ln += 3) gfx->drawFastHLine(CX - w / 2 + 4, ln, w - 8, lerp565(deep, holo, 2, 8));   // scan lines
+    gfx->drawRoundRect(CX - w / 2, y, w, 34, 8, holo);
+    uiText(UIF_SMALL, CX, y + 24, MSG, holo, 1);
   }
 }
 
