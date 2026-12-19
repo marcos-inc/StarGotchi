@@ -87,6 +87,8 @@ def compose(art, fr, mirror=False):
 
 
 def frames_for(art, action, recipes=None):
+    if hasattr(art, 'frames_for'):        # a rig with its own animation engine (droids/_kit.py)
+        return art.frames_for(action, recipes)
     rec = dict(RECIPES)
     if recipes:
         rec.update(recipes)

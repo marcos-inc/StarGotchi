@@ -37,6 +37,12 @@ if [ -z "$FILTER" ]; then
   python3 "$ROOT/tools/check_no_poke.py" || exit 1
   python3 "$ROOT/tools/gen_theme_tables.py" --check || exit 1
 fi
+# every droid is real art in every action, and the parts crate unpacks
+# (tools/sprites_sw/droids/test_droids.py); "droid" runs it on its own
+if [ -z "$FILTER" ] || [[ "droid" == *"$FILTER"* ]]; then
+  python3 "$ROOT/tools/sprites_sw/droids/test_droids.py" >/dev/null || {
+    python3 "$ROOT/tools/sprites_sw/droids/test_droids.py" | grep -v '^PASS'; exit 1; }
+fi
 
 # The emulator generates proto.h with every prototype at the top, so it will
 # happily compile a sketch that arduino-cli rejects for using a function before

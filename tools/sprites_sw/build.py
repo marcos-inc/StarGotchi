@@ -41,6 +41,11 @@ import placeholder                                             # noqa: E402
 OUT = os.path.join(TOOLS, 'sdcard', 'mons')
 WEB = os.path.join(TOOLS, '..', 'web')
 SPECIES_DIR = os.path.join(HERE, 'species')
+# Class art folders, searched after species/: (folder, source label). A folder's
+# own helpers (files starting with _) are importable from its species modules.
+ART_DIRS = [(os.path.join(HERE, 'droids'), 'droids')]
+for _dir, _src in ART_DIRS:
+    sys.path.insert(0, _dir)
 placeholder.AFF_HEX.update({a[0]: a[1] for a in AFFINITIES})
 
 
@@ -57,12 +62,16 @@ def load_art(num):
     """(Art, recipe overrides, source) for dex number num."""
     d = DEX[num - 1]
     path = os.path.join(SPECIES_DIR, slug(d['name']) + '.py')
+    src = 'species'
+    for _dir, _src in ART_DIRS:
+        if not os.path.exists(path) and os.path.exists(os.path.join(_dir, slug(d['name']) + '.py')):
+            path, src = os.path.join(_dir, slug(d['name']) + '.py'), _src
     if os.path.exists(path):
         spec = importlib.util.spec_from_file_location('species_' + slug(d['name']), path)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         a = mod.ART if hasattr(mod, 'ART') else mod.make(d)
-        return a, getattr(mod, 'ACTIONS', None), 'species'
+        return a, getattr(mod, 'ACTIONS', None), src
     return placeholder.make(d, line_len(d)), None, 'placeholder'
 
 
@@ -120,12 +129,15 @@ def build(nums):
     srcs = {'species': 0, 'placeholder': 0}
     for n in nums:
         a, ov, src = load_art(n)
-        srcs[src] += 1
+        srcs[src] = srcs.get(src, 0) + 1
         acts = render_all(a, ov)
         write_tpk2(os.path.join(OUT, 'p%03d.bin' % n), acts, a.palette)
         write_tpk2(os.path.join(OUT, 'ps%03d.bin' % n), acts, rare_palette(a))
     print('sprites: %d companions (%d hand-drawn, %d placeholder) -> %s'
-          % (len(nums), srcs['species'], srcs['placeholder'], os.path.normpath(OUT)))
+          % (len(nums), len(nums) - srcs['placeholder'], srcs['placeholder'], os.path.normpath(OUT)))
+    # the parts crate a droid arrives in (droids/crate.py): shared, rides in every pack
+    import crate
+    crate.write(os.path.join(OUT, 'crate.bin'))
 
 
 def pack():
